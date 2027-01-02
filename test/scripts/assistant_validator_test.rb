@@ -65,6 +65,95 @@ class AssistantValidatorTest < Minitest::Test
     end
   end
 
+  # Mythos hints (networkView.assistant.hintGivers): an NPC giver, playerRoles ids, a favours key, declared globals
+  def hint_json(givers)
+    json = scenario(assistant: { 'tokensGlobal' => 't', 'hintGivers' => givers }, globals: { 't' => 900, 'fought' => false })
+    json['rooms']['r']['npcs'] = [ { 'id' => 'maggie', 'npcType' => 'person' } ]
+    json['playerRoles'] = [ { 'id' => 'scholar' } ]
+    json['social'] = { 'deduction' => { 'favours' => { 'maggie' => {} } } }
+    json
+  end
+
+  def test_hint_givers_that_name_real_things_pass
+    giver = { 'giver' => 'maggie', 'item' => 'lockpick', 'how' => 'favour', 'roles' => [ 'scholar' ],
+              'closedBy' => 'fought', 'favour' => 'maggie' }
+    assert_empty check_assistant(hint_json([ giver ]))
+  end
+
+  def test_hint_givers_with_unknown_names_are_errors_and_undeclared_globals_warnings
+    giver = { 'giver' => 'nobody', 'item' => 'key', 'roles' => [ 'ghost' ], 'favour' => 'nope', 'openedBy' => [ 'later' ] }
+    out = check_assistant(hint_json([ giver ])).join("\n")
+    assert_match(/ERROR.*giver "nobody" is no NPC/, out)
+    assert_match(/ERROR.*"ghost", which is no playerRoles id/, out)
+    assert_match(/ERROR.*favour "nope"/, out)
+    assert_match(/WARNING.*openedBy global "later"/, out)
+    assert_match(/WARNING.*no opens list/, out)
+  end
+
+  # Mythos reads mail (mythosReads on a sign-in PC names the mailbox it reads)
+  def reads_json(objects, people: true)
+    json = scenario(assistant: { 'tokensGlobal' => 't', 'people' => people }, globals: { 't' => 900 }, objects: objects)
+    json['social'] = { 'mailClient' => { 'accounts' => [{ 'id' => 'bea_work', 'mailbox' => 'bea' }, { 'id' => 'cal' }] } }
+    json
+  end
+
+  def test_mythos_reads_on_a_sign_in_pc_naming_a_mailbox_passes
+    pcs = [{ 'id' => 'a', 'lockType' => 'login', 'mythosReads' => 'bea' },
+           { 'id' => 'b', 'lockType' => 'login', 'mythosReads' => 'cal' }]
+    assert_empty check_assistant(reads_json(pcs))
+  end
+
+  def test_mythos_reads_off_a_sign_in_pc_is_an_error
+    out = check_assistant(reads_json([{ 'id' => 'a', 'mythosReads' => 'bea' }]))
+    assert_equal 1, out.size
+    assert_match(/ERROR.*not a sign-in PC/, out.first)
+  end
+
+  def test_mythos_reads_naming_no_mailbox_is_an_error
+    [ 'bea_work', 'nope', '', 7, nil ].each do |value|
+      out = check_assistant(reads_json([{ 'id' => 'a', 'lockType' => 'login', 'mythosReads' => value }]))
+      assert_equal 1, out.size, value.inspect
+      assert_match(/ERROR.*names no mailbox/, out.first, value.inspect)
+    end
+  end
+
+  def test_mythos_reads_without_people_is_a_warning
+    out = check_assistant(reads_json([{ 'id' => 'a', 'lockType' => 'login', 'mythosReads' => 'bea' }], people: false))
+    assert_equal 1, out.size
+    assert_match(/WARNING.*does nothing without/, out.first)
+  end
+
+  # A sign-in PC's mail device with no accountIds: the page shows every account, Mythos reads none.
+  def mail_pc(inner, extra = {})
+    { 'id' => 'pc', 'lockType' => 'login', 'contents' => [inner] }.merge(extra)
+  end
+
+  def test_a_sign_in_pcs_mail_device_without_account_ids_is_a_warning_with_people_on
+    bare = { 'id' => 'bare', 'type' => 'mail_terminal', 'minigameData' => {} }
+    app = { 'id' => 'app', 'laptopApp' => { 'kind' => 'mail' }, 'minigameData' => { 'accountIds' => [] } }
+    json = [mail_pc(bare), mail_pc(app)]
+    out = check_assistant(reads_json(json))
+    assert_equal 2, out.size
+    out.each { |line| assert_match(/WARNING.*mail device with no minigameData.accountIds/, line) }
+    %w[objects[0]/contents[0] objects[1]/contents[0]].each { |at| assert(out.any? { |l| l.include?(at) }, at) }
+    assert_empty check_assistant(reads_json(json, people: false))
+  end
+
+  def test_account_ids_or_mythos_reads_on_the_pc_are_quiet
+    listed = { 'id' => 'ok', 'type' => 'mail_terminal', 'minigameData' => { 'accountIds' => ['cal'] } }
+    bare = { 'id' => 'bare', 'type' => 'mail_terminal' }
+    assert_empty check_assistant(reads_json([mail_pc(listed)]))
+    assert_empty check_assistant(reads_json([mail_pc(bare, 'mythosReads' => 'bea')]))
+  end
+
+  # Mythos reads an opened account from the account alone, so these devices make no difference to it
+  def test_a_room_terminal_and_a_held_laptop_are_not_looked_at
+    laptop = { 'id' => 'lap', 'laptopDesktop' => true, 'contents' => [{ 'id' => 'app', 'laptopApp' => { 'kind' => 'mail' } }] }
+    json = reads_json([{ 'id' => 'bare', 'type' => 'mail_terminal' }])
+           .merge('startItemsInInventory' => [laptop], 'npcs' => [{ 'id' => 'n', 'itemsHeld' => [laptop] }])
+    assert_empty check_assistant(json)
+  end
+
   # The cast reads it from the room payload, so the server must not strip it
   def test_network_host_is_not_withheld_from_the_browser
     refute_includes BreakEscape::NetworkAccess::WITHHELD_OBJECT_FIELDS, 'networkHost'

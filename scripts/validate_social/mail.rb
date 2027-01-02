@@ -14,6 +14,8 @@
 require_relative '../../lib/break_escape/scenario_schema' unless defined?(BreakEscape::ScenarioSchema)
 require_relative '../../lib/break_escape/author_notes' unless defined?(BreakEscape::AuthorNotes)
 require_relative '../../lib/break_escape/lure_judge' unless defined?(BreakEscape::LureJudge)
+require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
+require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
 
 module ValidateSocial
   module Mail
@@ -133,8 +135,8 @@ module ValidateSocial
         where = "social.phishTargets[#{id}]"
         list(t['hints']).each_with_index { |h, i| issues << err("#{where}.hints[#{i}] is empty; a hint stage would show nothing") if blank?(h) }
         if t['replies'].is_a?(Hash)
-          # byChoice is a nested object (checked by target_replies), not a reply string.
-          t['replies'].each { |k, v| next if k == 'byChoice'; issues << err("#{where}.replies.#{k} is empty; the reply would be blank") if blank?(v) }
+          # byChoice and onMiss are nested objects (checked by target_replies / target_on_miss).
+          t['replies'].each { |k, v| next if %w[byChoice onMiss].include?(k); issues << err("#{where}.replies.#{k} is empty; the reply would be blank") if blank?(v) }
         end
         issues.concat(factor_strings(t['factorStrings'], "#{where}.factorStrings")) if t.key?('factorStrings')
       end
@@ -249,14 +251,129 @@ module ValidateSocial
         issues.concat(target_values(ctx, t, prov, people, where))
         issues.concat(target_outcome(ctx, t, where))
         issues.concat(target_sender_auth(t, where))
+        issues.concat(target_urgency(ctx, t, where))
         issues.concat(target_expected_link(t, where))
         issues.concat(target_requires_intel(ctx, t, where))
         issues.concat(server_judge_target(ctx, t, tpls, where))
+        issues.concat(attachment_foothold(ctx, t, where))
         issues.concat(target_sender_values(ctx, t, tpls, where))
         issues.concat(target_factor_bias(ctx, t, where))
         issues.concat(target_replies(t, tpls, where))
+        issues.concat(target_on_miss(ctx, t, tlist, where))
+        issues.concat(target_near_threshold(ctx, t, where))
       end
       issues
+    end
+
+    # SE-B: nearThreshold, the opt-in near-miss band for a linked page (phish-rules.js isNearPage),
+    # and its reply replies.missWeakPage. The band sits under the page's linkThreshold, which each
+    # landingPages[].targets[<target id>] entry sets.
+    def self.target_near_threshold(ctx, t, where)
+      replies = t['replies'].is_a?(Hash) ? t['replies'] : {}
+      unless t.key?('nearThreshold')
+        return [] unless replies.key?('missWeakPage')
+
+        return [err("#{where}.replies.missWeakPage is set but the target has no nearThreshold, so no send can be a weak page")]
+      end
+
+      at = "#{where}.nearThreshold"
+      near = t['nearThreshold']
+      return [err("#{at} must be a number")] unless near.is_a?(Numeric)
+
+      issues = []
+      issues << err("#{at} is set on a target with a character; its on_email ink writes the reply, so the band would be ignored") if t['character']
+      issues << err("#{at} is set on a serverJudge target; the server judges it, so the band would be ignored") if t['serverJudge'] == true
+      issues << err("#{at} needs linkCredible in requiredFactors, or no send can miss on its page") unless list(t['requiredFactors']).include?('linkCredible')
+      limits = link_thresholds(ctx, t['id'])
+      if limits.empty?
+        issues << err("#{at} has no linkThreshold to compare with: no landingPages[].targets.#{t['id']} sets one")
+      else
+        limits.each do |page_id, limit|
+          next if near < limit
+
+          issues << err("#{at} #{near} is not under landingPages[#{page_id}].targets.#{t['id']}.linkThreshold #{limit}")
+        end
+      end
+      issues
+    end
+
+    # [page id, linkThreshold] for each landing page that sets a numeric linkThreshold for target_id.
+    def self.link_thresholds(ctx, target_id)
+      hash_list(ctx.social['landingPages']).filter_map do |page|
+        cfg = page['targets'].is_a?(Hash) ? page['targets'][target_id] : nil
+        limit = cfg.is_a?(Hash) ? cfg['linkThreshold'] : nil
+        [page['id'], limit] if limit.is_a?(Numeric)
+      end
+    end
+
+    # SE-A: replies.onMiss, a person's fixed habit on an opened email that did not land.
+    MISS_HABITS = %w[ignore ask ring question report].freeze
+    ON_MISS_KEYS = %w[habit line setGlobal].freeze
+
+    def self.target_on_miss(ctx, t, tlist, where)
+      om = t['replies'].is_a?(Hash) ? t['replies']['onMiss'] : nil
+      return [] if om.nil?
+
+      at = "#{where}.replies.onMiss"
+      return [err("#{at} must be an object { habit, line, setGlobal }")] unless om.is_a?(Hash)
+
+      issues = []
+      if t['character']
+        issues << err("#{at} is set on a target with a character; its on_email ink writes the reply, so onMiss would be ignored")
+      end
+      if t['serverJudge'] == true
+        issues << err("#{at} is set on a serverJudge target; the server judges it, so onMiss would be ignored")
+      end
+      om.each_key do |k|
+        next if k.to_s.start_with?('_') || ON_MISS_KEYS.include?(k)
+
+        issues << err("#{at} has unknown key '#{k}' (allowed: #{ON_MISS_KEYS.join(', ')})")
+      end
+      habit = om['habit']
+      issues << err("#{at}.habit #{habit.inspect} is not one of #{MISS_HABITS.join(', ')}") unless MISS_HABITS.include?(habit)
+      issues.concat(on_miss_line(om, habit, at))
+      issues.concat(on_miss_global(ctx, om['setGlobal'], tlist, at)) if om.key?('setGlobal')
+      issues
+    end
+
+    def self.on_miss_line(om, habit, at)
+      line = om['line']
+      if habit == 'ignore'
+        return om.key?('line') ? [err("#{at}.line is given, but habit ignore sends no reply; remove the line")] : []
+      end
+      return [] unless MISS_HABITS.include?(habit)
+      return [err("#{at} has habit #{habit} but no line; the person would have nothing to say")] unless om.key?('line')
+
+      lines = line.is_a?(Array) ? line : [line]
+      return [err("#{at}.line must be a string or a non-empty list of strings")] if lines.empty?
+
+      lines.each_with_index.filter_map do |l, i|
+        err("#{at}.line#{line.is_a?(Array) ? "[#{i}]" : ''} is empty; the reply would be blank") if blank?(l)
+      end
+    end
+
+    def self.on_miss_global(ctx, g, tlist, at)
+      return [err("#{at}.setGlobal must be one global name (a string)")] if blank?(g)
+
+      issues = []
+      d = declared_written(ctx, g, "#{at}.setGlobal")
+      issues << d if d
+      if landed_globals(tlist).include?(g)
+        issues << err("#{at}.setGlobal '#{g}' is also a landed global; a miss must never set what a landing sets")
+      end
+      issues << err("#{at}.setGlobal '#{g}' is server-owned; a client sync cannot write it") if found_gate_server_owned?(ctx, g)
+      issues
+    end
+
+    # Every global a landing can set: outcome.setGlobal keys, outcome.byChoice names and serverGrant keys.
+    def self.landed_globals(tlist)
+      tlist.flat_map do |t|
+        o = t['outcome'].is_a?(Hash) ? t['outcome'] : {}
+        sets = o['setGlobal'].is_a?(Hash) ? o['setGlobal'].keys : [o['setGlobal']]
+        by = o['byChoice'].is_a?(Hash) ? o['byChoice'].values : []
+        grants = hash_list(o['serverGrant']).map { |r| r['key'] }
+        sets + by + grants
+      end.grep(String)
     end
 
     # E13 D1: replies.byChoice gives a data-only target a reply per sent pretext. Each key names a
@@ -344,6 +461,10 @@ module ValidateSocial
       return [] if distinct.empty?
 
       min = primed['minDistinct'].is_a?(Numeric) && primed['minDistinct'] > 0 ? primed['minDistinct'] : 1
+      # A rushed person passes one detail short on a high-urgency send, so the decoy must allow for that.
+      if t.dig('urgency', 'rushed') == true && t['serverJudge'] != true && urgency_levels(t, tpls).include?('high')
+        min = [min - 1, 1].max
+      end
       meta = value_meta(ctx)
       has_decoy = pretexts.any? { |tpl| pretext_distinct_reach(tpl, distinct, meta) < min }
       return [] if has_decoy
@@ -405,6 +526,116 @@ module ValidateSocial
       fl.reject { |f| TEMPLATE_FLAG_IDS.include?(f) }.map do |f|
         err("#{where}: template '#{name}'.flags '#{f}' is not a channel tell (#{TEMPLATE_FLAG_IDS.join(', ')}); the meter and flip would have no sentence for it")
       end
+    end
+
+    # SE-C: urgency.rushed and urgency.gates, a person's fixed reaction to pressure (phish-rules.js
+    # judgePretext and modeFor). rushed: high urgency stands in for ONE missing distinctive detail, so
+    # the pretext must be required and need two or more. gates: urgency over advisoryMax fails the
+    # send under urgencyCalibrated, with the person's own fail line. Not both on one person: over a
+    # limit below high every high send fails, so the rush never helps; at high, gates does nothing.
+    URGENCY_FLAGS = %w[rushed gates].freeze
+
+    def self.target_urgency(ctx, t, where)
+      u = t['urgency']
+      return [] unless u.is_a?(Hash)
+
+      at = "#{where}.urgency"
+      issues = []
+      on = URGENCY_FLAGS.select do |k|
+        next false unless u.key?(k)
+        next true if u[k] == true
+        issues << err("#{at}.#{k} must be true or false (got #{u[k].inspect})") unless u[k] == false
+        false
+      end
+      return issues if on.empty?
+
+      if t['serverJudge'] == true
+        return issues << err("#{at}: #{on.join(' and ')} is set on a serverJudge target; the server judges it, so it would be ignored")
+      end
+      if on.length == 2
+        return issues << err("#{at} sets both rushed and gates; they cannot both apply: over a limit below high every " \
+                             'high send fails, so the rush never helps, and at high nothing goes over the limit. Pick one')
+      end
+      issues.concat(urgency_clue(u, on.first, at))
+      tpls = ctx.social['templates'].is_a?(Hash) ? ctx.social['templates'] : {}
+      levels = urgency_levels(t, tpls)
+      on.include?('rushed') ? issues.concat(urgency_rushed(t, levels, at)) : issues.concat(urgency_gates(t, levels, at))
+    end
+
+    # urgency.clue is a writer's note of where the player can learn this before sending. The
+    # schema reports one that is not a string.
+    def self.urgency_clue(u, flag, at)
+      clue = u['clue']
+      return [] if u.key?('clue') && !(clue.is_a?(String) && blank?(clue))
+
+      [warn_("#{at}: #{flag} is set but there is no clue note; the player needs something to find first that shows " \
+             "this person is #{flag == 'rushed' ? 'rushed' : 'careful'}. Add one, then say where it is in urgency.clue")]
+    end
+
+    URGENCY_LEVELS = %w[low medium high].freeze
+
+    # The urgency levels the target's pretext and ask templates offer.
+    def self.urgency_levels(t, tpls)
+      sets = t['templateSets'].is_a?(Hash) ? t['templateSets'] : {}
+      %w[pretext ask].flat_map { |part| list(sets[part]) }.filter_map do |name|
+        tpl = tpls[name]
+        tpl['urgency'] if tpl.is_a?(Hash) && URGENCY_LEVELS.include?(tpl['urgency'])
+      end.uniq
+    end
+
+    def self.urgency_rushed(t, levels, at)
+      issues = []
+      unless Options.required_factors(t).include?('pretextRelevant')
+        return [err("#{at}.rushed is set but the target does not require pretextRelevant, so no detail is needed for the rush to stand in for")]
+      end
+      p = t['primedFor'].is_a?(Hash) ? t['primedFor'] : {}
+      # JSON 2.0 parses to a Float here and to the integer 2 in the browser.
+      m = p['minDistinct']
+      need = m.is_a?(Numeric) && m.positive? && m == m.to_i ? m.to_i : 1
+      if list(p['distinctiveValues']).empty?
+        issues << err("#{at}.rushed is set but primedFor.distinctiveValues is empty, so the pretext needs no distinctive detail")
+      elsif need < 2
+        issues << err("#{at}.rushed is set but primedFor.minDistinct is #{need}; the rush stands in for one detail beside at least " \
+                      'one real one, never for all of them, so it changes nothing unless minDistinct is 2 or more')
+      end
+      unless levels.include?('high')
+        issues << warn_("#{at}.rushed is set but none of the target's pretext or ask templates is high urgency, so the rush never applies")
+      end
+      issues
+    end
+
+    def self.urgency_gates(t, levels, at)
+      max = t['urgency']['advisoryMax']
+      unless %w[low medium].include?(max)
+        why = max == 'high' ? 'advisoryMax is high, and nothing goes over high' : 'there is no advisoryMax'
+        return [err("#{at}.gates is set but #{why}, so there is no urgency limit to go over")]
+      end
+      issues = []
+      if names_urgency_as_optional?(t)
+        issues << warn_("#{at}.gates makes urgencyCalibrated required; boostIfGlobal/advisoryFactors naming it are ignored")
+      end
+      if t.key?('character')
+        issues << warn_("#{at}.gates is set on a character target; its on_email ink must handle email_first_fail == urgencyCalibrated")
+      end
+      fs = t['factorStrings'].is_a?(Hash) && t['factorStrings']['urgencyCalibrated'].is_a?(Hash) ? t['factorStrings']['urgencyCalibrated'] : {}
+      if blank?(fs['fail'])
+        issues << err("#{where_fs(at)}.fail is missing; a careful person (urgency.gates) needs their own line for why the pressure put them off")
+      end
+      if levels.none? { |l| URGENCY_LEVELS.index(l) > URGENCY_LEVELS.index(max) }
+        issues << warn_("#{at}.gates is set but no pretext or ask template of the target goes over #{max}, so the gate never fails a send")
+      end
+      issues
+    end
+
+    # Whether the target's boostIfGlobal or an advisory listing names urgencyCalibrated.
+    def self.names_urgency_as_optional?(t)
+      boost = t['boostIfGlobal'].is_a?(Hash) ? t['boostIfGlobal'].values : []
+      (boost + list(t['advisoryFactors'])).include?('urgencyCalibrated') ||
+        hash_list(t['factors']).any? { |f| f['id'] == 'urgencyCalibrated' && f['mode'] != 'required' }
+    end
+
+    def self.where_fs(at)
+      at.sub(/\.urgency\z/, '.factorStrings.urgencyCalibrated')
     end
 
     def self.target_templates(t, tpls, where)
@@ -714,6 +945,64 @@ module ValidateSocial
       issues.concat(server_judge_values(ctx, t, tpls, where, verifiable))
       issues.concat(server_grant_rows(ctx, t, own, where))
       issues
+    end
+
+    # ---- attachment foothold: `foothold.networkHost` (a landed attachment takes that computer) ----------------
+    # LureSends#take_phish_host! starts a user session as `foothold.account` at the sign-in PC `networkHost`
+    # when the server judged a send with an attachment landed. Only a serverJudge target is judged by the server,
+    # so only one may carry it; the host must be a sign-in PC on a network the map shows; the account must be an
+    # account holder the PC admits; and the mail client must offer an attachment the judge can pass.
+    ATTACHABLE_REFUSED_KINDS = %w[executable link].freeze
+
+    def self.attachment_foothold(ctx, t, where)
+      fh = t['foothold']
+      return [] unless fh.is_a?(Hash) && (fh.key?('networkHost') || fh.key?('account'))
+
+      at = "#{where}.foothold"
+      issues = []
+      unless t['serverJudge'] == true
+        issues << err("#{at}.networkHost needs serverJudge: true on the target: only a send the server judges can take a computer")
+      end
+      # serverJudge reaches the browser, so if every such target has a computer to take, the flag says who can be taken
+      judged = hash_list(ctx.social['phishTargets']).select { |o| o['serverJudge'] == true }
+      if judged.first.equal?(t) && judged.all? { |o| o['foothold'].is_a?(Hash) && o['foothold'].key?('networkHost') }
+        issues << warn_("#{at}.networkHost: every serverJudge target has one, so the browser can tell beforehand whose computer can be taken. Add a serverJudge target without it")
+      end
+      host = fh['networkHost']
+      entry = host.is_a?(String) ? BreakEscape::NetworkModel.room_objects(ctx.json).find { |e| e[:object]['id'] == host } : nil
+      if !host.is_a?(String) || host.empty?
+        issues << err("#{at}.networkHost must name a sign-in PC's object id")
+      elsif entry.nil? || !BreakEscape::NetworkModel.sign_in_object?(entry[:object])
+        issues << err("#{at}.networkHost '#{host}' is not a sign-in PC (an object with lockType login) in any room")
+      elsif entry[:network].nil?
+        issues << err("#{at}.networkHost '#{host}' is on no network, so the network map could never show it taken")
+      end
+      acct = fh['account']
+      npc = acct.is_a?(String) ? room_npcs_for_foothold(ctx.json).find { |n| n['id'] == acct } : nil
+      if npc.nil? || !(npc['creds'].is_a?(Hash) && npc['creds']['username'].is_a?(String) && !npc['creds']['username'].empty?)
+        issues << err("#{at}.account '#{acct}' must be a room NPC with creds.username (the account the opened attachment runs as)")
+      elsif entry && BreakEscape::NetworkModel.sign_in_object?(entry[:object]) && !BreakEscape::CredentialModel.pc_admits_account?(entry[:object], npc)
+        issues << err("#{at}.account '#{acct}' is not admitted by '#{host}' (its access list or account kind), so no session could start")
+      end
+      kits = hash_list(mail_client(ctx)['payloadKit'])
+      sendable = kits.select { |k| k['id'].is_a?(String) && !ATTACHABLE_REFUSED_KINDS.include?(k['kind']) }
+      if sendable.empty?
+        issues << err("#{at}.networkHost is set, but social.mailClient.payloadKit has no attachment the server judge can pass (a kind other than executable or link), so no attachment could ever take the computer")
+      else
+        # An ask with needsAttachment passes only that kind: when every ask this target offers names one,
+        # the kit must hold one of those kinds.
+        tpls = templates(ctx)
+        needed = list(t.dig('templateSets', 'ask')).map { |id| tpls[id].is_a?(Hash) ? tpls[id]['needsAttachment'] : nil }
+        if !needed.empty? && needed.all? { |k| k.is_a?(String) && !k.empty? } && sendable.none? { |k| needed.include?(k['kind']) }
+          issues << err("#{at}.networkHost is set, but every ask this target offers needs an attachment of kind #{needed.uniq.join(' or ')}, and social.mailClient.payloadKit has none the server judge can pass")
+        end
+      end
+      issues
+    end
+
+    def self.room_npcs_for_foothold(json)
+      rooms = json['rooms'].is_a?(Hash) ? json['rooms'].values : []
+      rooms.flat_map { |r| r.is_a?(Hash) ? hash_list(r['npcs']) : [] }
     end
 
     # Adapter so mail.rb needs only the shape list from the judge itself (one definition of the shape).

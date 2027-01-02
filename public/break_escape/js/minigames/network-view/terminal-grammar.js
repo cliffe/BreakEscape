@@ -28,6 +28,7 @@
  *   msf.info { findingId, alias }         msf.options { findingId, alias }
  *   msf.set { name: 'TECHNIQUE', value }  msf.unset { name: 'TECHNIQUE' }
  *   msf.sessions {}                       sweep.listed { networkId, block, rows, ports, versions }
+ *   crack.console { words }               (`$` only: john and the ~/loot files; cracker-run.js answers it)
  *   msf.interact { number, rowId }        (`sessions -i <n>`: the renderer enters that session's shell; nothing sent)
  *   scan.listed { hostId, word, ports, versions }
  *     (a repeat sweep or scan of what the view already holds: printed again from it, nothing sent)
@@ -50,6 +51,7 @@ import { addressBook, hostWord, rowIdOf, sessionNumbers } from './terminal-addre
 import { serviceKind } from './attack-fit.js';
 import { orderedAttacks, onPeople } from './attack-order.js';
 import { realismFor, fill as fillRealism, slug } from './realism/index.js';
+import { boxTool } from './cli-gen/session-tools.js';
 
 // ---------------------------------------------------------------------------------------------
 // Fixed texts
@@ -117,6 +119,7 @@ const T = Object.freeze({
     BASH_UNKNOWN: 'bash: <word>: command not found',
     BASH_HELP: 'Type help for the commands here.',
     BASH_MEANT: 'Did you mean <verb>? Type help for the commands here.',
+    BASH_MEANT_GAME: 'Did you mean <verb>? Game commands: help game',
     MSF_ONLY: '<verb> works inside the framework console. Type msfconsole first.',
     PING: "ping isn't part of this console. To find machines: nmap -sn <range>",
     PAYLOADS: 'Payloads are chosen for you here. In a module, type run.',
@@ -134,13 +137,14 @@ const T = Object.freeze({
     NOT_ON_OFFER: 'Not on offer right now.',
     USE_LOOK: 'Use look <id> for that.',
     USE_OPEN: 'Use open <id> for that.',
-    HELP_HEAD_SHELL: 'Commands (the game verbs always work):',
+    HELP_HEAD_SHELL: 'Commands:',
+    HELP_HEAD_GAME: 'Game Commands (this game\'s own; type them in full):',
     HELP_HEAD_MSF: 'Framework commands (the game verbs also work):',
     HELP_NMAP_FORMS: 'nmap [flags] <target>: a network id or range sweeps; a host id or address scans; add --script <name> to check one service (name it with -p).',
     HELP_NMAP_VALUE: 'Flags that take a value: -p, --script, -oN, -oX, -oG, -oA, --top-ports, --min-rate, --max-retries, -e.',
     HELP_NMAP_KNOWN: '-sV (or -A) adds service versions. Flags accepted and ignored: -sS, -sT, -sC, -O, -Pn, -n, -v, -vv, -T0 to -T5. -p picks the ports a scan looks at; nmap -h says what -sU and -sn do here.',
-    HELP_CHECK_SHELL: 'check <host> <service or port>: look for weaknesses in one service. Inside msfconsole, check finds out whether the selected module is real.',
-    HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). In this console, check tests the finding itself. It doesn\'t tell you whether this attack fits it. Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
+    HELP_CHECK_SHELL: 'check <host> <service or port>: look for vulnerabilities in one service. Inside msfconsole, check finds out whether the selected module is real.',
+    HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). In this console, check tests the finding itself. It doesn\'t tell you whether this attack fits it. Outside msfconsole, check <host> <service or port> looks for vulnerabilities in one service.',
     HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
     HELP_USE_MSF: 'use <module or number>: select a module (one of your attacks aimed at one finding). Outside msfconsole, use <technique> on <alias> tries a technique.',
     HELP_RUN: 'run (or exploit): run the selected module. An untested finding is checked first; a false one stops there.',
@@ -154,12 +158,23 @@ const T = Object.freeze({
     HELP_VERSION: 'version: print the framework and console versions.',
     HELP_BACK: 'back: leave the selected module.',
     HELP_SHOW_SHELL: 'show: list what is on this network.',
+    HELP_JOHN: "john: guess a captured hash's password, as in john -w=intel.txt name.hash",
+    HELP_CAT: 'cat <file>: show a file in ~/loot, such as intel.txt.',
+    HELP_HEAD: 'head -n N <file>: show the first N lines of a file in ~/loot.',
+    HELP_TAIL: 'tail -n N <file>: show the last N lines of a file in ~/loot.',
+    HELP_GREP: 'grep <text> <file>: show matching lines. Add > name.txt to save a list.',
     HELP_SHOW_MSF: 'show options: list the module options.',
     HELP_CLEAR: 'clear: clear the screen.',
     HELP_EXIT: 'exit: leave this console (quit is the same).',
+    EXIT_SESSIONS: '[-] You have active sessions open, to exit anyway type "exit -y"',
+    EXIT_KEPT: '(here your sessions stay open after exit -y: msfconsole lists them again)',
     HELP_PANELS: 'panels: switch to the Panels look.',
     HELP_HELP: 'help [verb]: list the commands, or describe one.',
     HELP_MSFCONSOLE: 'msfconsole: start the framework console.',
+    HELP_WHOAMI: 'whoami: the account you are using on your own box.',
+    HELP_PWD: 'pwd: the folder you are in.',
+    HELP_PS: 'ps: the processes running on your own box (ps, ps -ef, ps aux).',
+    HELP_IP: 'ip: your own network card and routes (ip a, ip route).',
     HELP_NMAP: 'nmap: the scanner. Type help nmap for its flags.',
     HELP_DB_NMAP: 'db_nmap: nmap from inside the console; it saves what it finds for hosts, services and vulns.',
     HELP_HOSTS: 'hosts: the machines you have found.',
@@ -563,6 +578,8 @@ const nothingTo = (verb) => (verb === 'signin' ? T.NOTHING_TO_SIGNIN : fill(T.NO
 const said = (e) => e.shown ?? e.ids[0];
 
 /** The entity, or the message to answer instead. `verbWord` and `names` build the unlisted answer. */
+const ADDRESS_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
 function lookup(token, ents, verbWord, names = null) {
     const r = resolveWord(token, ents);
     if (r.kind === 'one') return { ent: r.ent };
@@ -578,7 +595,7 @@ function lookup(token, ents, verbWord, names = null) {
 // ---------------------------------------------------------------------------------------------
 
 const GAME_VERBS = ['sweep', 'scan', 'confirm', 'signin', 'open', 'look', 'unplug'];
-const SHELL_VERBS = Object.freeze([...GAME_VERBS.slice(0, 2), 'check', ...GAME_VERBS.slice(2), 'use', 'nmap', 'msfconsole', 'help', 'show', 'clear', 'exit', 'panels']);
+const SHELL_VERBS = Object.freeze([...GAME_VERBS.slice(0, 2), 'check', ...GAME_VERBS.slice(2), 'use', 'nmap', 'msfconsole', 'whoami', 'pwd', 'ps', 'ip', 'help', 'show', 'clear', 'exit', 'panels']);
 const MSF_VERBS = Object.freeze([...GAME_VERBS, 'nmap', 'db_nmap', 'hosts', 'services', 'vulns', 'check', 'use', 'run', 'search', 'info', 'set', 'unset',
     'sessions', 'route', 'jobs', 'version', 'desktop', 'creds', 'show', 'back', 'help', 'clear', 'exit', 'panels']);
 const ALIASES = Object.freeze({
@@ -587,6 +604,9 @@ const ALIASES = Object.freeze({
 });
 
 const verbsOf = (prompt) => (prompt === 'msf' ? MSF_VERBS : SHELL_VERBS);
+// What `help game` lists: the game's own verbs, and (at the shell prompt) the game forms of check, use and show
+const SHELL_GAME_HELP = Object.freeze(['sweep', 'scan', 'check', 'confirm', 'signin', 'open', 'look', 'unplug', 'use', 'show', 'panels']);
+const MSF_GAME_HELP = Object.freeze([...GAME_VERBS, 'desktop', 'panels']);
 
 function editDistance(a, b) {
     const x = a.slice(0, 24);
@@ -611,32 +631,38 @@ function resolveVerb(token, prompt, { allowNmap = false } = {}) {
     if (Object.prototype.hasOwnProperty.call(aliases, t)) return { verb: aliases[t] };
     if (prompt !== 'msf' && (MSF_VERBS.includes(t) || Object.prototype.hasOwnProperty.call(ALIASES.msf, t) && !Object.prototype.hasOwnProperty.call(aliases, t))) return { msg: message(fill(T.MSF_ONLY, { verb: t })) };
     if (t === 'ping') return { msg: message(T.PING) };
-    const pre = unique([
-        ...verbs.filter(v => t !== '' && v.startsWith(t)),
-        ...Object.keys(aliases).filter(a => t !== '' && a.startsWith(t)).map(a => aliases[a])
-    ]);
-    const unknown = (meant) => {
-        const word = safeEcho(token);
-        if (prompt !== 'msf') return { msg: refused(fill(T.BASH_UNKNOWN, { word }), meant ? fill(T.BASH_MEANT, { verb: meant }) : T.BASH_HELP) };
-        // A game verb is not one of the framework's commands: our note suggests it, as the shell does
-        if (GAME_VERBS.includes(meant)) return { msg: refused(fill(T.UNKNOWN_WORD, { word }), fill(T.BASH_MEANT, { verb: meant })) };
-        if (meant) return { msg: message(fill(T.UNKNOWN, { word, verb: meant })) };
-        return { msg: message(fill(T.UNKNOWN_WORD, { word })) };
-    };
-    // A move that ends the trip needs its whole verb: a short form is refused, not run.
-    if (pre.length === 1 && (pre[0] === 'unplug' || pre[0] === 'exit')) return unknown(pre[0]);
-    if (pre.length === 1) return { verb: pre[0] };
-    if (pre.length > 1) return { msg: message(fill(T.COULD_BE, { ids: pre.join(', ') })) };
-    let best = null;
-    let bestD = Infinity;
     // At the framework prompt its own commands win a tie
     const ranked = prompt === 'msf' ? [...verbs.filter(v => !GAME_VERBS.includes(v)), ...verbs.filter(v => GAME_VERBS.includes(v))] : verbs;
+    // Neither tool runs a short form: the commands it could start are only our suggestion (the game's verbs too)
+    const starts = (w) => t !== '' && w.startsWith(t);
+    const byVerb = ranked.filter(starts);
+    const pre = byVerb.length ? byVerb : unique(Object.keys(aliases).filter(starts).map(a => aliases[a]));
+    const unknown = (meant) => {
+        const word = safeEcho(token);
+        const one = meant?.[0] ?? null;
+        if (prompt !== 'msf') return { msg: refused(fill(T.BASH_UNKNOWN, { word }), bashMeant(meant, prompt)) };
+        // A game verb is not one of the framework's commands: our note suggests it, as the shell does
+        if (GAME_VERBS.includes(one)) return { msg: refused(fill(T.UNKNOWN_WORD, { word }), bashMeant(meant, prompt)) };
+        if (one) return { msg: message(fill(T.UNKNOWN, { word, verb: one })) };
+        return { msg: message(fill(T.UNKNOWN_WORD, { word })) };
+    };
+    if (pre.length) return unknown(pre);
+    let best = null;
+    let bestD = Infinity;
     for (const v of ranked) {
         const d = editDistance(t, v);
         if (d < bestD) { bestD = d; best = v; }
     }
     // Nothing near it: say what was typed, and where the list is
-    return unknown(bestD > 2 ? null : best);
+    return unknown(bestD > 2 ? null : [best]);
+}
+
+/** Our note under `command not found`: the commands meant, with where the game's own are listed. */
+function bashMeant(meant, prompt) {
+    if (!meant?.length) return T.BASH_HELP;
+    const list = meant.length === 1 ? meant[0] : `${meant.slice(0, -1).join(', ')} or ${meant[meant.length - 1]}`;
+    const game = prompt === 'msf' ? MSF_GAME_HELP : SHELL_GAME_HELP;
+    return fill(meant.some(v => game.includes(v)) ? T.BASH_MEANT_GAME : T.BASH_MEANT, { verb: list });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -922,6 +948,21 @@ export function commandFor(offer, view) {
     }
 }
 
+// The shell words the cracker console answers (cli-gen/cracker-console.js). Not SHELL_VERBS: no prefixes, no typo guesses.
+const CRACK_HELP = Object.freeze({ john: T.HELP_JOHN, cat: T.HELP_CAT, head: T.HELP_HEAD, tail: T.HELP_TAIL, grep: T.HELP_GREP });
+
+/**
+ * One command as the cracker console's words (sudo and a pasted prompt dropped, quotes removed), or null when it
+ * is not the cracker's: a local copy of its handles(), so this module imports nothing more.
+ */
+function crackWords(segment) {
+    const words = (segment.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+|["']/g) || []).map(w => w.replace(/["']/g, ''));
+    while (words.length > 1 && BEFORE_VERB.test(words[0])) words.shift();
+    const [verb, ...args] = words;
+    if (Object.hasOwn(CRACK_HELP, verb ?? '')) return words;
+    return verb === 'ls' && args.some(a => /(^|\/)loot(\/|$)/.test(a) || /\.(hash|txt)$/.test(a)) ? words : null;
+}
+
 /** The help text for a verb (or the whole list for null) in a mode: an array of lines. */
 export function helpFor(verb, mode) {
     const prompt = normMode(mode).prompt;
@@ -935,13 +976,18 @@ export function helpFor(verb, mode) {
         run: T.HELP_RUN, search: T.HELP_SEARCH, info: T.HELP_INFO, set: T.HELP_SET, unset: T.HELP_UNSET,
         sessions: T.HELP_SESSIONS, route: T.HELP_ROUTE, back: T.HELP_BACK, show: prompt === 'msf' ? T.HELP_SHOW_MSF : T.HELP_SHOW_SHELL,
         clear: T.HELP_CLEAR, exit: T.HELP_EXIT, panels: T.HELP_PANELS, help: T.HELP_HELP,
-        msfconsole: T.HELP_MSFCONSOLE, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
+        msfconsole: T.HELP_MSFCONSOLE, whoami: T.HELP_WHOAMI, pwd: T.HELP_PWD, ps: T.HELP_PS, ip: T.HELP_IP, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
         services: T.HELP_SERVICES, vulns: T.HELP_VULNS, creds: T.HELP_CREDS, desktop: T.HELP_DESKTOP,
-        jobs: T.HELP_JOBS, version: T.HELP_VERSION
+        jobs: T.HELP_JOBS, version: T.HELP_VERSION,
+        ...(prompt === 'msf' ? {} : CRACK_HELP)
     };
+    const gameList = () => [T.HELP_HEAD_GAME, ...(prompt === 'msf' ? MSF_GAME_HELP : SHELL_GAME_HELP).map(x => byVerb[x])];
     if (v === null) {
-        return [prompt === 'msf' ? T.HELP_HEAD_MSF : T.HELP_HEAD_SHELL, ...verbsOf(prompt).map(x => byVerb[x])];
+        if (prompt === 'msf') return [T.HELP_HEAD_MSF, ...verbsOf(prompt).map(x => byVerb[x])];
+        return [T.HELP_HEAD_SHELL, ...SHELL_VERBS.filter(x => !SHELL_GAME_HELP.includes(x)).map(x => byVerb[x]),
+            ...Object.values(CRACK_HELP), ...gameList()];
     }
+    if (v === 'game') return gameList();
     if (v === 'nmap' || v === 'db_nmap') return [T.HELP_NMAP_FORMS, T.HELP_NMAP_VALUE, T.HELP_NMAP_KNOWN];
     return byVerb[v] ? [byVerb[v]] : [];
 }
@@ -1068,6 +1114,8 @@ function doCheck(st, typed) {
         return message(names.length ? fill(T.WORKS_ON, { verb: 'check', ids: joinIds(names) }) : fill(T.NOTHING_TO, { verb: 'check' }));
     }
     const r = lookup(args[0], hostEntsAll, 'check');
+    // An address typed before anything can be checked: the next step is a scan of it
+    if (r.msg && ADDRESS_RE.test(args[0]) && !hostEntsAll.some(e => e.offered)) return message(fill(T.SCAN_FIRST, { host: args[0] }));
     if (r.msg) return r.msg;
     const services = serviceEnts(st, r.ent.row.id);
     if (port !== null) {
@@ -1206,6 +1254,17 @@ const nmapError = (kind, args = {}) => ({ kind: 'local', name: 'nmap.error', arg
 const isOneAddress = (w) => /^\d{1,3}(\.\d{1,3}){3}$/.test(w) && w.split('.').every(n => Number(n) <= 255);
 const looksLikeAddress = (w) => /^[\d.]+(\/\d+)?$/.test(w) || /^[\d.]*\d+-\d+[\d.]*$/.test(w);
 
+/**
+ * A target as nmap reads it: each part of a dotted address is a decimal number, leading zeros and all
+ * (`010` is ten, not octal), and `/32` is the one machine.
+ */
+function nmapTarget(word) {
+    const bare = word.replace(/\/32$/, '') || word;
+    const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)(\/\d+)?$/.exec(bare);
+    if (!m || m.slice(1, 5).some(n => Number(n) > 255)) return bare;
+    return `${m.slice(1, 5).map(Number).join('.')}${m[5] ?? ''}`;
+}
+
 /** `nmap` typed at the framework prompt runs the system's nmap: msfconsole says so first. */
 function execLine(args, r) {
     const exec = { kind: 'local', name: 'nmap.exec', args: { line: ['nmap', ...args].join(' ') } };
@@ -1250,6 +1309,7 @@ function doNmap(st, args) {
         targets.push(tok);
     }
     if (targets.length > 1) return withNotes(leftover(st, targets, 1), notes);
+    if (targets.length) targets[0] = nmapTarget(targets[0]);
     if (!targets.length) return args.length ? nmapError('noTarget') : doHelp(st, ['nmap']);
     if (portValue !== null && !portsOk(portValue)) return nmapError('ports', { value: safeWords(portValue) });
 
@@ -1285,16 +1345,21 @@ function doNmap(st, args) {
     }
     // `-p` with a network: the sweep runs as it would, and one note says it looked at no ports
     const sweepNotes = () => (portValue === null ? notes : [...notes, T.NMAP_SWEEP_PORTS]);
+    // -sV or -A on a network: a version scan of each host the sweep listed (cli-gen/range-scan.js)
+    const range = !script && !flags.has('-sn') && typed.versions;
+    const rangeScan = (net) => ({ kind: 'local', name: 'nmap.range', notes: notes.slice(),
+        args: { networkId: net.id, range: net.range ?? st.book?.ranges?.[net.id] ?? null, ports: typed.ports } });
     const r = lookup(targets[0], [...nets, ...hosts], script ? 'check' : 'scan',
         unique([...nets.filter(e => e.offered).map(said), ...hosts.filter(e => e.offered).map(said)]));
     if (r.msg) {
         // A listed block with no sweep on offer answers with its hosts
         const hit = networkTarget(targets[0], [...nets, ...hosts]);
-        if (hit?.listed) return sweepListed(hit.listed, sweepNotes());
+        if (hit?.listed) return range ? rangeScan(hit.listed) : sweepListed(hit.listed, sweepNotes());
         return r.msg;
     }
     const ent = r.ent;
     if (!ent.isHost) {
+        if (range) return rangeScan(ent.net);
         if (['-sV', '-sS', '-sT', '-A'].some(f => flags.has(f))) notes.push(T.NMAP_VERSIONS);
         return offerResult(st, ent.offer, sweepNotes());
     }
@@ -1814,12 +1879,28 @@ function withPairs(st, pairs, send) {
 // One command
 // ---------------------------------------------------------------------------------------------
 
+/** The shell's own tools at `$`: what the player's box says, from the address the console already gives it. */
+function doBox(st, verb, args) {
+    const range = st.book.ranges?.[st.view.network?.id];
+    const { lines, notes } = boxTool(verb, args, {
+        address: st.book.player || '', prefix: range ? Number(range.split('/')[1]) : null,
+        iface: st.view?.via === 'wifi' ? 'wlan0' : 'eth0'
+    });
+    return { kind: 'message', lines, notes };
+}
+
 function doHelp(st, args) {
     if (args.length > 1) return notSent(args.slice(1));
     if (!args.length) return { kind: 'local', name: 'help', args: { verb: null } };
+    if (st.mode.prompt !== 'msf' && Object.hasOwn(CRACK_HELP, norm(args[0]))) return { kind: 'local', name: 'help', args: { verb: norm(args[0]) } };
+    if (norm(args[0]) === 'game') return { kind: 'local', name: 'help', args: { verb: 'game' } };
     const r = resolveVerb(args[0], st.mode.prompt, { allowNmap: true });
-    if (r.msg) return r.msg;
-    return { kind: 'local', name: 'help', args: { verb: r.verb } };
+    if (!r.msg) return { kind: 'local', name: 'help', args: { verb: r.verb } };
+    // help matches a topic by its start, as bash's own help does
+    const t = norm(args[0]);
+    const fits = unique([...verbsOf(st.mode.prompt), 'nmap', 'game'].filter(v => t && v.startsWith(t)));
+    if (fits.length === 1) return { kind: 'local', name: 'help', args: { verb: fits[0] } };
+    return r.msg;
 }
 
 // Options the real tools take with no value, which change nothing here: ignored with a note. Any
@@ -1828,7 +1909,7 @@ const valueless = (...flags) => new Set(flags);
 const MSF_FLAGS = Object.freeze({
     run: valueless('-f', '-j', '-J', '-q', '-r', '-z'),
     check: valueless('-j', '-q'),
-    exit: valueless('-y'),
+    exit: valueless(),
     vulns: valueless('-v', '-d'),
     creds: valueless('-v', '-d'),
     info: valueless('-d', '-j')
@@ -1859,6 +1940,11 @@ function runCommand(tokens, st) {
     let verb = first.verb;
     let args = words.slice(1);
     const notes = [];
+    // `exit -y` leaves the framework with sessions open, as the real one does
+    if (verb === 'exit' && st.mode.prompt === 'msf' && args.includes('-y')) {
+        args = args.filter(a => a !== '-y');
+        st.exitYes = true;
+    }
     // The word as typed (`exploit` is `run`), for the line that says the framework does not know it here
     const typed = norm(head);
     if (verb !== 'set' && args.some(a => a === '-h' || a === '--help')) {
@@ -1869,7 +1955,9 @@ function runCommand(tokens, st) {
         if (flags && args.some(a => a.startsWith('-'))) {
             const ignored = args.filter(a => flags.has(a));
             const rest = args.filter(a => !flags.has(a));
-            if (ignored.length) notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(ignored.join(' ')) }));
+            // `run -z` is not ignored: the session stays in the background (cli-gen/run-lands.js)
+            const said = ignored.filter(a => !(verb === 'run' && a === '-z'));
+            if (said.length) notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(said.join(' ')) }));
             // run and check take NAME=value words beside the flags; any other word refuses the line
             const pairs = verb === 'run' || verb === 'check' ? rest.filter(w => PAIR.test(w))
                 : verb === 'msfconsole' ? rest.filter(w => w === '-q' || w === '--quiet') : [];
@@ -1904,6 +1992,7 @@ function runVerb(verb, args, st, typed) {
         case 'check': return msf ? doModuleCheck(st, args, typed) : doCheck(st, args);
         case 'use': return msf ? doModuleUse(st, args) : doUseGame(st, args);
         case 'run': return doRun(st, args, typed);
+        case 'whoami': case 'pwd': case 'ps': case 'ip': return doBox(st, verb, args);
         case 'nmap': return msf ? execLine(args, doNmap(st, args)) : doNmap(st, args);
         case 'db_nmap': return doNmap(st, args);
         case 'hosts': return doListing(st, 'hosts', args);
@@ -1939,8 +2028,12 @@ function runVerb(verb, args, st, typed) {
         case 'exit': {
             if (args.length) return needNoMore(args, verb);
             if (!msf) return { kind: 'local', name: 'exit', args: {} };
+            const open = numberedSessions(st.view).length > 0;
+            if (open && !st.exitYes) return message(T.EXIT_SESSIONS);
             st.mode = normMode(SHELL_MODE);
-            return { kind: 'local', name: 'exit', args: {}, mode: { ...st.mode } };
+            const left = { kind: 'local', name: 'exit', args: {}, mode: { ...st.mode } };
+            // A `before` entry: the renderer prints those, and `exit` itself logs nothing
+            return open ? { ...left, before: [{ kind: 'local', name: 'exit.kept', args: {}, notes: [T.EXIT_KEPT] }] } : left;
         }
         case 'clear': return needNoMore(args, 'clear') || { kind: 'local', name: 'clear', args: {} };
         case 'panels': return needNoMore(args, 'panels') || { kind: 'local', name: 'panels', args: {} };
@@ -1958,6 +2051,7 @@ const PROMPT_MSF = /^msf6?(?:\s*([a-z]*)\(([^)]*)\))?\s*>\s*/i;
 /** The module path a copied prompt names: `exploit(multi/x)` is `exploit/multi/x`; a bare `(x)` is `x`. */
 const promptPath = (m) => { const path = (m[2] || '').trim(); return m[1] && path ? `${m[1]}/${path}` : path; };
 const REDIRECTS = new Set(['|', '>', '>>', '<']);
+const PAGED_HELP = /^((?:db_)?nmap\s+(?:-h|--help))\s*\|\s*less$/;
 const STATE_ONLY = new Set(['msf.use', 'msf.set', 'msf.unset', 'back']);
 
 function parseInner(line, offers, view, mode) {
@@ -1990,15 +2084,23 @@ function parseInner(line, offers, view, mode) {
             }
         }
     }
-    const words = text.split(/\s+/).filter(Boolean);
-    if (words.some(w => REDIRECTS.has(w))) return message(T.PIPES);
+    // `nmap -h | less` is the one pipe here: the whole of the long help page
+    const paged = PAGED_HELP.exec(text);
+    if (paged) text = paged[1];
+    // At `$` the cracker's own commands keep their `>` and `|` (it answers both)
+    const segments = text.split(';');
+    const cracks = (segment) => (st.mode.prompt === 'shell' ? crackWords(segment) : null);
+    if (segments.some(s => !cracks(s) && s.split(/\s+/).some(w => REDIRECTS.has(w)))) return message(T.PIPES);
+    // john holds the prompt while it runs, so it shares a line with nothing else
+    if (segments.filter(s => s.trim()).length > 1 && segments.some(s => cracks(s)?.[0] === 'john')) return message(fill(T.ON_ITS_OWN, { verb: 'john' }));
 
     const results = [];
     let offerCount = 0;
     for (const segment of text.split(';')) {
         const tokens = segment.split(/\s+/).filter(Boolean);
         if (!tokens.length) continue;
-        const r = runCommand(tokens, st);
+        const words = cracks(segment);
+        const r = words ? { kind: 'local', name: 'crack.console', args: { words } } : runCommand(tokens, st);
         // A refused line says what earlier commands on it had ignored, too
         if (r.kind === 'message') return withNotes(r, results.flatMap(x => x.notes || []));
         if (r.kind === 'offer' && ++offerCount > 1) return message(T.ONE_ACTION);
@@ -2020,6 +2122,7 @@ function parseInner(line, offers, view, mode) {
     }
     const out = { ...final };
     delete out.mode;
+    if (paged && out.name === 'help') out.args = { ...out.args, full: true };
     // What a NAME=value line printed about itself stays with it
     const shown = [...before, ...(final.before || [])];
     if (shown.length) out.before = shown.map(r => { const c = { ...r }; delete c.mode; return c; });
@@ -2478,7 +2581,7 @@ function argumentCandidates(st, verb, index, before, token = '') {
         }
         case 'search': return index === 0 ? unique(st.all.flatMap(m => [m.alias, m.host, slug(m.service?.product)].filter(Boolean))) : [];
         case 'show': return index === 0 && st.mode.prompt === 'msf' ? ['options'] : [];
-        case 'help': return index === 0 ? unique([...verbsOf(st.mode.prompt), 'nmap']) : [];
+        case 'help': return index === 0 ? unique([...verbsOf(st.mode.prompt), 'nmap', 'game']) : [];
         default: return [];
     }
 }

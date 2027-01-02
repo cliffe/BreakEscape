@@ -204,6 +204,28 @@ test('framework run: each refusal code, exploit/ and auxiliary/', () => {
     }
 });
 
+test('a false finding is said in the views’ words, after a check and after a run with either module', () => {
+    const sentence = 'The check shows this finding is a false positive, so no attack will work on it.';
+    const f3 = OM.findFinding(states, 'f3').finding;
+    assert.ok(plain(F.result(offer('confirm', f3.id), { success: true, finding: f3 }, states)).includes(`${sentence} Try another finding.`));
+    // After the tool's own lines, ours are the same whichever module ran
+    // The tool's lines: two for an exploit, three for an auxiliary module
+    const ours = Object.keys(kinds).map(kind => plain(F.result(runOffer(kind), { success: false, reason: 'false_positive' }, held, msfOn(kind), ENV))
+        .slice(kind === 'exploit' ? 2 : 1 + AUX_END.length));
+    assert.deepEqual(ours[0], [sentence, 'Try another finding.']);
+    assert.deepEqual(ours[1], ours[0]);
+});
+
+test('a wrong pick says in the console that the finding is real, then the views’ reason', () => {
+    for (const reason of ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version']) {
+        const why = `This finding is real. ${OM.refusalText(reason)}`;
+        for (const kind of Object.keys(kinds)) {
+            assert.ok(plain(F.result(runOffer(kind), { success: false, reason }, held, msfOn(kind), ENV)).includes(why), `${kind} ${reason}`);
+        }
+        assert.ok(plain(F.result(offer('use', fid('f1'), 'phish'), { success: false, reason }, states)).some(t => t.startsWith(why)), reason);
+    }
+});
+
 test('framework run: a wrong kind or variant names no other attack held', () => {
     for (const reason of ['wrong_class', 'wrong_family']) {
         for (const [kind, other] of [['exploit', 'default_logins'], ['auxiliary', 'missing_updates']]) {
@@ -324,7 +346,7 @@ test('every fixed string is listed, pure and safe', () => {
     assert.doesNotMatch(code, /\b(window|document|localStorage|Date|Math\.random|innerHTML|outerHTML|eval|setTimeout|setInterval)\b/);
     assert.doesNotMatch(src.replace(/^import[\s\S]*?;\n/gm, ''), /simulated/i);
     const imports = [...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['../attack-fit.js', '../attack-words.js', '../ops-model.js', '../realism/failures.js', '../realism/index.js', '../terminal-grammar.js', '../view-texts.js', './defaults.js', './msf-banner.js', './msf-table.js', './session-fs.js']);
+    assert.deepEqual(imports, ['../attack-fit.js', '../attack-words.js', '../ops-model.js', '../realism/failures.js', '../realism/index.js', '../terminal-grammar.js', '../view-texts.js', './defaults.js', './msf-banner.js', './msf-table.js', './run-lands.js', './session-fs.js']);
     for (const t of F.TEMPLATES) assert.equal(typeof t, 'string');
 });
 
@@ -600,9 +622,10 @@ test('creds: a count of held, uncracked hashes is one note after the list; no co
     const rows = [{ owner: 'R. Patel', source: 'captured', where: 'Phish page', value: 'never-printed' }];
     assert.ok(!flat(F.creds(rows)).some(l => /hash/.test(l)));
     const three = F.creds(rows, 3);
-    assert.deepEqual(three[three.length - 1], [{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }]);
+    assert.deepEqual(three.slice(-2), [[{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }],
+        [{ text: 'Crack a captured hash at the $ prompt: ls ~/loot, then john.', cls: 'note' }]]);
     assert.ok(!JSON.stringify(three).includes('never-printed'));
-    assert.equal(flat(F.creds(null, 1)).pop(), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
+    assert.equal(flat(F.creds(null, 1)).at(-2), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
     for (const bad of [0, -2, 1.5, '2', null]) assert.ok(!flat(F.creds([], bad)).some(l => /hash/.test(l)), String(bad));
 });
 

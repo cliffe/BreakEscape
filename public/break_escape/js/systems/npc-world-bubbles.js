@@ -14,7 +14,8 @@
  *     until the voice ends (say() voiceLive), so a late or unmeasured voice never outlasts it.
  *
  * Rules:
- *   - Only for NPCs in the player's current room, and not while that room is dark (the action
+ *   - Only for NPCs in the player's current room (a phone-moment bubble also through an open door
+ *     or open join, seenFrom), and not while their room is dark (the action
  *     icons' rule, npc-office-visuals.js iconShown/roomIsDark).
  *   - A bark bubble also needs the NPC's head on camera (cameras.main.worldView, inset by
  *     CAMERA_MARGIN): a bark from an NPC off screen is a toast, and a bark bubble whose NPC
@@ -25,7 +26,8 @@
  *     tail stays over the head), then lifted by at most MAX_LIFT with a 2 px stem down to the head
  *     (R1 n4, R2 n3), then beside the head with a short stepped pointer at head height, so the
  *     speaker stays clear (R2 m1). A bubble stays inside the camera's view (R1 M1). A bark with no
- *     such place goes to the toast from the page on screen.
+ *     such place goes to the toast from the page on screen. A phone-moment picture with no such
+ *     place may sit over a HUD panel's area.
  *   - Placed in the camera's preRender, once this frame's view is known (R2 n2).
  *   - A bark whose stillValid() stops holding closes, with no remainder (R1 n5).
  *   - Hidden while any minigame is open (a person-chat, a PC, a lock).
@@ -49,6 +51,7 @@
  * Display only: nothing here is synced.
  */
 import { iconShown, roomIsDark, npcIconAnchor } from './npc-office-visuals.js';
+import { openDoorHearing, joinedByOpenJoin } from './room-hearing.js';
 import { loadCanvasFonts } from '../utils/canvas-fonts.js';
 import { LIGHT_DEPTH } from '../utils/constants.js';
 import { isGone } from '../utils/phaser-alive.js';
@@ -209,6 +212,14 @@ export function successOverlayUp(doc = (typeof document !== 'undefined' ? docume
 /** Pure: may this NPC's bubble show at all? */
 export function speechShown({ npcRoom, playerRoom, dark = false, minigameOpen = false }) {
     return !minigameOpen && iconShown({ npcRoom, playerRoom, dark });
+}
+
+/** Is this room the player's, or joined to it through an open door or open join? */
+export function seenFrom(npcRoom, playerRoom) {
+    if (!npcRoom || !playerRoom) return false;
+    const w = win();
+    return openDoorHearing(npcRoom, playerRoom, w.rooms, w.gameScenario?.rooms?.[playerRoom]?.connections) > 0
+        || joinedByOpenJoin(playerRoom, npcRoom);
 }
 
 /**
@@ -1207,6 +1218,22 @@ export class NpcWorldBubbles {
                 info.set(id, { sprite, line: st.talking.line, picture: st.talking.picture || null, partnerId: st.talking.partnerId, bark: false, faint: !!st.talking.faint });
             }
         }
+        // Phone moments and buzzes (npc-phone-moment.js), needs NPC or not. A bark still wins; the
+        // moment replaces that person's chatter picture. A minigame that leaves the room in view
+        // (roomVisible) does not hide these.
+        for (const m of win().npcPhoneMoment?.bubbles?.() || []) {
+            if (info.get(m.npcId)?.bark) continue;
+            const b = mgr?.getBehavior?.(m.npcId);
+            const sprite = b?.sprite;
+            const at = cands.findIndex(c => c.npcId === m.npcId);
+            if (at >= 0) { cands.splice(at, 1); info.delete(m.npcId); }
+            if (!sprite || !sprite.active || !sprite.visible || isGone(sprite) || !this._onCamera(sprite)) continue;
+            const covered = minigameOpen && !win().MinigameFramework?.currentMinigame?.roomVisible;
+            const from = seenFrom(b.roomId, playerRoom) ? b.roomId : playerRoom;   // a doorway counts
+            if (!speechShown({ npcRoom: b.roomId, playerRoom: from, dark: roomIsDark(b.roomId), minigameOpen: covered })) continue;
+            cands.push({ npcId: m.npcId, distance: this._distance(sprite), held: true });
+            info.set(m.npcId, { sprite, line: null, picture: m.picture, partnerId: null, bark: false, faint: false, moment: true });
+        }
         const order = pickShown(cands);
         const shown = new Set(order);
         const muteTalk = new Set();
@@ -1245,7 +1272,7 @@ export class NpcWorldBubbles {
         }
         const taken = [...this._hudRects(view, first?.scene), ...(head ? [{ ...head, soft: true }] : [])];
         for (const id of order) {
-            const { sprite, line, picture, partnerId, bark, faint } = info.get(id);
+            const { sprite, line, picture, partnerId, bark, faint, moment } = info.get(id);
             let bb = this.bubbles.get(id);
             if (!bb || !bb.box.scene) { bb = this._make(sprite.scene); this.bubbles.set(id, bb); }
             this._render(bb, line, picture);
@@ -1260,6 +1287,12 @@ export class NpcWorldBubbles {
             // it never turns into a card over the scene being watched.
             // Also under a card hold, when the card would only wait for the fight to end.
             if (!place && bark && cardsHeldMs() > 0) place = this._keepQuietBark(id, bb, pos, taken, others, placeView);
+            // Somebody on the phone low on the screen, in the next room say: the inventory tray's
+            // empty middle counts as covered, and the picture is how the player sees them pick up
+            if (!place && moment) {
+                place = placeBubble(pos, bb.w, bb.h, [...taken.filter(r => !r.hud), ...others],
+                    { prefer: bb.layout, view: placeView });
+            }
             if (!place) {
                 // No place that covers no other bubble or HUD panel: a bark goes to the toast
                 // (from the page on screen), chatter waits for room (R2 m1, m2)

@@ -14,10 +14,11 @@
  * log. A machine that turns out not to be there, or is already broken into, costs nothing.
  */
 
-import { hailMaryRuns, stopReason } from './hail-mary.js';
+import { hailMaryRuns, stopReason, LEAVE_OUT } from './hail-mary.js';
 import {
-    findTechnique, rowFindings, isWrongPick, refusalText, rowServices, checkTarget, parseCheckTarget, findingNeeds, needLine, isFixed, workedOn, maskKinds
+    findTechnique, rowFindings, isWrongPick, refusalText, rowServices, checkTarget, parseCheckTarget, findingNeeds, needLine, isFixed, workedOn, maskKinds, techniqueList
 } from './ops-model.js';
+import { onPeople } from './attack-order.js';
 import { appendLine, logFor } from './terminal-format.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
@@ -267,21 +268,41 @@ function drawMeter(scene) {
         el.setAttribute('data-console-meter', '');
         bar.insertBefore(el, bar.querySelector('.minigame-close-button'));
     }
-    el.textContent = fillLine('meter', { left: (scene.mythosWallet ??= assistantWallet(scene.assistant)).left() });
+    el.textContent = fillLine('meter', { left: tokensText((scene.mythosWallet ??= assistantWallet(scene.assistant)).left()) });
 }
 
 /** The token bar blinks when a run is refused for lack of tokens (ui/health-ui.js). */
 const blink = () => { if (typeof window !== 'undefined') window.healthUI?.blinkTokens?.(); };
 
-/** A line the assistant says, into this foothold's log (the console and the friendly view's log panel). */
-function say(scene, key, vars = {}) {
-    if (!scene.assistant || scene._reported || scene._ending) return;
+/** The next of a line's wordings, in turn (MYTHOS_VARIANTS). */
+function turnOf(key) {
     const turn = TURNS.get(key) ?? 0;
     TURNS.set(key, turn + 1);
-    const line = consoleLine(scene.assistant.name, key, vars, turn);
+    return turn;
+}
+
+/**
+ * A line the assistant says, into this foothold's log (the console and the friendly view's log panel).
+ * `tail`: another line's key and vars, said in the same line (the ending and what it cost).
+ */
+function say(scene, key, vars = {}, tail = null) {
+    if (!scene.assistant || scene._reported || scene._ending) return;
+    const more = tail ? ` ${fillLine(tail.key, { name: scene.assistant.name, ...tail.vars }, turnOf(tail.key))}` : '';
+    const line = consoleLine(scene.assistant.name, key, vars, turnOf(key)) + more;
     appendLine(logFor(scene.footholdId, { create: true }), [{ text: key === 'short' || key === 'out' ? withTopUps(scene.assistant, line) : line, cls: 'note' }]);
     scene.resyncTerminal?.();
     drawMeter(scene);
+}
+
+/**
+ * The service a finding is on, as the player's own scan shows it: product and version when the scan
+ * showed them, else its label; '' when the scan showed nothing (rowServices lists only a scanned row's).
+ */
+function serviceShown(row, findingId) {
+    const f = rowFindings(row).find(x => x.id === findingId);
+    const s = f ? rowServices(row).find(x => x.name === f.service) : null;
+    if (!s) return '';
+    return s.product ? [s.product, s.version].filter(Boolean).join(' ') : s.label;
 }
 
 /** Whether a move's request reached the server (a refusal did; a press turned away or a request with no answer did not). */
@@ -303,15 +324,24 @@ function pause(scene, h) {
  */
 export async function askPrice(settings, { machine, price, unseen = false, w = (typeof window !== 'undefined' ? window : {}) } = {}) {
     if (!settings || !price || typeof w.gameConfirm !== 'function') return true;
-    const q = priceQuestion({ name: settings.name, machine, most: price.most, left: price.left, looking: price.looking === true, unseen: unseen === true });
+    const q = priceQuestion({ name: settings.name, machine, most: price.most, left: price.left, held: price.held, looking: price.looking === true, unseen: unseen === true });
     try { return (await w.gameConfirm(q.text, q.yes, q.no, { armMs: 300 })) === true; } catch (e) { return false; }
 }
+
+/**
+ * How many attacks for machines the player holds (cards only for people left out): what the price
+ * question counts when it says what trying each once comes to. Never how many fit this machine.
+ */
+export const machineAttacksHeld = (view) => techniqueList(view).filter(t => !onPeople(view, t.id)).length;
+
+/** A price (runPrice) with the count of machine attacks held, for the question (askPrice). */
+export const withHeld = (price, view) => (price ? { ...price, held: machineAttacksHeld(view) } : price);
 
 /** The price of pressing for a run on this scene's machine (runPrice), from what the screen shows. */
 export function scenePrice(scene, rowId) {
     if (!scene.assistant) return null;
     const { view, row } = seenMachine(scene.terminalView(), rowId, scene.kindShown);
-    return runPrice(scene.assistant, view, row, rowId, { workedBy: scene.workedBy, kindShown: scene.kindShown });
+    return withHeld(runPrice(scene.assistant, view, row, rowId, { workedBy: scene.workedBy, kindShown: scene.kindShown }), view);
 }
 
 /**
@@ -403,7 +433,8 @@ async function lookOver(scene, rowId, h, spend) {
     }
     for (const f of rowFindings(rowNow())) {
         if (f.status !== 'unconfirmed') continue;
-        const why = await send('confirm', f.id, 'confirm', { finding: f.alias ?? 'the finding' });
+        const on = serviceShown(rowNow(), f.id);
+        const why = await send('confirm', f.id, 'confirm', { finding: f.alias ?? 'the finding', on: on ? ` on ${on}` : '' });
         if (why) return why;
     }
     return h.stopped || gone() ? 'stopped' : null;
@@ -425,6 +456,18 @@ function saySkipped(scene, row, queue) {
 }
 
 /**
+ * Take away any finished mail strip still showing (another Mythos run is starting: mythos-mailbox.js puts
+ * the strip up). A run still going is left. Here because every kind of run already imports this module.
+ */
+export function closeFinishedMail(doc = typeof document === 'undefined' ? null : document) {
+    if (!doc?.querySelectorAll) return;
+    for (const b of doc.querySelectorAll('[data-mythos-mailbox]')) {
+        if ([...b.querySelectorAll('.ob-mythos-stop')].some((x) => !x.hidden)) continue;
+        if (b.__gone) b.__gone(); else b.remove();
+    }
+}
+
+/**
  * Every matching attack on one machine, one at a time, each through the Run button's own path
  * (`dispatch`). Resolves the reason it ended: 'won', 'stopped', 'failed', 'refused', 'end',
  * 'out' (no tokens left, or the next attack would go past `cap`), 'absent' (not on a network held),
@@ -439,6 +482,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     const wallet = assistant ? (scene.mythosWallet ??= assistantWallet(assistant)) : null;
     let spent = 0;
     let made = 0; // attacks charged in this run: the first costs more than the rest
+    let missed = null; // the attack just tried, when it was the wrong kind: said with the next one
     const rowAtStart = scene.allRows().find(r => r.id === rowId) || null;
     const spend = {
         // The looking, once per machine: called only after a looking request reached the server
@@ -457,7 +501,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
             drawMeter(scene);
         }
     };
-    // Vulnerabilities refused for a need the view did not yet show
+    // Vulnerabilities left out: refused for a need the view did not yet show, or with nothing to use
     const skip = new Set();
     const seenNow = () => seenMachine(scene.terminalView(), rowId, scene.kindShown);
     const runsNow = () => {
@@ -492,6 +536,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     // Without the assistant, the button only starts on a machine with something to run
     if (!assistant && !queue.length) return null;
     const h = scene.hail = { rowId, running: true, stopped: false, tried: 0, total: queue.length, name: '', message: '' };
+    if (assistant) closeFinishedMail();
     scene.redraw();
     drawMeter(scene);
     let why = null;
@@ -535,9 +580,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
                     why = 'none';
                 } else {
                     const open = findings.filter(f => queue.some(r => r.findingId === f.id)).length;
-                    say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length) });
-                    // What the looking has already cost this run, and the most the attacks can add
-                    say(scene, 'largest', { tokens: spent + largestCost(queue.length, { started: true }) });
+                    // With what the looking has already cost this run, and the most the attacks can add
+                    say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length), tokens: tokensText(spent + largestCost(queue.length, { started: true })) });
                 }
             }
         }
@@ -556,14 +600,21 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
             h.total = h.tried + 1 + queue.length;
             h.tried += 1;
             h.name = findTechnique(scene.view, next.attackId)?.name ?? '';
-            if (assistant) say(scene, 'trying', { attack: h.name || next.attackId });
+            if (assistant) {
+                const on = serviceShown(scene.allRows().find(r => r.id === rowId), next.findingId);
+                const vars = { attack: h.name || next.attackId, on: on ? ` on ${on}` : '' };
+                // After a wrong attack, one line says so and moves on
+                if (missed) say(scene, 'retry', { ...vars, last: missed });
+                else say(scene, 'trying', vars);
+                missed = null;
+            }
             scene.redraw();
             const out = h.last = await scene.dispatch(offer, undefined, own(scene, h));
             if (!out?.sent) h.tried -= 1;
             // Taken before: the server says so, and it costs nothing
             const again = !!assistant && out?.answer?.already === true && out.answer.grant !== 'session';
             if (assistant && reached(out) && !again) spend.attack();
-            if (out?.answer?.reason === 'need_unmet') skip.add(next.findingId);
+            if (LEAVE_OUT.has(out?.answer?.reason)) skip.add(next.findingId);
             why = stopReason(out, { stopped: h.stopped, last: !queue.length });
             if (why === 'won') {
                 wonOn = next.findingId;
@@ -579,7 +630,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
                     say(scene, k, vars);
                 }
             }
-            if (!why && assistant && isWrongPick(out?.answer)) say(scene, 'wrongPick');
+            // Said with the next attack's line; after the last, the ending says nothing got in
+            missed = !why && assistant && isWrongPick(out?.answer) ? (h.name || next.attackId) : null;
             if (!why && !h.stopped && !gone()) {
                 await pause(scene, h);
             }
@@ -600,8 +652,11 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
         const tried = h.tried;
         const won = grant === 'credential' ? 'wonSignIn' : grant === 'record' ? 'wonRecord' : 'won';
         const line = { won, end: hadBefore ? 'nothingMore' : 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: capped ? 'capped' : wallet.left() > 0 ? 'short' : 'out' }[why];
-        if (line) say(scene, why === 'stopped' && !tried ? 'stoppedLooking' : line, { machine: machineName(row), tried, left: wallet.left(), need, most: tokensText(cap) });
-        if (spent) say(scene, why === 'won' ? 'spentWon' : 'spent', { spent, left: wallet.left() });
+        // The ending and what the run cost, in one line; a line that already says what is left stands alone
+        const cost = spent ? { key: why === 'won' ? 'spentWon' : 'spent', vars: { spent: tokensText(spent), left: tokensText(wallet.left()) } } : null;
+        const alone = line === 'short' || line === 'out';
+        if (line) say(scene, why === 'stopped' && !tried ? 'stoppedLooking' : line, { machine: machineName(row), tried, left: tokensText(wallet.left()), need: tokensText(need), most: tokensText(cap) }, alone ? null : cost);
+        if (cost && (alone || !line)) say(scene, cost.key, cost.vars);
     }
     if (scene.hail !== h) return why;
     const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;

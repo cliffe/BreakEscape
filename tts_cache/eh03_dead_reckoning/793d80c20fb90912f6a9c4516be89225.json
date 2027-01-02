@@ -1,0 +1,13 @@
+{
+  "key": "793d80c20fb90912f6a9c4516be89225",
+  "npc": "beatrix",
+  "text": "If you've picks already, have my pizza from the galley instead. It'll put you right if you're hurt.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:28Z"
+}

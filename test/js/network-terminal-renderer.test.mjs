@@ -26,7 +26,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 // The terminal's desktop helpers (and what they import) sit outside the folder
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js']) {
+    'utils/container-read.js', 'utils/read-action.js', 'minigames/ops-cracker/ops-cracker-model.js']) {
     mkdirSync(dirname(join(tmp, f)), { recursive: true });
     writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
 }
@@ -1095,6 +1095,24 @@ test('sessions -i 1 enters the shell and sends nothing; the prompt is the shell\
     assert.ok(!chips().includes('msfconsole') && !chips().includes('search'));
 });
 
+test('a version scan after the shell opened leaves what the machine already showed', () => {
+    const v = sessionView();
+    const smb = { name: 'smb', port: 445 };
+    Object.assign(v.hosts[0], { name: 'Office NAS', machineKind: 'nas', scanned: true, services: [{ name: 'ssh', port: 22 }, smb] });
+    const t = setup(v);
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const read = () => {
+        const from = t.log.lines.length;
+        for (const c of ['cat /opt/cobblestack/VERSION', 'grep -h starting /var/log/cobblestack/volmgrd.log']) t.enter(c);
+        return t.log.lines.slice(from).map(l => l.map(s => s.text).join('').replace(/^.*\$ /, '$ ')).join('\n');
+    };
+    const before = read();
+    assert.match(before, /Cobblestack 2\./);
+    Object.assign(smb, { product: 'Cobblestack', version: '9.4' });
+    assert.equal(read(), before);
+});
+
 test('desktop in the shell sends the row\'s Open offer once; background and exit return to msf', () => {
     const t = setup(sessionView());
     t.enter('msfconsole');
@@ -1111,7 +1129,7 @@ test('desktop in the shell sends the row\'s Open offer once; background and exit
     t.enter('y');
     assert.equal(inShell(t), null);
     const text = t.log.lines.map(l => l.map(s => s.text).join(''));
-    assert.ok(!text.includes('y') && !text.some(l => / y$/.test(l)), 'the answer to the question is not logged');
+    assert.ok(text.includes('Background session 1? [y/N] y'), 'the y shows after the question, as at a real prompt');
     assert.ok(!t.r.history.includes('y'));
     // Back in: the same folder
     t.enter('sessions -i 1');
@@ -1392,4 +1410,51 @@ test('an upright phone has Commands in Ctrl+Z\'s place on the key row; elsewhere
         t.r.unmount();
         assert.equal(change, null, 'the watch goes with the console');
     } finally { window.matchMedia = real; }
+});
+
+test('a card only for people is left out of the quick commands on a machine, unless the fits list names it there', () => {
+    const v = viewOf('techniques');
+    v.techniques = { ...v.techniques, borrowed_authority: { name: 'Authority impersonation', summary: '', itemId: 'card_authority' } };
+    const t = setup(v);
+    const listed = () => [...t.root.querySelectorAll('[data-action="select-technique"]')].map(b => b.closest('[data-technique]').dataset.technique);
+    assert.ok(t.offers().some(o => o.action === 'use' && o.ids?.techniqueId === 'borrowed_authority'), 'the scene still offers it');
+    assert.ok(!listed().includes('borrowed_authority'), 'not in the list');
+    assert.ok(listed().includes('phish'), 'the machine cards stay');
+    // The server's own fits list names it on one finding: listed, with that place only
+    const rows = [...(v.hosts || []), ...(v.networks || []).flatMap(n => n.hosts || [])];
+    const f = rows.flatMap(r => r.findings || []).find(x => t.offers().some(o => o.action === 'use' && o.ids?.findingId === x.id && o.ids?.techniqueId === 'borrowed_authority'));
+    f.fits = ['borrowed_authority'];
+    t.draw();
+    assert.ok(listed().includes('borrowed_authority'));
+    t.root.querySelector('[data-technique="borrowed_authority"] [data-action="select-technique"]').click();
+    const uses = t.buttons().filter(b => b.dataset.action === 'use');
+    assert.equal(uses.length, 1, 'only the finding the fits list names');
+    assert.equal(uses[0].closest('[data-finding]').dataset.finding, f.alias);
+});
+
+test('H1: exit -y with a session open prints on screen that the sessions are kept', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('exit -y');
+    assert.ok(lineTexts(t).includes('(here your sessions stay open after exit -y: msfconsole lists them again)'), lineTexts(t).join('\n'));
+});
+
+test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('sessions -i 1');
+    const mark = () => t.root.querySelector('.network-term-mark').textContent;
+    const home = mark();
+    for (const typed of ['cd /etc', 'exit', 'desktop', 'clear', 'background', 'msfconsole', 'hostname', 'yes please; ls']) {
+        t.enter('background');
+        t.calls.length = 0;
+        const before = lineTexts(t);
+        t.enter(typed);
+        assert.equal(inShell(t), 1, typed);
+        assert.equal(mark(), home, `${typed}: same folder, question gone`);
+        const after = lineTexts(t).slice(before.length).map(l => l.trimEnd());
+        assert.ok(after.includes('Background session 1? [y/N]'), typed);
+        assert.ok(!after.some(l => /No such file|command not found|\/etc/.test(l)), `${typed}: nothing ran`);
+        assert.equal(t.calls.length, 0, `${typed}: sends nothing`);
+    }
 });

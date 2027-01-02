@@ -17,11 +17,30 @@
  * Once playing, any new press (pointer or key, not a held key's repeat) ends it at once and still reaches the game;
  * so do leaving the room, any of those covers and the scene shutting down. It only moves the camera's follow offset
  * (the same way systems/cthulhu-view.js frames the fight) and always puts back the offset it found. Nothing is
- * stored or synced; the player is never held. A room without the setting is never looked at.
+ * stored or synced (apart from a glimpse's pair of globals, below); the player is never held. A room without the setting is never looked at.
+ *
+ * South: "side": "south" brings row y into view marginPx above the top of the bottom bar (#inventory-container, read
+ * on screen and converted to world px by the view's scale), so a look can dip to water below a deck. Its "already in
+ * view" rule is the mirror of north's: a look never raises the view. "arrival": false never plays on arriving: only
+ * when `global` reaches a higher step while the player is in the room. A step already reached when the room is first
+ * seen this page load (a reload) or reached while they are elsewhere is recorded as seen and never played.
+ *
+ * "glimpse": { texture, frame, edgeY, ..., seenGlobal, missedGlobal } (the glimpse action's fields; room is this
+ * room) runs a glimpse inside the look: it starts on the frame after the view has settled on its target (driven by
+ * the look, no timer of its own), and the look holds until it has finished, then CAMERA_LOOK.afterGlimpseMs more,
+ * then pans back. If it is not on screen by the end of the hold, the look gives up. Whatever ends the look (a tap,
+ * leaving, a cover, the camera taken) ends the glimpse too. As the glimpse ends (or the look, if it never started)
+ * exactly one of seenGlobal / missedGlobal is set true (seen only if the shape was on screen for GLIMPSE.seenMs),
+ * unless either already is; with no glimpse player installed the look sets it itself.
+ * With arrival: false, a step that will never play (reached elsewhere, on reload, or left before it could play) sets
+ * missedGlobal, so a mission's job waiting on the pair always completes.
  *
  * Installed as window.cameraLook by core/game.js. Other modules call it through window only (no static import).
  * The maths is in pure functions (lookSettings, stepFor, shouldLook, lookOffset, lookOffsetX, lookShare, lookBlockedBy).
  */
+
+import { glimpseOutcomePair, settleGlimpseOutcome } from './glimpse.js';
+import { writeGlobal } from './global-writer.js';
 
 const TILE = 32;
 
@@ -32,7 +51,8 @@ export const CAMERA_LOOK = Object.freeze({
     ms: Object.freeze({ min: 800, max: 4000, dflt: 1800 }),
     panMs: Object.freeze({ min: 100, max: 1500, dflt: null }), // null: each pan is panShare of ms
     marginPx: Object.freeze({ min: 0, max: 200, dflt: 40 }),
-    minShiftPx: 8                                    // a look that would move the view less than this is skipped
+    minShiftPx: 8,                                   // a look that would move the view less than this is skipped
+    afterGlimpseMs: 300                              // the hold after a glimpse inside the look ends
 });
 
 // ---- pure maths --------------------------------------------------------------------------------------------------
@@ -48,7 +68,12 @@ export function lookSettings(raw) {
     const ms = Math.round(clamp(raw.ms, CAMERA_LOOK.ms));
     // A pan never takes more than half the look (so the hold is never negative).
     const panMs = num(raw.panMs) ? Math.min(Math.round(clamp(raw.panMs, CAMERA_LOOK.panMs)), Math.floor(ms / 2)) : null;
-    return { y: raw.y, x: num(raw.x) ? raw.x : null, global, steps, ms, panMs, marginPx: Math.round(clamp(raw.marginPx, CAMERA_LOOK.marginPx)) };
+    const out = { y: raw.y, x: num(raw.x) ? raw.x : null, global, steps, ms, panMs, marginPx: Math.round(clamp(raw.marginPx, CAMERA_LOOK.marginPx)) };
+    // The newer keys appear only when set, so an older setting reads exactly as before.
+    if (raw.side === 'south') out.side = 'south';
+    if (raw.arrival === false) out.arrival = false;
+    if (raw.glimpse && typeof raw.glimpse === 'object' && !Array.isArray(raw.glimpse)) out.glimpse = raw.glimpse;
+    return out;
 }
 
 /** How many steps the value has reached (0 to steps.length). A value that is not a number has reached none. */
@@ -83,6 +108,36 @@ export function lookOffset({ playerY, targetY, viewH, marginPx, currentY = 0, bo
     y = Math.round(y);
     if (y - currentY < CAMERA_LOOK.minShiftPx) return { y: null, reason: 'in view' };
     return { y, reason: null };
+}
+
+/**
+ * South: the follow offset y that puts targetY marginPx above the top of the bottom bar, or null with a reason.
+ * hudCut is the world px of the view hidden under the bar (hudCutPx). A larger view bottom is a smaller offset; a
+ * south look never raises the view (the mirror of lookOffset's rule). bounds as for lookOffset.
+ */
+export function lookOffsetSouth({ playerY, targetY, viewH, marginPx, hudCut = 0, currentY = 0, bounds = null }) {
+    if (![playerY, targetY, viewH].every(num) || viewH <= 0) return { y: null, reason: 'no view' };
+    const cut = num(hudCut) ? Math.max(0, Math.min(viewH, hudCut)) : 0;
+    let y = playerY - targetY - (marginPx ?? 0) - cut + viewH / 2;
+    if (bounds && num(bounds.y) && num(bounds.height)) {
+        const hi = playerY - bounds.y - viewH / 2;
+        const lo = playerY - (bounds.y + bounds.height) + viewH / 2;
+        y = Math.max(lo, Math.min(hi, y));
+    }
+    y = Math.round(y);
+    if (currentY - y < CAMERA_LOOK.minShiftPx) return { y: null, reason: 'in view' };
+    return { y, reason: null };
+}
+
+/**
+ * World px of the view hidden under the bottom bar: the bar's top (client px) to the canvas's bottom, scaled from
+ * the canvas's on-screen height to the view's world height (so zoom and CSS scaling are both counted). 0 without a
+ * bar over the canvas.
+ */
+export function hudCutPx({ viewH, canvasRect, hudTop }) {
+    if (!num(viewH) || viewH <= 0 || !canvasRect || !(canvasRect.height > 0) || !num(hudTop)) return 0;
+    const below = canvasRect.top + canvasRect.height - hudTop;
+    return below > 0 ? Math.min(viewH, below * viewH / canvasRect.height) : 0;
 }
 
 /**
@@ -168,6 +223,21 @@ function defaultEnv(scene) {
         player: () => win?.player,
         cam: () => scene?.cameras?.main,
         reduced: () => !!mq?.matches,
+        roomIds: () => Object.keys(win?.rooms || {}),
+        hudCut: (viewH) => {
+            let canvasRect = null, hudTop = NaN;
+            try {
+                canvasRect = scene?.game?.canvas?.getBoundingClientRect?.() || null;
+                const r = doc?.getElementById?.('inventory-container')?.getBoundingClientRect?.();
+                if (r && r.height > 0) hudTop = r.top;
+            } catch (e) { /* no DOM */ }
+            return hudCutPx({ viewH, canvasRect, hudTop });
+        },
+        glimpse: () => win?.glimpse,
+        // Sets one of a glimpse's seenGlobal / missedGlobal: the glimpse player's, or the same rule here without one.
+        settle: (action, seen) => (typeof win?.glimpse?.settleOutcome === 'function'
+            ? win.glimpse.settleOutcome(action, seen)
+            : settleGlimpseOutcome(glimpseOutcomePair(action), !!seen, (n) => win?.gameState?.globalVariables?.[n], writeGlobal)),
         blockedBy: (o) => lookBlockedBy(win, doc, o),
         listen: (fn) => { win?.addEventListener?.('pointerdown', fn, true); win?.addEventListener?.('keydown', fn, true); },
         unlisten: (fn) => { win?.removeEventListener?.('pointerdown', fn, true); win?.removeEventListener?.('keydown', fn, true); }
@@ -175,18 +245,27 @@ function defaultEnv(scene) {
 }
 
 /**
- * The camera look for one scene. Returns { stop, take, release, state, memory, tickForTest, liveForTest }.
+ * The camera look for one scene. Returns { stop, take, release, heldBy, onTake, state, memory, tickForTest, liveForTest }.
  * take(owner) ends a running look (its offset put back first) and holds new ones off until release(owner).
+ * heldBy() lists the owners; onTake(fn) calls fn(owner) before each take and returns an unsubscribe.
  */
 export function createCameraLook(scene, envOverrides = {}) {
     const env = { ...defaultEnv(scene), ...envOverrides };
     const memory = {};            // roomId -> { seen, lastStep } for this page load
     const owners = new Set();     // systems holding the camera
+    const takers = new Set();     // told just before an owner takes the camera (onTake)
     let live = null;              // { room, cfg, saved: {x, y}, startedAt, onPress }
     let lastPoll = -Infinity, clearAt = -Infinity, lastResult = null, lastBlock = null;
 
     const cam = () => { try { return env.cam() || null; } catch (e) { return null; } };
     const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
+
+    // The running look's glimpse outcome, once: when the glimpse ends, or when the look ends without one.
+    const record = (g) => {
+        if (g.recorded) return;
+        g.recorded = true;
+        try { env.settle(g.action, g.seen === true); } catch (e) { /* none */ }
+    };
 
     const end = (why) => {
         const l = live;
@@ -194,6 +273,11 @@ export function createCameraLook(scene, envOverrides = {}) {
         live = null;
         try { env.unlisten(l.onPress); } catch (e) { /* gone */ }
         setOffset(l.saved.x, l.saved.y);
+        if (l.gl) {
+            // The creature goes with the look; its onEnd records whether it was truly seen.
+            if (l.gl.state === 'playing') { try { env.glimpse()?.stop?.(`look ${why}`); } catch (e) { /* gone */ } }
+            record(l.gl);
+        }
         lastResult = why;
         console.log(`[cameraLook] ended: ${why}`);
     };
@@ -217,7 +301,15 @@ export function createCameraLook(scene, envOverrides = {}) {
         if (!c || !p || !num(top)) return null;
         const viewH = c.worldView?.height || (c.height && c.zoom ? c.height / c.zoom : c.height);
         const b = c.useBounds ? c._bounds : null;
-        const o = lookOffset({ playerY: p.y, targetY: top + l.cfg.y * TILE, viewH, marginPx: l.cfg.marginPx, currentY: l.saved.y, bounds: b });
+        const targetY = top + l.cfg.y * TILE;
+        let o;
+        if (l.cfg.side === 'south') {
+            let hudCut = 0;
+            try { hudCut = env.hudCut?.(viewH) || 0; } catch (e) { /* none */ }
+            o = lookOffsetSouth({ playerY: p.y, targetY, viewH, marginPx: l.cfg.marginPx, hudCut, currentY: l.saved.y, bounds: b });
+        } else {
+            o = lookOffset({ playerY: p.y, targetY, viewH, marginPx: l.cfg.marginPx, currentY: l.saved.y, bounds: b });
+        }
         let x = null;
         const left = l.cfg.x === null || l.cfg.x === undefined ? null : env.roomLeft?.(l.room);
         if (num(left)) {
@@ -232,19 +324,67 @@ export function createCameraLook(scene, envOverrides = {}) {
         if (env.room() !== l.room) { end('left room'); return; }
         const why = blocked();
         if (why) { end(why); return; }
-        const k = lookShare(env.now() - l.startedAt, { ms: l.cfg.ms, panMs: l.cfg.panMs, reduced: l.reduced });
+        const t = env.now() - l.startedAt;
+        const g = l.gl;
+        // A glimpse playing holds the look: its end is pushed on until the glimpse has finished.
+        if (g && g.state === 'playing') l.ms = Math.max(l.ms, t + panFor(l) + CAMERA_LOOK.afterGlimpseMs);
+        const k = lookShare(t, { ms: l.ms, panMs: l.cfg.panMs, reduced: l.reduced });
         if (k < 0) { end('done'); return; }
         const o = target(l);
         const toY = o?.y ?? l.saved.y;
         const toX = o?.x ?? l.saved.x;
         setOffset(Math.round(l.saved.x + (toX - l.saved.x) * k), Math.round(l.saved.y + (toY - l.saved.y) * k));
+        if (g && g.state === 'waiting') {
+            if (k < 1) return;
+            if (t >= l.ms - panFor(l)) { g.state = 'gave up'; return; }   // never on screen in the hold: missed
+            // The frame after the view reaches its target, so the camera has drawn there and worldView is current.
+            if (!g.settled) { g.settled = true; return; }
+            let r = 'bad';
+            try {
+                r = env.glimpse()?.playNow?.(g.action, { onEnd: (seen) => { g.seen = !!seen; g.state = 'ended'; record(g); } }) ?? 'bad';
+            } catch (e) { r = 'bad'; }
+            if (r === 'playing') { g.state = 'playing'; l.ms = Math.max(l.ms, t + panFor(l) + CAMERA_LOOK.afterGlimpseMs); }
+            else if (r !== 'off screen') g.state = `failed: ${r}`;
+        }
+    };
+
+    // Each pan's length for this look (the same rule as lookShare).
+    const panFor = (l) => (num(l.cfg.panMs) && l.cfg.panMs > 0 ? Math.min(l.cfg.panMs, l.ms / 2) : l.ms * CAMERA_LOOK.panShare);
+
+    /**
+     * arrival: false rooms the player is not in: a step reached there is recorded and never plays (missed, for a
+     * glimpse with a pair). A room first seen this page load takes its step as already seen.
+     */
+    const watchAway = (here) => {
+        let ids = [];
+        try { ids = env.roomIds?.() || []; } catch (e) { ids = []; }
+        for (const id of ids) {
+            if (id === here) continue;
+            const cfg = lookSettings(env.setting(id));
+            if (!cfg || cfg.arrival !== false) continue;
+            const step = cfg.global ? stepFor(env.global(cfg.global), cfg.steps) : 0;
+            const mem = memory[id];
+            if (!mem) { baseline(id, cfg, step); continue; }
+            if (step > mem.lastStep) {
+                mem.lastStep = step;
+                if (cfg.glimpse) { try { env.settle(cfg.glimpse, false); } catch (e) { /* none */ } }
+            }
+        }
+    };
+
+    // The first sight of an arrival: false room: its step counts as seen (never played); a reached step is missed.
+    const baseline = (id, cfg, step) => {
+        memory[id] = { seen: true, lastStep: step };
+        if (step > 0 && cfg.glimpse) { try { env.settle(cfg.glimpse, false); } catch (e) { /* none */ } }
     };
 
     const poll = () => {
         const room = env.room();
+        watchAway(room);
         const cfg = room ? lookSettings(env.setting(room)) : null;
         if (!cfg) return;
         const step = cfg.global ? stepFor(env.global(cfg.global), cfg.steps) : 0;
+        if (cfg.arrival === false && !memory[room]) { baseline(room, cfg, step); return; }
         const mem = memory[room] || (memory[room] = { seen: false, lastStep: 0 });
         if (!shouldLook({ seen: mem.seen, lastStep: mem.lastStep, step })) return;
         const why = blocked();
@@ -254,12 +394,14 @@ export function createCameraLook(scene, envOverrides = {}) {
         const c = cam();
         if (!c) return;
         const fo = c.followOffset;
-        const l = { room, cfg, saved: { x: fo?.x ?? 0, y: fo?.y ?? 0 }, startedAt: t, reduced: !!env.reduced(), onPress: null };
+        const l = { room, cfg, ms: cfg.ms, saved: { x: fo?.x ?? 0, y: fo?.y ?? 0 }, startedAt: t, reduced: !!env.reduced(), onPress: null, gl: null };
         const o = target(l);
         if (!o) return;                              // no player or room yet: ask again
         mem.seen = true;
         mem.lastStep = Math.max(mem.lastStep, step);
-        if (o.y === null && o.x === null) { lastResult = o.reason; return; }
+        // A look with a glimpse still plays when the row is in view: the view stays put and the glimpse runs.
+        if (o.y === null && o.x === null && !cfg.glimpse) { lastResult = o.reason; return; }
+        if (cfg.glimpse) l.gl = { action: { ...cfg.glimpse, type: 'glimpse', room }, state: 'waiting', settled: false, seen: false };
         l.onPress = (e) => { if (e?.type === 'keydown' && e.repeat) return; end('pressed'); };
         live = l;
         try { env.listen(l.onPress); } catch (e) { /* no DOM */ }
@@ -288,12 +430,21 @@ export function createCameraLook(scene, envOverrides = {}) {
 
     return {
         stop: (why = 'stopped') => end(why),
-        take: (owner = 'other') => { end(`taken by ${owner}`); owners.add(owner); },
+        take: (owner = 'other') => {
+            end(`taken by ${owner}`);
+            // Before the owner is added, so whoever moved the camera can put it back first
+            for (const fn of [...takers]) { try { fn(owner); } catch (e) { console.warn('[cameraLook] onTake failed', e); } }
+            owners.add(owner);
+        },
+        heldBy: () => [...owners],
+        onTake: (fn) => { takers.add(fn); return () => { takers.delete(fn); }; },
         release: (owner = 'other') => { owners.delete(owner); },
         /** 'playing', 'waiting: <why>', 'in view', 'done', 'pressed' or another reason it ended; null before any. */
         state: () => (live ? 'playing' : lastResult),
         memory: () => memory,
         tickForTest: () => tick(),
+        /** The glimpse inside the running look: 'waiting', 'playing', 'ended', 'gave up' or 'failed: <why>'; null. */
+        glimpseStateForTest: () => live?.gl?.state ?? null,
         liveForTest: () => live
     };
 }

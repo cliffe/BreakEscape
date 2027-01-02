@@ -1,0 +1,13 @@
+{
+  "key": "e64b92f49fa2f15a3f663f48ea49ec46",
+  "npc": "karimi",
+  "text": "Once the Door was open, I'd have stood at the bow and shown the ones from the sea where to climb aboard.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:12Z"
+}

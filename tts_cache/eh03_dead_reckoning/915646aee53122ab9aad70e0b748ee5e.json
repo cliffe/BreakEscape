@@ -1,0 +1,13 @@
+{
+  "key": "915646aee53122ab9aad70e0b748ee5e",
+  "npc": "beatrix",
+  "text": "Look on the open deck. That's where I last saw it.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:52:52Z"
+}

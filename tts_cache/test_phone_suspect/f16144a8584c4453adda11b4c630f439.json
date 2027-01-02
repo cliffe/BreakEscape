@@ -1,0 +1,13 @@
+{
+  "key": "f16144a8584c4453adda11b4c630f439",
+  "npc": "nadia_phone",
+  "text": "Colin did? You haven't said what it's for, so I'll check with him first. Bye for now.",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, London accent. Friendly and quick.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:30:21Z"
+}

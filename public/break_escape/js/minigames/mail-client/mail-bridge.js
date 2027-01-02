@@ -21,7 +21,7 @@
 // only through writeGlobal; everything it needs is passed in, so the helpers
 // are unit-testable without a DOM.
 
-import { evaluateMessage, CANONICAL, causeMissReply } from '../../systems/phish-rules.js';
+import { evaluateMessage, CANONICAL, missReaction, missReplyText } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import { heldFactIds, heldProvides } from './mail-composer.js';
 import { linkInfoFor, describeVictimOutcome, betterVictim, captureGranted, buildRecord as buildLandingRecord }
@@ -464,6 +464,7 @@ export function performSend(scene, message) {
     // are revealed (01 N17). The opened-but-failed path keeps its reply.
     const opened = result.open && result.open.opened !== false;
     let replyScheduled = false;
+    let missHabit = null;
     if (isStr(target.character)) {
         // Character target: the on_email ink runner writes the reply (P1-J). The run
         // itself branches on email_opened, so for withReply an unopened send still
@@ -482,18 +483,25 @@ export function performSend(scene, message) {
         }
     } else if (opened) {
         const firstGlobal = outcomeGlobalFor(target, sentTemplateIdOf(message));
-        const replyText = dataOnlyText(target, result, social, sentTemplateIdOf(message));
+        const replyText = dataOnlyText(target, result, social, sentTemplateIdOf(message), priorFailures);
+        // SE-A: an opened miss on a person with replies.onMiss carries their miss global, set on
+        // delivery for every habit (the scheduler keeps it only on a miss, the landed one only on a landing).
+        const reaction = missReaction(target, result, priorFailures);
         // The job runs even with no text, so withReply timing still reveals the checklist; an
-        // empty text delivers no message (mail-scheduler _deliverText).
-        scheduler?.scheduleTextJob({
+        // empty text delivers no message (mail-scheduler _deliverText). An "ignore" person's job
+        // is that silent job, on the normal delay.
+        const job = {
             targetId: target.id,
             accountId,
             msgId: record.id,
             text: replyText,
             outcomeGlobal: firstGlobal,
             landed: result.landed
-        });
+        };
+        if (reaction && reaction.setGlobal) job.missGlobal = reaction.setGlobal;
+        scheduler?.scheduleTextJob(job);
         replyScheduled = replyText !== '';
+        if (reaction) missHabit = reaction.habit;
     } else if (timing === 'withReply') {
         // Unopened, assessment timing: a silent job (empty text, no outcome) so the verdict and
         // checklist are still revealed after the usual delay (00 §10, 01 N17).
@@ -503,7 +511,9 @@ export function performSend(scene, message) {
     if (scene.refresh) scene.refresh();
     // Show a readable name in the reply-to advisory, not the raw person id (A3).
     const claimedFrom = resolveClaimedFrom(social, account, result.claimedSender);
-    return { result, record, target, gameResult: gameResultOf(result, target.id), claimedFrom, replyScheduled };
+    const out = { result, record, target, gameResult: gameResultOf(result, target.id), claimedFrom, replyScheduled };
+    if (missHabit) out.missHabit = missHabit;
+    return out;
 }
 
 /**
@@ -528,7 +538,11 @@ export function rejudgeForChecklist(scene, record) {
     const result = evaluateMessage(judged, record.pendingMessage, ctx);
     const claimedFrom = resolveClaimedFrom(social, scene.account, result.claimedSender);
     // The reply has already been delivered by the time the job completes after a reload.
-    return { result, record, target, gameResult: gameResultOf(result, target.id), claimedFrom, replyScheduled: false };
+    const out = { result, record, target, gameResult: gameResultOf(result, target.id), claimedFrom, replyScheduled: false };
+    // SE-A: the habit is fixed per person, so the "no reply came" note survives a reload too.
+    const reaction = missReaction(target, result, priorFailures);
+    if (reaction) out.missHabit = reaction.habit;
+    return out;
 }
 
 /**
@@ -619,18 +633,19 @@ export function outcomeGlobalFor(target, sentTemplateId) {
  * wins over replies.landed/missed when the sent template has an entry. Absent, behaviour is
  * exactly as before.
  */
-export function dataOnlyText(target, result, social = null, sentTemplateId = null) {
+export function dataOnlyText(target, result, social = null, sentTemplateId = null, priorFailures = 0) {
     const replies = isObject(target && target.replies) ? target.replies : {};
     const byChoice = isObject(replies.byChoice) && isStr(sentTemplateId) ? replies.byChoice[sentTemplateId] : null;
-    if (isStr(byChoice)) return byChoice;
-    if (isObject(byChoice)) {
-        const picked = result.landed ? byChoice.landed : byChoice.missed;
-        if (isStr(picked)) return picked;
+    if (result.landed) {
+        if (isStr(byChoice)) return byChoice;
+        if (isObject(byChoice) && isStr(byChoice.landed)) return byChoice.landed;
+        return isStr(replies.landed) ? replies.landed : 'Thanks, received.';
     }
-    if (result.landed) return isStr(replies.landed) ? replies.landed : 'Thanks, received.';
-    const byCause = causeMissReply(target, result); // P7-1: name the cause of a link miss
-    if (byCause) return byCause;
-    if (isStr(replies.missed)) return replies.missed;
+    // A miss: byChoice, then the link cause (P7-1), then the person's onMiss line (SE-A), then
+    // replies.missed, in the one rule phish-rules shares with dataOnlyReply. '' for "ignore".
+    const byChoiceMissed = isStr(byChoice) ? byChoice : (isObject(byChoice) ? byChoice.missed : null);
+    const text = missReplyText(target, result, { byChoiceMissed, priorFailures });
+    if (text !== null) return text;
     if (isObject(social && social.awarenessEpisode)) return '';
     const first = arr(result.factors).find((f) => f.mode === 'required' && !f.pass);
     return first ? (first.reply || first.line || '') : (result.openLine || '');
@@ -791,6 +806,23 @@ function checkRow(pass, line) {
     return row;
 }
 
+/** SE-A: the checklist line for an "ignore" person's miss: no reply, and that this is their habit. */
+export function ignoreNoteOf(target) {
+    const full = isStr(target && target.displayName) ? target.displayName : 'this person';
+    return `No reply from ${full}, and none is coming. Some people never answer an odd email, and this is one of them.`;
+}
+
+/**
+ * The checklist's open row. On a miss the stock "They would open it" reads as the file or the link, right
+ * above a reply such as "I don't open things from strangers": say it was the email. An authored line stays.
+ */
+function openRowLine(result) {
+    if (!result.open.opened) return result.openLine || 'They did not open it';
+    const line = result.openLine || CANONICAL.open.pass;
+    const stock = stripMark(line) === stripMark(CANONICAL.open.pass);
+    return stock && !result.landed ? 'They opened the email' : line;
+}
+
 /**
  * The teaching checklist shown after a send in training mode (01 §3, N17): the
  * open-check row, each judged factor marked with the mark-*.png art and a reason,
@@ -798,7 +830,7 @@ function checkRow(pass, line) {
  * client) the reply-to note. A failed send offers "Edit & resend"; a landed send
  * offers "Done" instead (01 §3; `onEdit` dismisses the panel in both cases).
  */
-export function renderChecklist(result, target, { claimedFrom = null, account = null, showReplyToNote = false, showReplyPending = false, onEdit = null, sentTemplateId = null, hostId = null } = {}) {
+export function renderChecklist(result, target, { claimedFrom = null, account = null, showReplyToNote = false, showReplyPending = false, onEdit = null, sentTemplateId = null, hostId = null, missHabit = null } = {}) {
     const panel = cl('div', 'mail-checklist');
     panel.setAttribute('role', 'status');
     panel.setAttribute('aria-live', 'polite');
@@ -808,11 +840,11 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     panel.appendChild(banner);
 
     const list = cl('ul', 'mail-checklist-rows');
-    list.appendChild(checkRow(result.open.opened,
-        result.openLine || (result.open.opened ? 'They would open it' : 'They did not open it')));
+    list.appendChild(checkRow(result.open.opened, openRowLine(result)));
 
     for (const f of arr(result.factors)) {
-        if (f.mode !== 'required') continue;
+        // `show`: an advisory row worth reading when it passes (what the hurry did to a rushed person).
+        if (f.mode !== 'required' && !(f.show && f.pass)) continue;
         list.appendChild(checkRow(f.pass, f.line || ''));
     }
     panel.appendChild(list);
@@ -850,6 +882,12 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
         panel.appendChild(cl('p', 'mail-checklist-reply', target?.ticksOnSend === true
             ? 'Their reply is on its way, in a moment.'
             : 'Their reply is on its way. This step ticks off when it arrives, in a moment.'));
+    }
+
+    // SE-A: a person whose habit is to ignore odd mail sends nothing back, so say so, or the
+    // silence reads like a fault. Shown only on a miss they opened (performSend sets missHabit).
+    if (missHabit === 'ignore' && !result.landed) {
+        panel.appendChild(cl('p', 'mail-checklist-reply', ignoreNoteOf(target)));
     }
 
     if (showReplyToNote && claimedFrom && account) {

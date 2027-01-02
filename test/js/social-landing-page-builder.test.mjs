@@ -147,6 +147,20 @@ test('opens keyboard-owning, five-step strip, pretext card, nothing typed, previ
     assert.deepEqual(b.editableRows, ['brand', 'purpose', 'domain', 'logo', 'wording', 'form', 'padlock']);
 });
 
+test('attach() hands the desktop who the page is for and what to say', () => {
+    setGlobals();
+    const s = open();
+    buildAttempt(s, ATTEMPT2);
+    s.score();
+    s.attach();
+    const { result } = ended.at(-1);
+    assert.equal(result.saved, true);
+    assert.equal(result.targetId, 'lord');
+    assert.equal(result.targetFirstName, 'Sofia');
+    assert.equal(result.attachedNotice, 'Page attached. Open Mail to send it.');
+    assert.equal(result.attachedNoSendNotice, 'Page attached. Send it from a mail terminal.');
+});
+
 test('the preview row opens and folds the preview', () => {
     setGlobals();
     const s = open();
@@ -158,6 +172,20 @@ test('the preview row opens and folds the preview', () => {
     click(t);
     assert.equal(t.textContent, 'Show preview');
     assert.equal(s.container.querySelector('.lpb-preview-open'), null);
+});
+
+test('Score and Attach fold an open preview, so the choices they report into are on screen', () => {
+    setGlobals();
+    const s = open();
+    buildAttempt(s, ATTEMPT2);
+    const t = s.container.querySelector('.lpb-preview-toggle');
+    for (const focus of ['score', 'attach']) {
+        click(t);
+        assert.equal(t.textContent, 'Hide preview');
+        pickChip(s, focus);
+        assert.deepEqual([t.textContent, t.getAttribute('aria-expanded')], ['Show preview', 'false'], focus);
+        assert.equal(s.container.querySelector('.lpb-preview-open'), null, focus);
+    }
 });
 
 test('backstop: a target outside the page map refuses and still closes', () => {

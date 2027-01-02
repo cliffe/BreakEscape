@@ -1,0 +1,13 @@
+{
+  "key": "e23bd0382a3611b1da6a0b7bc92e16f7",
+  "npc": "conor",
+  "text": "Saw the set's off sixteen, cheers. I'd still love what I asked you for.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:52:19Z"
+}

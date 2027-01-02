@@ -1,0 +1,13 @@
+{
+  "key": "826b8016cf372f9df8dc0d941169cd2f",
+  "npc": "kit",
+  "text": "Not till the captain's given you the job. She's in her cabin, off the bridge.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:37Z"
+}

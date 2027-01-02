@@ -1,0 +1,13 @@
+{
+  "key": "e0f3120f3d785772b8ffeeec0bab1e95",
+  "npc": "luis",
+  "text": "Watch your step on the way out.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:42Z"
+}

@@ -35,6 +35,7 @@ import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { createGlimpse } from '../systems/glimpse.js';
 import { createCameraLook } from '../systems/camera-look.js';  // a room's cameraLook setting (sets window.cameraLook)
+import { createPhoneCallCamera } from '../systems/phone-call-camera.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
 import { NPCGuardLook } from '../systems/npc-guard-look.js';  // NPC blocking: shield, clink, spark, break, first-block tip
@@ -79,6 +80,7 @@ import { CommandBoardRecorder } from '../minigames/command-board/command-board-t
 import { initLighting } from '../systems/lighting.js';
 import { installSeating } from '../systems/seating.js';  // Sitting on chairs (sets window.seating)
 import { installBehindWallFade } from '../systems/behind-wall-fade.js';  // Fades a south room's back wall while the player is behind it
+import { installSuspectCalls } from '../systems/suspect-calls.js';  // Calls to people in the building (sets window.suspectCalls)
 import { collectCharacterSprites, queueCharacterAtlases, ensureCharacterTexture, gunAtlasKeys } from '../systems/character-textures.js';
 import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.js';  // Mail jobs and mailState (social missions)
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
@@ -1384,6 +1386,10 @@ export function preload() {
     this.load.image('lecture_ledge1', 'objects/lecture_ledge1.png');
     this.load.image('lecture_ledge2', 'objects/lecture_ledge2.png');
     this.load.image('alarm_panel2', 'objects/alarm_panel2.png');
+    this.load.image('alarm_panel2_off', 'objects/alarm_panel2_off.png');
+    // Lodge favours (Wrona): the sea steps door's storm bar, in its brackets and leaning on the wall
+    this.load.image('lodge_storm_bar_shut', 'objects/lodge_storm_bar_shut.png');
+    this.load.image('lodge_storm_bar_open', 'objects/lodge_storm_bar_open.png');
     this.load.image('pegboard_tools1', 'objects/pegboard_tools1.png');
     this.load.image('lectern1', 'objects/lectern1.png');
     this.load.image('book_trolley1', 'objects/book_trolley1.png');
@@ -1906,6 +1912,7 @@ export function preload() {
     this.load.image('eh_lodge_ladder_stub', 'objects/eh_lodge_ladder_stub.png');
     this.load.image('eh_lodge_storm_lantern', 'objects/eh_lodge_storm_lantern.png'); // animated, flame sheet in PROP_ANIMATIONS
     this.load.image('eh_lodge_caged_lantern', 'objects/eh_lodge_caged_lantern.png');
+    this.load.image('eh_lodge_caged_lantern_out', 'objects/eh_lodge_caged_lantern_out.png');
     this.load.image('eh_lodge_net_stack', 'objects/eh_lodge_net_stack.png');
     this.load.image('eh_lodge_cask', 'objects/eh_lodge_cask.png');
     this.load.image('eh_lodge_stool', 'objects/eh_lodge_stool.png');
@@ -2355,6 +2362,10 @@ export async function create() {
     // first load. A mission with no social.mailClient and nothing saved stays inactive
     // and sends no mailState (00 S9). Jobs restart their countdown from remainingMs.
     mailScheduler.init({ scenario: gameScenario, saved: gameScenario.savedMailState || null });
+    // People in the building are seen reading what the player sends them (targets with `inRoom`)
+    import('../systems/mail-readers.js')
+        .then(m => m.installMailReaders({ scheduler: mailScheduler }))
+        .catch(e => console.warn('mail readers failed to load', e));
     // Ink-email contacts' timedEmails: queued once each (marked by mail_timed_<npc>_<n>), now or
     // when their waitForEvent fires. A mission with no ink contacts schedules nothing.
     try {
@@ -2480,6 +2491,7 @@ export async function create() {
         import('../systems/cthulhu-fight.js').then(m => m.installCthulhuFight(this)).catch(e => console.warn('cthulhu fight failed', e));
     }
     installBehindWallFade(this);
+    installSuspectCalls();
 
     // Store player globally for access from other modules
     window.player = player;
@@ -2589,6 +2601,8 @@ export async function create() {
     window.npcWalkReady = new Promise(resolve => { settleNpcWalkReady = resolve; });
     if (!window.npcManager) settleNpcWalkReady();
     if (window.npcManager) {
+        // The phone moment (calls, messages, email reading): needs no needs system
+        import('../systems/npc-phone-moment.js').then(m => m.installNpcPhoneMoment(this)).catch(e => console.warn('phone moment failed', e));
         import('../systems/npc-behavior.js')
             .then(module => {
                 window.npcBehaviorManager = new module.NPCBehaviorManager(this, window.npcManager);
@@ -2723,6 +2737,7 @@ export async function create() {
     window.screenEffects = new ScreenEffectsSystem(this);
     window.glimpse = createGlimpse(this);   // the `glimpse` action (apply-actions.js)
     window.cameraLook = createCameraLook(this);   // a room's cameraLook: a short look north on arrival and at each step
+    window.phoneCallCamera = createPhoneCallCamera(this);   // brings the person on the phone into view
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
     window.npcGuardLook?.destroy?.();   // a scene restart: the old one stops listening
@@ -3055,7 +3070,10 @@ export async function create() {
                 onNpc: (n) => opaqueNear(n, worldX, worldY, alpha),
                 onPixels: (o) => opaqueAt(o, worldX, worldY, alpha),
                 inReach: (o) => isObjectInInteractionRange(o),
-                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } })
+                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } }),
+                // A person, where the mission casts at people: walked to as a tap on them would, and their talk reach
+                walkToPerson: (n) => walkTowardNpc(n, { tap: { x: worldX, y: worldY } }),
+                personInReach: (n) => tappedInRange(n)
             })) return;
         }
 
@@ -4239,6 +4257,7 @@ const pendingNpcTalk = createPendingTapUse({
     stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },   // also drops a replan still in flight
     isMoving: () => { if (playerIsMoving && npcRetry.stepAt) npcRetry.sawMove = true; return playerIsMoving; },
     use: (npc, how) => {
+        if (window.mythosCast?.takeArrival?.(npc)) return;   // the walk was to cast Mythos at her
         window.__npcTalkVia = how?.via || null;
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();

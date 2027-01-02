@@ -36,6 +36,20 @@ export function showIfHolds(showIf, globals) {
     return !!(globals || {})[showIf];
 }
 
+/**
+ * `hideIf`, beside `showIf`: a global's name or a list of names. True (the entry is gone) when that global,
+ * or every one in the list, is truthy. An empty list never hides.
+ */
+export function hideIfHolds(hideIf, globals) {
+    const names = Array.isArray(hideIf) ? hideIf : [hideIf];
+    return names.length > 0 && names.every((n) => isStr(n) && !!(globals || {})[n]);
+}
+
+/** Whether a block, page or profile is on show: its `showIf` holds and its `hideIf` does not (hideIf wins). */
+export function entryShown(entry, globals) {
+    return showIfHolds(entry?.showIf, globals) && !hideIfHolds(entry?.hideIf, globals);
+}
+
 export function isHeld(globals, factId) {
     return (globals || {})[INTEL_PREFIX + factId] === true;
 }
@@ -56,17 +70,17 @@ export function listSites(osint, { siteIds = null, profile = null } = {}) {
 
 /**
  * The pages of a site that are visible now.
- * company-site: its `pages`. social: one page per profile whose showIf holds (page id = person).
+ * company-site: its `pages`. social: one page per profile on show (entryShown) (page id = person).
  * document: no pages (one view with a properties panel).
  */
 export function visiblePages(site, globals) {
     if (!site) return [];
     if (site.type === 'company-site') {
-        return (Array.isArray(site.pages) ? site.pages : []).filter((p) => isStr(p?.id) && showIfHolds(p.showIf, globals));
+        return (Array.isArray(site.pages) ? site.pages : []).filter((p) => isStr(p?.id) && entryShown(p, globals));
     }
     if (site.type === 'social') {
         return (Array.isArray(site.profiles) ? site.profiles : [])
-            .filter((p) => isStr(p?.person) && showIfHolds(p.showIf, globals))
+            .filter((p) => isStr(p?.person) && entryShown(p, globals))
             .map((p) => ({ id: p.person, title: p.name || p.person, profile: p }));
     }
     return [];
@@ -172,6 +186,40 @@ export function portraitStem({ avatar = null, character = null, npcSheet = null 
 export function feedFactOf(block) {
     if (!block || block.fromFeed !== true || !isStr(block.fact) || !block.fact) return null;
     return block.fact.startsWith(INTEL_PREFIX) ? block.fact.slice(INTEL_PREFIX.length) || null : block.fact;
+}
+
+/** Mythos's hearsay note about a cell is filed under this prefix and the cell's id. */
+export const MYTHOS_FACT_PREFIX = 'mythos_';
+
+// Which posts Mythos has read, shared by the run that reads them (systems/mythos-people.js) and the page that folds
+// them: in memory and, in a real game, in this browser's storage. The key starts like hail-runner.js paidKey,
+// `mythos-looked:<gameId>:`, so a Restart forgets these too.
+export const MYTHOS_READ = new Set();
+const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
+const readKey = (name, person, blockId) => `mythos-looked:${gameId()}:${name}:person:${person}:read:${blockId}`;
+
+/** The assistant's name as the key carries it (network-view/mythos.js assistantSettings). */
+export function assistantName(raw) {
+    return typeof raw?.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 40) : 'Mythos';
+}
+
+export function postMarkedRead(name, person, blockId) {
+    const k = readKey(name, person, blockId);
+    try { return MYTHOS_READ.has(k) || (!!gameId() && window.localStorage.getItem(k) === '1'); } catch (e) { return MYTHOS_READ.has(k); }
+}
+
+export function markPostRead(name, person, blockId) {
+    const k = readKey(name, person, blockId);
+    MYTHOS_READ.add(k);
+    try { if (gameId()) window.localStorage.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
+}
+
+/** The case-board cell a block carries (its fact, less the intel prefix, when `social.deduction.skeleton` has it), or null. */
+export function cellOfBlock(block, social) {
+    const skeleton = social?.deduction?.skeleton;
+    if (!skeleton || typeof skeleton !== 'object' || !isStr(block?.fact) || !block.fact) return null;
+    const cell = block.fact.startsWith(INTEL_PREFIX) ? block.fact.slice(INTEL_PREFIX.length) : block.fact;
+    return Object.prototype.hasOwnProperty.call(skeleton, cell) ? cell : null;
 }
 
 /** Has the player already got credit for this fact (a tap, or an earlier shown read)? */

@@ -840,6 +840,20 @@ def check_outdoor_rooms(json_data, repo_root = nil)
   issues
 end
 
+# outdoorLoadAhead (systems/outdoor-rooms.js): a boolean, and only outdoor rooms with open sides use it.
+def check_outdoor_load_ahead(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('outdoorLoadAhead')
+
+  value = json_data['outdoorLoadAhead']
+  return ["❌ ERROR: outdoorLoadAhead must be true or false, not #{value.inspect}"] unless [true, false].include?(value)
+
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values : []
+  open_rooms = rooms.any? { |r| r.is_a?(Hash) && r['outdoor'].is_a?(Hash) && !Array(r['outdoor']['openSides']).empty? }
+  return [] unless value && !open_rooms
+
+  ['⚠️ WARNING: outdoorLoadAhead is true but no room has outdoor.openSides, so the setting does nothing']
+end
+
 # outdoor.surround (systems/outdoor-surround.js): painted scenery beyond the open sides. Each layer needs an image key
 # the engine can load (preloaded in core/game.js, or an image() in an art set) whose PNG exists, finite x and y (tiles
 # from the room's top-left) and parallax 0..0.3. The engine draws at most 8 layers.
@@ -4034,7 +4048,9 @@ def lock_ignored_reasons(node)
   end
   # handleObjectInteraction, before every typed branch: hasTriggerOnInteract is Array.isArray, so
   # any array (even an empty one) fires and returns, locked or not.
-  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array)
+  # interactions.js runs the password lock first only where the object asks for it (lockedPasswordTrigger)
+  lock_first = node['lockFirst'] == true && node['lockType'] == 'password'
+  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array) && !lock_first
   reasons
 end
 
@@ -4819,7 +4835,7 @@ GLIMPSE_RANGES = { 'alpha' => [0.1, 1], 'showPx' => [4, 80], 'xFromPlayer' => [-
 
 # A glimpse action's values (check_action_keys): the room is declared, the water line and x clamp are numbers,
 # the timings and looks are in the engine's ranges, and the texture is a character sheet the scenario loads.
-def glimpse_issues(a, ap, sev, rooms, npc_nodes)
+def glimpse_issues(a, ap, sev, rooms, npc_nodes, globals = nil)
   out = []
   out << "#{sev}: '#{ap}' (glimpse) 'room' names '#{a['room']}', which the scenario does not declare." if a.key?('room') && !rooms.key?(a['room'])
   out << "#{sev}: '#{ap}' (glimpse) 'edgeY' must be a number of tiles." if a.key?('edgeY') && !a['edgeY'].is_a?(Numeric)
@@ -4849,9 +4865,35 @@ def glimpse_issues(a, ap, sev, rooms, npc_nodes)
       out << "#{sev}: '#{ap}' (glimpse) 'sound' '#{a['sound']}' is not a preloaded sound (systems/sound-manager.js)."
     end
   end
+  out.concat(glimpse_pair_issues(a, ap, sev, globals))
   sheets = npc_nodes.values.map { |n| n['spriteSheet'] }.compact
   if a['texture'].is_a?(String) && !sheets.include?(a['texture'])
     out << "⚠️ WARNING: '#{ap}' (glimpse) texture '#{a['texture']}' is no NPC's spriteSheet here, so the game may not load it; nothing plays then."
+  end
+  out
+end
+
+# seenGlobal / missedGlobal (systems/glimpse.js settleGlimpseOutcome): both or neither, two different names, each a
+# declared global. The same name for both is an error (it would read as seen and missed at once).
+def glimpse_pair_issues(a, ap, sev, globals)
+  out = []
+  s = a['seenGlobal']
+  m = a['missedGlobal']
+  return out if s.nil? && m.nil?
+
+  %w[seenGlobal missedGlobal].each do |k|
+    out << "#{sev}: '#{ap}' (glimpse) '#{k}' must be a global's name." if a.key?(k) && !(a[k].is_a?(String) && !a[k].empty?)
+  end
+  if s.nil? || m.nil?
+    out << "#{sev}: '#{ap}' (glimpse) has #{s.nil? ? 'missedGlobal' : 'seenGlobal'} without #{s.nil? ? 'seenGlobal' : 'missedGlobal'}; " \
+           'give both (one is set true when it ends) or neither.'
+  elsif s == m
+    out << "❌ ERROR: '#{ap}' (glimpse) seenGlobal and missedGlobal are both '#{s}'; they must be two different globals."
+  end
+  if globals.is_a?(Hash)
+    [s, m].compact.uniq.select { |g| g.is_a?(String) && !g.empty? && !globals.key?(g) }.each do |g|
+      out << "⚠️ WARNING: '#{ap}' (glimpse) sets '#{g}', which is not a declared global."
+    end
   end
   out
 end
@@ -4950,7 +4992,7 @@ def check_action_keys(json_data)
         end
       end
       if type == 'glimpse'
-        issues.concat(glimpse_issues(a, ap, sev, rooms, npc_nodes))
+        issues.concat(glimpse_issues(a, ap, sev, rooms, npc_nodes, globals))
       end
       if type == 'play_sound'
         if a.key?('sound')
@@ -7756,6 +7798,48 @@ end
 # keys PlayerPreference.current_sprite maps to them); no NPC may wear one (lints_extra X22)
 PLAYER_STARTER_SPRITES = %w[female_hacker_hood_v2 male_hacker_hood_v2 female_hacker_hood male_hacker_hood].freeze
 
+# cameraLook's side, arrival and glimpse (systems/camera-look.js). side is 'north' (the default) or 'south'; arrival:
+# false needs a global (it plays only when that global reaches a step); the glimpse is checked as a glimpse action in
+# this room (its room, if given, must be this room), seenGlobal and missedGlobal included.
+def camera_look_extra_issues(rid, look, json_data)
+  out = []
+  at = "rooms/#{rid}/cameraLook"
+  if look.key?('side') && !%w[north south].include?(look['side'])
+    out << "❌ ERROR: '#{at}' side '#{look['side']}' is not 'north' or 'south'."
+  end
+  if look.key?('arrival') && ![true, false].include?(look['arrival'])
+    out << "❌ ERROR: '#{at}' arrival must be true or false."
+  elsif look['arrival'] == false && !(look['global'].is_a?(String) && !look['global'].empty?)
+    out << "❌ ERROR: '#{at}' has arrival: false but no global, so it never plays."
+  elsif look['arrival'] == false && Array(look['steps']).none?(Numeric)
+    out << "⚠️ WARNING: '#{at}' has arrival: false and a global but no steps, so it never plays and sets neither seenGlobal nor missedGlobal."
+  end
+  return out unless look.key?('glimpse')
+
+  g = look['glimpse']
+  unless g.is_a?(Hash)
+    out << "❌ ERROR: '#{at}' glimpse must be an object (the glimpse action's keys)."
+    return out
+  end
+  if look['arrival'] != false
+    out << "⚠️ WARNING: '#{at}' has a glimpse with no arrival: false, so it replays on each page load."
+  end
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  npc_nodes = {}
+  rooms.each_value do |r|
+    Array(r.is_a?(Hash) ? r['npcs'] : nil).each { |n| npc_nodes[n['id']] = n if n.is_a?(Hash) && n['id'].is_a?(String) }
+  end
+  spec = ACTION_KEY_TABLE['glimpse']
+  allowed = spec['required'] + spec['optional']
+  extra = g.keys.reject { |k| allowed.include?(k) || k.start_with?('_') }
+  out << "❌ ERROR: '#{at}/glimpse' has unknown key(s): #{extra.join(', ')}. Keys read: #{allowed.join(', ')}." unless extra.empty?
+  %w[texture edgeY].each { |k| out << "❌ ERROR: '#{at}/glimpse' is missing required key '#{k}'." unless g.key?(k) }
+  out << "❌ ERROR: '#{at}/glimpse' room '#{g['room']}' is not this room; a look's glimpse plays in its own room." if g.key?('room') && g['room'] != rid
+  out.concat(glimpse_issues(g.merge('room' => rid), "#{at}/glimpse", '❌ ERROR', rooms, npc_nodes, globals))
+  out
+end
+
 def check_recurring_bugs(json_data, repo_root)
   issues = []
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
@@ -7990,6 +8074,7 @@ def check_recurring_bugs(json_data, repo_root)
     if gv && !(steps.is_a?(Array) && !steps.empty? && steps.all?(Numeric))
       issues << "⚠️ WARNING: 'rooms/#{rid}' cameraLook steps should be a list of numbers (values of '#{gv}'), such as [35, 55, 80, 100]."
     end
+    issues.concat(camera_look_extra_issues(rid, look, json_data))
   end
 
   # NPC chatBackground: the NPC's own person-chat background (beats the room's), e.g. a bedside view.
@@ -13911,10 +13996,100 @@ def check_player_roles(json_data)
         issues << "❌ ERROR: '#{at}/startGlobals' sets player_role; the server writes it from the pick."
       elsif server_owned.include?(name)
         issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which the server writes for another purpose."
-      elsif !declared.key?(name)
+      elsif !declared.key?(name) && name != assistant_tokens_global(json_data)
+        # The assistant's tokens global has its own message (check_assistant_uses)
         issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which globalVariables does not declare (it would be ignored)."
       end
     end
+  end
+  issues
+end
+
+# A feed profile's `npc` (Mythos at a person): a room NPC, and at most one profile per NPC.
+def check_profile_npcs(json_data)
+  social = json_data.is_a?(Hash) ? json_data['social'] : nil
+  osint = social.is_a?(Hash) ? social['osint'] : nil
+  sites = osint.is_a?(Hash) ? osint['sites'] : nil
+  return [] unless sites.is_a?(Array)
+
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values.grep(Hash) : []
+  room_npcs = rooms.flat_map { |r| Array(r['npcs']).grep(Hash).map { |n| n['id'] } }.to_set
+  seen = {}
+  issues = []
+  sites.grep(Hash).each_with_index do |site, si|
+    Array(site['profiles']).each_with_index do |prof, pi|
+      next unless prof.is_a?(Hash) && prof.key?('npc')
+
+      at = "social/osint/sites[#{si}]/profiles[#{pi}]/npc"
+      npc = prof['npc']
+      if !npc.is_a?(String) || !room_npcs.include?(npc)
+        issues << "❌ ERROR: '#{at}' names #{npc.inspect}, which is not an NPC in any room."
+      elsif seen[npc]
+        issues << "⚠️ WARNING: '#{at}' names '#{npc}', as #{seen[npc]} does: the assistant reads the first."
+      else
+        seen[npc] = at
+      end
+    end
+  end
+  issues
+end
+
+# The assistant's tokensGlobal name, or nil (networkView.assistant may be true, an object or absent).
+def assistant_tokens_global(json_data)
+  view = json_data.is_a?(Hash) ? json_data['networkView'] : nil
+  assistant = view.is_a?(Hash) ? view['assistant'] : nil
+  assistant.is_a?(Hash) && assistant['tokensGlobal'].is_a?(String) ? assistant['tokensGlobal'] : nil
+end
+
+# Mythos at a person (networkView.assistant.people, playerRoles[].assistantUses; MYTHOS_PEOPLE.md 6.2).
+# assistantUses counts only where people is true: a people-only role elsewhere would get a Mythos that
+# still hacks machines, so it is an error. A role that sets the tokens global needs it declared, or the
+# count is ignored. A role that starts above the default with no assistantUses gets that many tokens for
+# machines: a warning, since it is usually a people role that forgot its uses.
+def check_assistant_uses(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['playerRoles'].is_a?(Array)
+
+  view = json_data['networkView']
+  raw = view.is_a?(Hash) ? view['assistant'] : nil
+  assistant = raw == true ? {} : raw
+  assistant = nil unless assistant.is_a?(Hash)
+  people = assistant && assistant['people'] == true
+  tokens_global = assistant_tokens_global(json_data)
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  default_start =
+    if tokens_global && declared[tokens_global].is_a?(Numeric) then declared[tokens_global]
+    elsif assistant && assistant['tokens'].is_a?(Integer) then assistant['tokens']
+    else 3200
+    end
+  issues = []
+  json_data['playerRoles'].each_with_index do |role, idx|
+    next unless role.is_a?(Hash)
+
+    at = "playerRoles[#{idx}]"
+    uses = role['assistantUses']
+    if role.key?('assistantUses')
+      if !assistant
+        issues << "⚠️ WARNING: '#{at}/assistantUses' is set, but the mission has no networkView.assistant, so it does nothing."
+      elsif !people && Array(uses).include?('people') && !Array(uses).include?('machines')
+        issues << "❌ ERROR: '#{at}/assistantUses' is people only, but networkView.assistant.people is not true: " \
+                  'the assistant would still work only on machines for this role. Set people: true or drop assistantUses.'
+      elsif !people
+        issues << "⚠️ WARNING: '#{at}/assistantUses' does nothing without networkView.assistant.people: true."
+      end
+    end
+    start = role['startGlobals'].is_a?(Hash) ? role['startGlobals'] : {}
+    next unless tokens_global && start.key?(tokens_global)
+
+    unless declared.key?(tokens_global)
+      issues << "❌ ERROR: '#{at}/startGlobals' sets the assistant's tokens global '#{tokens_global}', " \
+                'which globalVariables does not declare: the role\'s count would be ignored.'
+      next
+    end
+    count = start[tokens_global]
+    next unless count.is_a?(Numeric) && count > default_start && !role.key?('assistantUses')
+
+    issues << "⚠️ WARNING: '#{at}/startGlobals' starts the assistant at #{count} tokens (default #{default_start}) " \
+              'with no assistantUses: that is a raised count for machines and people alike.'
   end
   issues
 end
@@ -14350,6 +14525,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   end
   role_reach_issues, role_reach_lines = role_reach || [[], []]
   player_role_issues += role_reach_issues
+  player_role_issues += report.run_check('common', 'check_assistant_uses') { check_assistant_uses(json_data) }
+  player_role_issues += report.run_check('common', 'check_profile_npcs') { check_profile_npcs(json_data) }
   player_role_issues += report.run_check('common', 'check_carried_record') { check_carried_record(json_data) }
   player_role_issues += report.run_check('common', 'check_start_screens') { StartScreensCheck.check(json_data, repo_root) }
   sprite_set_issues = report.run_check('common', 'check_valid_sprite_sets') { check_valid_sprite_sets(json_data, repo_root) }
@@ -14565,6 +14742,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
+  run.call('check_outdoor_load_ahead') { check_outdoor_load_ahead(json_data) }
   run.call('check_credits_stills') { check_credits_stills(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }

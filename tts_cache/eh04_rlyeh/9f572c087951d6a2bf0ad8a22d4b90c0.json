@@ -1,0 +1,13 @@
+{
+  "key": "9f572c087951d6a2bf0ad8a22d4b90c0",
+  "npc": "bell",
+  "text": "I hope your soundings are better than your judgement.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:07Z"
+}

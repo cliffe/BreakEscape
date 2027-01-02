@@ -1,0 +1,13 @@
+{
+  "key": "45fe3e210c7a1528a76ebb77dce97da9",
+  "npc": "luis",
+  "text": "Thank you, my friend. All of it, mind.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:47:48Z"
+}

@@ -320,6 +320,7 @@
 .mail-compose-value,
 .mail-compose-from-own { margin: 0; font-family: var(--se-font-address); font-size: 16px; overflow-wrap: anywhere; }
 .mail-compose-fixed { flex: 1 1 auto; min-width: 180px; font-family: var(--se-font-readable); }
+.mail-compose-attached { flex: none; margin: 0; padding: 4px 8px; border: 2px solid var(--ui-success, #6ee08f); font-family: var(--ui-heading-font, 'GNF', monospace); font-size: 16px; }
 .mail-compose-hint { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }
 /* E13 B2 finding 12: a template's white-text "line for the assistant", shown in the compose view
    as a distinct block so the learner can see what the hidden-line pretext plants. */
@@ -612,6 +613,8 @@
     .mail-client:not(.mail-client--phone) .mail-list-pane,
     .mail-client:not(.mail-client--phone) .mail-read-pane { padding: 4px 6px; }
     .mail-client:not(.mail-client--phone) .mail-subject { margin-bottom: 4px; }
+    /* "More below" sits flush in this pane's smaller padding */
+    .mail-client:not(.mail-client--phone) .mail-read-pane > .mail-more { bottom: -4px; margin: 4px -6px -4px; }
 }
 
 /* The composer on a phone on its side: the title band and the pinned red-flag meter left one field showing (76 px).
@@ -944,7 +947,10 @@
 /* 53/61/63/65: short screens (a phone on its side, 844x390 and 667x375). The window takes the
    height; the message or the next control comes first. */
 @media (max-height: 500px) {
-    .mail-client:not(.mail-client--phone) { height: calc(100vh - 16px); max-height: none; padding: 2px; gap: 4px; border-width: 8px; }
+    /* The window takes the screen less 8 px each side. The framework's 20 px top margin pushed a
+       window that tall off the bottom, and the 16 px frame art painted over the Inbox and Sent tabs. */
+    .minigame-container > .minigame-game-container:has(> .mail-client:not(.mail-client--phone)) { margin: 8px auto; height: calc(100% - 16px); }
+    .mail-client:not(.mail-client--phone) { height: 100%; max-height: none; padding: 2px; gap: 4px; border-width: 8px; border-image-width: 8px; }
     /* one compact header over the message */
     .mail-client .mail-read-pane .mail-subject { font-size: 16px; line-height: 24px; margin: 0 0 2px; }
     .mail-client .mail-read-pane .mail-headers { gap: 0 8px; margin: 0 0 4px; line-height: 20px; }
@@ -1009,9 +1015,110 @@
     .mail-client .mail-check-row { line-height: 20px; }
     .mail-client .mail-checklist-edit,
     .mail-client .mail-checklist-done { position: sticky; bottom: 0; margin-top: 4px; }
+    /* The pinned button carries a solid bar the width of the panel, so text scrolls under it, never through it.
+       At the end of the scroll it sits after the last line and covers nothing. */
+    .mail-client .mail-checklist-edit,
+    .mail-client .mail-checklist-done {
+        background-color: #10152a;
+        box-shadow: 0 0 0 100vmax #10152a;
+        clip-path: inset(-6px -100vmax -8px -100vmax);
+    }
     .mail-client .mail-create-bar { position: sticky; bottom: -8px; padding: 4px 0; background-color: #10152a;
         background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1))); }
     /* The addresses sit side by side, so none starts out hidden under the buttons. */
     .mail-client .mail-create-menu { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
     .mail-client .mail-create-option { flex: 1 1 240px; }
 }
+
+/* Mythos at a person: its strip (.ob-mythos*, osint-browser-minigame.css) sits along the foot of the mail
+   program, added by mountFoot(). The strip has a fixed height and scrolls inside itself, and everything
+   above it (the mail, the composer with its Send bar, the send verdict and the side panels) stops short
+   of it, so it covers none of them. --mail-mythos-edge is the gap under the strip. The two sizes are set
+   on .mail-client (unused without a strip), so the narrow and short rules below can change them. The strip
+   is tall enough for its line and the four parts of the email; anything longer scrolls. */
+.mail-client {
+    --mail-mythos-h: 176px;
+    --mail-mythos-edge: 16px;
+}
+.mail-client.mail-client--mythos {
+    padding-bottom: calc(var(--mail-mythos-edge) + var(--mail-mythos-h) + 8px);
+}
+.mail-client.mail-client--mythos .mail-composer,
+.mail-client.mail-client--mythos .mail-checklist,
+.mail-client.mail-client--mythos .mail-contacts-panel,
+.mail-client.mail-client--mythos .mail-create-panel {
+    bottom: calc(var(--mail-mythos-edge) + var(--mail-mythos-h) + 8px);
+}
+.mail-client .ob-mythos {
+    position: absolute;
+    left: var(--mail-mythos-edge);
+    right: var(--mail-mythos-edge);
+    bottom: var(--mail-mythos-edge);
+    z-index: 8;
+    height: var(--mail-mythos-h);
+    box-sizing: border-box;
+    overflow-y: auto;
+    align-content: flex-start;
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+}
+.mail-client .ob-mythos .ob-mythos-buttons { margin-left: auto; }
+.mail-client .ob-mythos .ob-mythos-buttons button {
+    min-height: 44px;
+    padding: 4px 12px;
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+}
+/* Upright phone: name and tokens share a row, the line takes the middle, the buttons sit below. */
+@media (max-width: 767px) {
+    .mail-client { --mail-mythos-h: 232px; --mail-mythos-edge: 8px; }
+    .mail-client .ob-mythos { padding: 6px 8px; gap: 4px 8px; }
+    .mail-client .ob-mythos .ob-mythos-who { order: -2; }
+    .mail-client .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 16px; }
+    .mail-client .ob-mythos .ob-mythos-line { flex-basis: 100%; }
+    /* The headline stays at the top while the parts scroll under it (the shadow covers the padding) */
+    .mail-client .ob-mythos .ob-mythos-line { position: sticky; top: 0; z-index: 1; background: var(--ui-panel, #1b2133); box-shadow: 0 -6px 0 var(--ui-panel, #1b2133); }
+}
+/* A phone on its side: the line beside the buttons, the parts below in two columns so all four show;
+   anything longer scrolls inside the strip. */
+@media (min-width: 768px) and (max-height: 500px) {
+    .mail-client { --mail-mythos-h: 140px; --mail-mythos-edge: 4px; }
+    .mail-client .ob-mythos { padding: 4px 8px; gap: 2px 8px; flex-wrap: wrap; }
+    .mail-client .ob-mythos .ob-mythos-line { flex: 1 1 0; line-height: 18px; }
+    .mail-client .ob-mythos .ob-mythos-parts-title,
+    .mail-client .ob-mythos .ob-mythos-part { line-height: 18px; }
+    .mail-client:not(.mail-client--phone) .ob-mythos .ob-mythos-parts-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; }
+    /* The send verdict's button sits beside the text here, not over its last lines. */
+    .mail-client.mail-client--mythos .mail-checklist > * { margin-right: 168px; }
+    .mail-client.mail-client--mythos .mail-checklist-edit,
+    .mail-client.mail-client--mythos .mail-checklist-done {
+        order: -1; align-self: flex-end; position: sticky; top: 0; bottom: auto;
+        margin: 0 0 -46px; box-shadow: none; clip-path: none;
+    }
+}
+/* The same under the phone layout, whatever the window's width. */
+.mail-client.mail-client--phone { --mail-mythos-h: 232px; --mail-mythos-edge: 8px; }
+.mail-client--phone .ob-mythos { padding: 6px 8px; gap: 4px 8px; flex-wrap: wrap; }
+.mail-client--phone .ob-mythos .ob-mythos-who { order: -2; }
+.mail-client--phone .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 16px; }
+.mail-client--phone .ob-mythos .ob-mythos-line { flex: 1 1 100%; }
+.mail-client--phone .ob-mythos .ob-mythos-line { position: sticky; top: 0; z-index: 1; background: var(--ui-panel, #1b2133); box-shadow: 0 -6px 0 var(--ui-panel, #1b2133); }
+
+/* A message Mythos read and the player has not: a note on its row, and a button in place of the body. */
+.mail-row-mythos { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }
+.mail-fold-open {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 8px 0;
+    padding: 8px 12px;
+    color: inherit;
+    background: transparent;
+    border: 2px dashed var(--ui-border, #42506f);
+    border-radius: 0;
+    cursor: pointer;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+}
+.mail-fold-open:hover { background: var(--ui-surface-hover, rgba(50, 62, 94, 0.96)); }
+.mail-fold-open:focus-visible { outline: 3px solid var(--ui-accent, #ffcc44); outline-offset: 2px; }

@@ -2,7 +2,7 @@
 // or planted jack the player holds by compromise carries a light red tint and a bolt; each end
 // of the hold clears it; nothing else is marked. Real pc-sessions.js and network-links.js, fake
 // sprites standing in for Phaser's.
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -34,7 +34,12 @@ const { NetworkLinks } = await imp('systems/network-links.js');
 
 function dispatcher() {
     const on = {};
-    return { on: (n, cb) => { (on[n] ||= []).push(cb); }, emit: (n, d) => { for (const cb of on[n] || []) cb(d); } };
+    const emit = (n, d) => {
+        for (const [key, list] of Object.entries(on)) {
+            if (key === n || (key.endsWith('*') && n.startsWith(key.slice(0, -1)))) for (const cb of list) cb(d);
+        }
+    };
+    return { on: (n, cb) => { (on[n] ||= []).push(cb); }, emit };
 }
 
 let sessions, links, marks, bus, images, textures;
@@ -644,3 +649,124 @@ test('a failed fetch changes nothing and is not retried', async () => {
     assert.equal(images.length, 0);
     assert.equal(links.footholds.has('fv'), true);
 });
+
+// A breaker or a power switch sets a global; the room follows without the map being opened
+const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); };
+const later = async (ms) => { mock.timers.tick(ms); await settle(); };
+const change = (name = 'servers_offline') => bus.emit(`global_variable_changed:${name}`, { name, value: true });
+const powered = async (run, { footholds = ['fv'] } = {}) => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 100000 });
+    const server = { on: true, fail: false, log: [] };
+    try {
+        window.gameState = { globalVariables: {} };
+        const pc = sprite('pw');
+        setup([pc]);
+        window.stateSync = { sync: async () => { server.log.push('sync'); return true; } };
+        const rows = () => [pcRow('pw', { session: { via: 'password' }, ...(server.on ? {} : { responding: false }) })];
+        window.ApiClient.network = async (id) => {
+            server.log.push(id);
+            if (server.fail) throw new Error('down');
+            return { footholds: [{ ...FH(id, 'jack', `elsewhere_${id}`), ...view(rows()) }] };
+        };
+        for (const id of footholds) { links.footholds.set(id, FH(id, 'jack', `elsewhere_${id}`)); links.views.set(id, view(rows())); }
+        signIn('pw', 'password');
+        marks.refresh();
+        await run({ server, pc, fetches: () => server.log.filter(x => x !== 'sync') });
+    } finally {
+        mock.timers.reset();
+        delete window.stateSync;
+        delete window.MinigameFramework;
+        delete window.gameState;
+    }
+};
+
+test('power off removes the mark and power on brings it back, each after a sync, with the map closed', () => powered(async ({ server }) => {
+    assert.deepEqual(ids(), ['pw']);
+    server.on = false;
+    change();
+    await later(0);
+    assert.deepEqual(server.log, ['sync', 'fv']);
+    assert.deepEqual(ids(), []);
+    server.on = true;
+    change();
+    await later(2000);
+    assert.deepEqual(ids(), ['pw']);
+}));
+
+test('a counter (a global set to a number) asks the server nothing', () => powered(async ({ server }) => {
+    for (const value of [0, 1, 3200]) bus.emit('global_variable_changed:tide', { name: 'tide', value });
+    await later(5000);
+    assert.deepEqual(server.log, []);
+}));
+
+test('any global is limited to one round per 2 s: a burst sends two fetches, the second after the gap', () => powered(async ({ server, fetches }) => {
+    change('unrelated');
+    await later(0);
+    assert.equal(fetches().length, 1);
+    server.on = false;
+    for (let i = 0; i < 20; i++) { change('unrelated'); await later(50); }
+    assert.equal(fetches().length, 1, 'held back inside the gap');
+    await later(1000);
+    assert.equal(fetches().length, 2);
+    assert.deepEqual(ids(), [], 'the trailing round reads the last state');
+    await later(10000);
+    assert.equal(fetches().length, 2);
+}));
+
+test('a change while a round is in flight gets one more round', () => powered(async ({ fetches }) => {
+    let land;
+    window.stateSync.sync = () => new Promise(r => { land = r; });
+    change();
+    await later(0);
+    change(); await later(2000); change(); await later(0);
+    assert.equal(fetches().length, 0);
+    window.stateSync.sync = async () => true;
+    land(true);
+    await settle();
+    await later(2000);
+    assert.equal(fetches().length, 2);
+}));
+
+test('each held view is read once a round; a link with no stored view is left alone', () => powered(async ({ fetches }) => {
+    links.footholds.set('fx', FH('fx', 'jack', 'x'));
+    change();
+    await later(0);
+    assert.deepEqual(fetches(), ['fv', 'fw']);
+}, { footholds: ['fv', 'fw'] }));
+
+test('nothing held: a global change sends nothing, not even a sync', () => powered(async ({ server }) => {
+    change();
+    await later(5000);
+    assert.deepEqual(server.log, []);
+}, { footholds: [] }));
+
+test('a failed read keeps the marks', () => powered(async ({ server, fetches }) => {
+    server.on = false;
+    server.fail = true;
+    change();
+    await later(0);
+    assert.equal(fetches().length, 1);
+    assert.deepEqual(ids(), ['pw']);
+}));
+
+test('the open network view is left to refetch itself; the round is made when it closes', () => powered(async ({ server }) => {
+    window.MinigameFramework = { currentMinigame: { startRefetchTimer() {} } };
+    server.on = false;
+    change();
+    await later(5000);
+    assert.deepEqual(server.log, []);
+    delete window.MinigameFramework;
+    bus.emit('network_view_closed', { footholdId: 'fv' });
+    await later(0);
+    assert.deepEqual(server.log, ['sync', 'fv']);
+    assert.deepEqual(ids(), []);
+}));
+
+test('nothing is sent once the mission is over, including a round already waiting', () => powered(async ({ server }) => {
+    change();
+    window.gameState.globalVariables.mission_complete = true;
+    await later(0);
+    change('mission_complete');
+    await later(5000);
+    assert.deepEqual(server.log, []);
+}));

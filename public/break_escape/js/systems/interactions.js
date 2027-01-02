@@ -969,6 +969,14 @@ export function lockedRouteGrant(data) {
 }
 
 /**
+ * True for an object that opts in with `lockFirst: true` and is still behind a password lock: its triggerOnInteract
+ * waits for the unlock. Without the flag a locked object's actions fire on the tap. Exported for tests.
+ */
+export function lockedPasswordTrigger(data) {
+    return !!data && data.lockFirst === true && data.locked === true && data.lockType === 'password';
+}
+
+/**
  * True when the object's triggerOnInteract grants one of its own route facts. Two forms: as authored (a grant_fact
  * whose fact is in routeFacts) and as the page receives it in a deduction case (the server deletes routeFacts, marks
  * the object `routeObject: true` and ships the grant as { type: grant_fact, route: n }). Exported for tests.
@@ -1301,7 +1309,9 @@ export function handleObjectInteraction(sprite) {
         // A locked object that grants one of its own route facts (topic clues' objectTexts wire exactly this:
         // a grant_fact on a fact in routeFacts) opens its lock first and gives nothing before (ENGINE_FIX_EXTRAS 2).
         // Once it opens, the same tap goes on to the grant (review R2, minor 3: unlockTarget calls _afterUnlockTap).
-        if (lockedRouteGrant(sprite.scenarioData)) {
+        // `lockFirst` on a password lock (a sign-in screen) does the same: nothing fires until it opens, and the
+        // opening tap goes on to the actions.
+        if (lockedRouteGrant(sprite.scenarioData) || lockedPasswordTrigger(sprite.scenarioData)) {
             const after = () => { stopWatching?.(); tapWhenFree(sprite); };
             sprite._afterUnlockTap = after;
             const stopWatching = dropAfterUnlockTapOnCancel(sprite, after);
@@ -2881,8 +2891,8 @@ export function tryInteractWithNearest() {
     // interaction-reach.js pickInteractable, which the E label (ui/info-label.js) calls too, so it names what E acts on.
     const best = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
 
-    // Mythos armed: E casts at a device in reach (systems/mythos-cast.js)
-    if (window.mythosCast?.interact?.(best, { inReach: (o) => isObjectInInteractionRange(o) })) return;
+    // Mythos armed: E casts at a device in reach, or at a person where the mission allows (systems/mythos-cast.js)
+    if (window.mythosCast?.interact?.(best, { inReach: (o) => isObjectInInteractionRange(o), personInReach: (n) => isObjectInInteractionRange(n, undefined, undefined, { chosen: true }) })) return;
 
     if (!best) {
         if (window.seating?.currentSeat?.()) { window.seating.standUp(); return; } // nothing else in reach: E stands up

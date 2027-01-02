@@ -567,6 +567,10 @@ module BreakEscape
       record = (player_state['seCaptures'] ||= {})
       return { result: :already, entry: record[target_id] } if record[target_id].is_a?(Hash)
 
+      # Attachment foothold (m6): the server records this target's foothold from its own landing only
+      if by == :client && kind == 'foothold' && server_phish_foothold_target?(scenario, target_id)
+        return { result: :refused, reason: 'invalid' }
+      end
       if by == :client && !CaptureModel.client_target_ids(scenario).include?(target_id)
         return record_heard_or_refuse(target_id, scenario: scenario)
       end
@@ -1205,6 +1209,9 @@ module BreakEscape
     LANDING_LOGO_IDS = Set['crisp', 'blurry', 'stretched', 'none'].freeze
     # Fallback purpose ids for a page that authors no purposes menu.
     LANDING_PURPOSE_FALLBACK_IDS = Set['signin', 'expired', 'payslip'].freeze
+    # The form fields the builder offers for a page that authors no fields list: the keys of
+    # FIELD_LABELS in landing-page-model.js (se_landing_page_build_test.rb checks they match).
+    LANDING_FIELD_FALLBACK_IDS = Set['email', 'password', 'one_time_code', 'card_number', 'ni_number'].freeze
 
     # purpose validates against the page's authored purposes menu when it has one, else the fixed
     # fallback (plan section 3.2 step 3 groups purpose with the closed option sets).
@@ -1247,12 +1254,14 @@ module BreakEscape
     end
 
     # fields is nil (treated as none) or an array of known field ids on the page, each within
-    # the cap. Anything else is refused.
+    # the cap. Anything else is refused. A page with no fields list offers the builder's own five;
+    # an authored empty list offers none.
     def valid_build_fields?(page_def, fields)
       return true if fields.nil?
       return false unless fields.is_a?(Array)
 
-      known = Array(page_def['fields']).select { |f| f.is_a?(String) }.to_set
+      authored = page_def['fields']
+      known = authored.is_a?(Array) ? authored.grep(String).to_set : LANDING_FIELD_FALLBACK_IDS
       fields.all? { |f| valid_choice_id?(f) && known.include?(f) }
     end
 

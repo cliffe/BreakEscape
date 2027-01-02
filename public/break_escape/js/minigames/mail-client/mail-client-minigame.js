@@ -34,6 +34,7 @@ import { registerOpenClient, notifyAccountCreated } from './mail-notification.js
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { pageString } from '../landing-page-builder/landing-page-model.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
 import {
     resolveAccounts, visibleContacts, emptyMailState, ensureMailbox,
@@ -51,6 +52,9 @@ function el(tag, className, text) {
     if (text !== undefined) node.textContent = text;
     return node;
 }
+
+// Drafts kept per recipient (see keptDrafts), by mail scheduler
+const KEPT = new WeakMap();
 
 export class MailClientMinigame extends SocialOverlayScene {
     // The global that remembers which account the client was last on, so a reload
@@ -197,6 +201,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             // Opening a message is the player attending to the inbox, so the arrival
             // notice has served its purpose and is cleared (A11: it lingered).
             onOpen: (rec) => { this._clearNotice(); this._markRead(rec); },
+            // A message Mythos read and the player hasn't stays folded until they ask for it.
+            folded: (rec) => this.folder === 'inbox' && rec.read !== true && this._mythosRead().has(rec.id),
             // Thread follow-ups under the open reply (01 N8): "Choose a reply" or the
             // judged composer, from mailState.threads[key].expects.
             afterBody: (rec, pane) => this._renderFollowups(rec, pane),
@@ -206,8 +212,19 @@ export class MailClientMinigame extends SocialOverlayScene {
             onHighlight: (highlight) => this._saveHighlight(highlight),
             onSaveSelection: (text) => this._saveSelection(text)
         });
+        this.addEventListener(window, 'mythos-mail-read', () => this.reader.redrawList());
         this._refresh();
         this._loadFoundMail();
+    }
+
+    /** Ids of the messages Mythos has read in this game; none if the note is missing or unreadable. */
+    _mythosRead() {
+        try {
+            const ids = JSON.parse(window.localStorage.getItem(`mythos-looked:${window.breakEscapeConfig?.gameId || ''}:mail`));
+            return new Set(Array.isArray(ids) ? ids : []);
+        } catch (e) {
+            return new Set();
+        }
     }
 
     /**
@@ -282,6 +299,30 @@ export class MailClientMinigame extends SocialOverlayScene {
             this.openCompose();
             if (kitId && this.composer) this.composer.attachLinkIfBuilt(kitId);
         }
+        // Attach pressed in a builder opened from the laptop desktop: an email with the page on it.
+        if (this.params.attachPageId) {
+            const pageId = this.params.attachPageId;
+            this.params.attachPageId = null;
+            const kit = (this.config.payloadKit || []).find((k) => k?.kind === 'link' && k.landingPageId === pageId);
+            if (kit) {
+                this.openCompose();
+                this.composer?.attachFromDesktop(kit, this.params.attachTargetId, this.params.attachTargetName);
+                // Keyboard and touch users start inside the email, as with Compose
+                this.composer?.root?.querySelector?.('select, input, textarea, button')?.focus?.();
+            }
+            if (!this.composeOpen) this._sayWhyNoEmail(pageId, kit);
+        }
+    }
+
+    /** No email could be started for an attached page: Mail's notice line says why. */
+    _sayWhyNoEmail(pageId, kit) {
+        const key = !kit ? 'mailNoKit'
+            : !this.account ? 'mailNoAccount'
+            : this._sendCapReached() ? 'mailCapReached' : '';
+        if (!key) return;
+        const page = (this.social.landingPages || []).find((p) => p?.id === pageId);
+        this.notice = pageString(page, key);
+        if (this.noticeEl) this.noticeEl.textContent = this.notice;
     }
 
     /**
@@ -336,6 +377,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.composer?.destroy?.();
         this.composer = null;
         this.reader?.destroy?.();
+        window.mailReaders?.onMailClosed(); // whoever was sent mail reads it now (mail-readers.js)
         super.cleanup();
     }
 
@@ -598,7 +640,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._refresh();
         if (hadCompose) this.openCompose({ carryDraft: carry, carriedFrom: carry ? owner : null });
         this._changed({ type: 'account', mailbox: next.mailbox, id: next.id });
-        return true;
+        // With Compose open the old composer has gone: hand back the new one.
+        return (hadCompose && this.composer) || true;
     }
 
     openCreateAccount(accountId) {
@@ -891,8 +934,10 @@ export class MailClientMinigame extends SocialOverlayScene {
             landingPages: social.landingPages,
             account: this.account,
             accounts: this.accounts,
+            keptDrafts: this.keptDrafts(),
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
+            pageText: (page, key) => pageString(page, key),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
@@ -1007,6 +1052,17 @@ export class MailClientMinigame extends SocialOverlayScene {
     }
 
     /**
+     * One kept draft per recipient, for this page only (never saved or sent to the server). Keyed
+     * by the scheduler, so it outlives the mail window as the per-account drafts do.
+     */
+    keptDrafts() {
+        const owner = this.scheduler || this.mailState;
+        let kept = KEPT.get(owner);
+        if (!kept) KEPT.set(owner, (kept = new Map()));
+        return kept;
+    }
+
+    /**
      * Draft persistence (01 §2 "Drafts", 00 §10a): one draft per account in
      * mailState, written on every change and before any nested launch. The
      * scheduler owns mailState.drafts; also forward to any params hook.
@@ -1038,6 +1094,41 @@ export class MailClientMinigame extends SocialOverlayScene {
         try { return evaluateMessage(judged, message, ctx); } catch (err) { console.error('mail meter judge failed:', err); return null; }
     }
 
+    // ── hooks for a program working the mail for the player (Mythos at a person) ──
+
+    /** What the send path would make of this message. No side effects and nothing shown. */
+    judgeDraft(message) {
+        return this._liveJudge(message);
+    }
+
+    /**
+     * Whether a send would go now: { ok, why }. Covers the send cap, a read-only mailbox and a
+     * recipient who has stopped reading (the bridge's lockout, without its alert). The draft's own
+     * blanks are the composer's evaluateGate(). Pass the message, or the open draft's target is used.
+     */
+    canSend(message = null) {
+        const no = (why) => ({ ok: false, why });
+        if (this._sendCapReached()) return no('No more messages can be sent from here.');
+        if (this.params.readOnly === true) return no('This mailbox is read only.');
+        const target = resolveTarget(this.social || {}, message ? message.targetId : this.composer?.target?.id);
+        const svc = typeof window !== 'undefined' ? window.socialInfluence : null;
+        const character = target && target.character;
+        if (typeof character === 'string' && character && typeof svc?.isLockedOut === 'function'
+            && svc.isLockedOut(character, 'email')) {
+            const name = svc.getCharacterConfig?.(character)?.displayName || 'They';
+            return no(`${name} will not read your mail right now.`);
+        }
+        return { ok: true, why: '' };
+    }
+
+    /** Put a status strip at the foot of the mail program; the stylesheet keeps the composer above it. */
+    mountFoot(el) {
+        if (!this.root || !el) return false;
+        this.root.classList.add('mail-client--mythos');
+        this.root.appendChild(el);
+        return true;
+    }
+
     /**
      * A gated-open send (01 §3, N6/N17): the bridge judges the message, writes
      * the Sent record and the delivery job, updates metrics and the attempts
@@ -1046,6 +1137,8 @@ export class MailClientMinigame extends SocialOverlayScene {
      */
     _handleComposeSend(message, composer) {
         if (this._sendCapReached()) return;
+        // News of an earlier email goes, or it heads the result of this one
+        this._clearNotice();
         this.lastComposed = message;
         let sendInfo = null;
         try {
@@ -1054,6 +1147,18 @@ export class MailClientMinigame extends SocialOverlayScene {
             console.error('mail send failed:', err);
         }
         if (sendInfo && !sendInfo.lockedOut) {
+            // A person in the building is seen reading it. Only the target and the message id go
+            // in, never the result, so the read looks the same whether or not the email worked.
+            if (sendInfo.target) {
+                try { window.mailReaders?.onSent({ target: sendInfo.target, msgId: sendInfo.record?.id }); }
+                catch (err) { console.warn('mail reader failed:', err); }
+            } else {
+                // Nobody answers an unjudged contact, but one in the building still reads it
+                // (the message carries no contact id, so the composer says who it was written to)
+                const contact = composer?.contact;
+                try { window.mailReaders?.onSentToContact?.({ contact, msgId: sendInfo.record?.id }); }
+                catch (err) { console.warn('mail reader failed:', err); }
+            }
             // A serverJudge target (lure judge port): the server judges the send and writes the landed
             // global; the client shows its own checklist and reply as before and never sets the global.
             if (sendInfo.target && sendInfo.target.serverJudge === true) this._sendLure(message, sendInfo);
@@ -1094,6 +1199,13 @@ export class MailClientMinigame extends SocialOverlayScene {
             this._syncCap();
         }
         try { this.params.onSend?.(message, composer, this, sendInfo); } catch (err) { console.error('mail onSend hook failed:', err); }
+        // Nobody judges or answers this one: close and say it went, or it looks as if Send did nothing
+        if (sendInfo && !sendInfo.target && this.composeOpen) {
+            this._clearDraft();
+            this.closeCompose(false);
+            this.notice = plainLabels(this.config).sentNote;
+            this._refresh();
+        }
     }
 
     // ── server-judged lure (lure judge port, LJ-C) ─────────────────────────────
@@ -1157,9 +1269,15 @@ export class MailClientMinigame extends SocialOverlayScene {
     /** A landed lure, after the reply: say so, and show the new mailbox in this very terminal. */
     _onLureLanded(target, answer) {
         const o = (target && target.outcome) || {};
-        const text = (typeof answer.toast === 'string' && answer.toast) || (typeof o.landedToast === 'string' && o.landedToast)
-            || 'Your message landed. A new mailbox is now on this PC.';
-        this._notify(text, 'success');
+        // The session and capture entry the server recorded for a taken computer, mirrored here as an
+        // attack's answer is, so the computer in the room is right without a reload.
+        this._noteTaken(answer && answer.compromised);
+        // A landed attachment that took the person's computer says so in the server's own words.
+        const taken = answer && answer.compromised && typeof answer.compromised.line === 'string' ? answer.compromised.line : '';
+        const authored = (typeof answer.toast === 'string' && answer.toast) || (typeof o.landedToast === 'string' && o.landedToast);
+        const text = authored || (taken ? '' : 'Your message landed. A new mailbox is now on this PC.');
+        if (text) this._notify(text, 'success');
+        if (taken) this._notify(taken, 'success');
         if (!this.root) return; // closed meanwhile: the mailbox appears on the next open
         const before = this.accounts.length;
         this._loadAccounts(this.account?.id);
@@ -1171,6 +1289,18 @@ export class MailClientMinigame extends SocialOverlayScene {
         }
         if (this.accounts.length !== before) this._refresh();
         return this._loadFoundMail();
+    }
+
+    _noteTaken(taken) {
+        if (!taken || typeof window === 'undefined') return;
+        try {
+            if (taken.session) {
+                window.pcSessions?.noteTechniqueSession?.(taken.pcId, taken.session, taken.endedPcIds ?? null, null, taken.already === true);
+            }
+            if (taken.capture) window.mirrorSECapture?.(taken.capture);
+        } catch (e) {
+            console.warn('noting the taken computer failed:', e);
+        }
     }
 
     // ── checklist (N17) ────────────────────────────────────────────────────────
@@ -1193,6 +1323,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             account: this.account,
             showReplyToNote,
             showReplyPending,
+            // SE-A: an "ignore" person's miss says plainly that no reply comes and why.
+            missHabit: sendInfo.missHabit || null,
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
@@ -1202,6 +1334,7 @@ export class MailClientMinigame extends SocialOverlayScene {
                 this._dismissChecklist();
                 const landed = !!(sendInfo.result && sendInfo.result.landed);
                 if (landed || this._sendCapReached()) this.closeCompose();
+                else if (this.composer) this.composer.filled = true; // kept if "To" is changed before an edit
                 // Opt-in (mailClient.doneClosesClient): after a landing, "Done" leaves the client,
                 // as the concern form's "Done" leaves its window. Default off: "Done" returns to the inbox.
                 if (landed && this.config.doneClosesClient === true) this.requestClose();
@@ -1238,6 +1371,15 @@ export class MailClientMinigame extends SocialOverlayScene {
         const id = this.account?.id;
         if (!id) return;
         const from = this.composer?.carriedFrom;
+        // That person's kept draft goes too, and the form left open is not kept again unless edited
+        const c = this.composer;
+        if (c?.contactId) {
+            this.keptDrafts().delete(c.contactId);
+            c.edited = false;
+            c.filled = false;
+            c._draftRestored = false;
+            c.carriedFrom = null;
+        }
         for (const k of (typeof from === 'string' && from && from !== id ? [id, from] : [id])) {
             if (this.scheduler?.setDraft) this.scheduler.setDraft(k, null);
             else if (this.mailState.drafts) delete this.mailState.drafts[k];

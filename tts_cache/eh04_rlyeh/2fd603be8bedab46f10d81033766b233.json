@@ -1,0 +1,13 @@
+{
+  "key": "2fd603be8bedab46f10d81033766b233",
+  "npc": "brooks",
+  "text": "Ooh, let me think.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:03Z"
+}

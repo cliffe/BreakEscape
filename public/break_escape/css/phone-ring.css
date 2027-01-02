@@ -319,3 +319,19 @@ body:has(#bag-panel.bag-mode-side:not([hidden])) #phone-ring-layer:not(.under-tu
 @media (max-height: 500px), (max-width: 599.98px) {
   #phone-ring-layer .incoming-call-hold button { min-height: 40px; }
 }
+
+/* On a docked call (phone-chat-minigame.css) the banner or pill sits in the middle of the clear side,
+   off the phone and its X (458px). A held pill stays where it is. :not(#bag-panel) matches the layer
+   and only adds weight, so this also wins over the bag rule above. */
+@media (min-width: 778px) {
+  body:has(.minigame-container.phone-call-docked-left) #phone-ring-layer:not(.ring-held):not(#bag-panel) {
+    left: calc(50% + 229px);
+    transform: translateX(-50%);
+    width: min(360px, calc(100vw - 458px - 24px));
+  }
+  body:has(.minigame-container.phone-call-docked-right) #phone-ring-layer:not(.ring-held):not(#bag-panel) {
+    left: calc(50% - 229px);
+    transform: translateX(-50%);
+    width: min(360px, calc(100vw - 458px - 24px));
+  }
+}

@@ -26,7 +26,8 @@ const copyFolder = (rel) => {
 };
 copyFolder('minigames/network-view');
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
-    'utils/container-read.js', 'utils/read-action.js']) {
+    'utils/container-read.js', 'utils/read-action.js',
+    'minigames/ops-cracker/ops-cracker-model.js']) {
     mkdirSync(dirname(join(tmp, f)), { recursive: true });
     writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
 }
@@ -66,13 +67,16 @@ let n = 0;
  * A mounted Terminal in sam's shell on web01. window.fetch is held: each call waits for `t.answer(i, how)`.
  * Reads are counted through window.eventDispatcher.emit and window.keyring.noteOpened.
  */
-function setup({ route, items = ITEMS } = {}) {
+function setup({ route, items = ITEMS, machine, admin = false } = {}) {
     _resetShells();
     document.body.innerHTML = '';
     const root = document.createElement('div');
     document.body.appendChild(root);
     window.pauseKeyboardInput = () => {};
     const t = { root, view: view(route), fetches: [], emits: [], opened: [], items };
+    const first = t.view.networks[0].hosts[0];
+    if (machine) first.machineKind = machine;
+    if (admin) first.session.access = 'admin';
     window.gameId = 'g7';
     delete window.stateSync;
     window.gameState = { globalVariables: {} };
@@ -513,3 +517,68 @@ test('a request that never answers: at the limit it is given up, trying again se
         globalThis.setTimeout = realSet;
     }
 });
+
+// ---- a NAS and a door controller: no screen, the files are in ~/files ----
+
+const NO_DESKTOP = 'This machine has no desktop. Look round it with ls and cat.';
+const OPENING = /Opening the desktop/;
+
+for (const machine of ['nas', 'door_controller']) {
+    test(`${machine}: desktop with an empty list fetches it, says one line and opens nothing`, async () => {
+        const t = setup({ machine, items: [] });
+        const at = t.lines().length;
+        t.enter('desktop');
+        await settle();
+        assert.equal(t.fetches.length, 1);
+        assert.equal(t.fetches[0].url, `/break_escape/games/g7/container/web01?foothold=${t.footholdId}`);
+        await t.answer(0);
+        const said = t.since(at);
+        assert.deepEqual(said.slice(1), [NO_DESKTOP], said.join('\n'));
+        assert.match(said[0], /desktop$/);
+        assert.equal(t.fetches.length, 1);
+        assert.equal(t.r.testState().shell, 1);
+        done(t);
+    });
+
+    test(`${machine}: desktop with files there gets the list and opens as before`, async () => {
+        const t = setup({ machine });
+        t.enter('desktop');
+        await settle();
+        assert.equal(t.fetches.length, 1);
+        assert.ok(!t.lines().some(l => OPENING.test(l)), 'nothing opens before the list');
+        await t.answer(0);
+        assert.ok(t.lines().some(l => OPENING.test(l)), t.lines().slice(-4).join('\n'));
+        assert.ok(!t.lines().includes(NO_DESKTOP));
+        done(t);
+    });
+
+    test(`${machine}: desktop with no answer says what ls says`, async () => {
+        const t = setup({ machine });
+        t.enter('desktop');
+        await t.answer(0, 'network');
+        assert.equal(t.lines().at(-1), DESK_FAILED_TEXT);
+        assert.ok(!t.lines().some(l => OPENING.test(l) || l === NO_DESKTOP));
+        done(t);
+    });
+
+    test(`${machine}: a file in ~/files is read once, under the key Desktop uses`, async () => {
+        const t = setup({ machine });
+        t.enter('cat ~/files/memo.txt');
+        await t.answer(0);
+        t.enter('cat ~/files/memo.txt');
+        await settle();
+        assert.equal(t.fetches.length, 1);
+        assert.deepEqual(t.reads(), ['memo_1']);
+        assert.deepEqual(t.opened, ['memo_1']);
+        done(t);
+    });
+
+    test(`${machine}: an administrator's help points to the msf prompt for saved accounts`, async () => {
+        const t = setup({ machine, admin: true });
+        t.enter('help');
+        assert.equal(t.lines().at(-1), 'This is an administrator session: for its saved accounts screen, type background, then desktop <n>.'.replace('<n>', '1'));
+        t.enter('help');
+        assert.equal(t.lines().filter(l => l.startsWith('(files here holds')).length, 2, 'help says it every time');
+        done(t);
+    });
+}

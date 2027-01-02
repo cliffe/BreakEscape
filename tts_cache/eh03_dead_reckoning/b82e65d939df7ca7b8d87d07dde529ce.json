@@ -1,0 +1,13 @@
+{
+  "key": "b82e65d939df7ca7b8d87d07dde529ce",
+  "npc": "dev",
+  "text": "I'm very grateful for the lighthouse lamp.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:38:50Z"
+}

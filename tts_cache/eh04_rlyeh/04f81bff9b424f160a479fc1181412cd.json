@@ -1,0 +1,13 @@
+{
+  "key": "04f81bff9b424f160a479fc1181412cd",
+  "npc": "brooks",
+  "text": "Mind the stove. What's up?",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:24:30Z"
+}

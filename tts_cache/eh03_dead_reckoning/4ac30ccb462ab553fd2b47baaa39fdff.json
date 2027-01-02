@@ -1,0 +1,13 @@
+{
+  "key": "4ac30ccb462ab553fd2b47baaa39fdff",
+  "npc": "conor",
+  "text": "Nothing comes to mind. Ask me later.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:01Z"
+}

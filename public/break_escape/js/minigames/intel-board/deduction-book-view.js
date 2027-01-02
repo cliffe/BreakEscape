@@ -20,8 +20,8 @@
 
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
-import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
-import { bookRows, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
+import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch, SHORT_BOARD_QUERY } from './deduction-icon-view.js';
+import { bookRows, checkedText, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
 export { ledgerPlaces };
 
 const UI = '/break_escape/assets/ui/';
@@ -30,6 +30,8 @@ const BIG_FACE = { scaled: true };
 /** The fold: a phone, or a short landscape screen, gets one page. */
 export const BOOK_NARROW_QUERY = '(max-width: 1000px), (max-height: 560px)';
 const narrowNow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(BOOK_NARROW_QUERY).matches;
+/** A phone held sideways: the footer's words end the page's scroll, so the list gets the height; "Make the call" is pinned under the book. */
+const shortNow = () => narrowNow() && !!window.matchMedia?.(SHORT_BOARD_QUERY).matches;
 
 /** The small type icon of a topic: location, interest or belongings, read from the topic's id; null when none fits. */
 export function topicType(id) {
@@ -597,19 +599,23 @@ function personPage(book, ctx, msgs) {
     if (ib.earlyCaught.includes(s)) sec.appendChild(h('p', { class: 'ded-book-count ded-book-caught', text: S.stoppedOnProof }));
     const list = h('ul', { class: 'ded-book-clues' });
     // a topicClues case: a clue only heard takes the place of one "not yet known" card of its topic, as on the ledger row
-    const stoodIn = topicCase ? ledgerPlaces(br) : new Map();
+    // (in any other case only Mythos's own card does: "not yet known" above it would contradict it)
+    const stoodIn = new Map([...ledgerPlaces(br)].filter(([, k]) => topicCase || br.hearsay[k].source === 'mythos'));
     for (const tp of book.topics) {
         const items = [];
         br.tiles.forEach((t, i) => { if (t.slot === tp.id && !stoodIn.has(i)) items.push(['t', t, i]); });
         // a topicClues case: hearsay a find backs up is no second card; its teller goes on the certain card as one line (bookToldSame)
         const toldSame = {};
+        const checkedSame = {}; // Mythos's line on how the check came out goes with it
         const askedSame = {}; // a backed relic request keeps its own words: they asked for the thing, they told you nothing
         br.hearsay.forEach((x, k) => {
             if (x.slot !== tp.id) return;
             const backer = topicCase && x.state === 'inked' && x.sourceName && br.tiles.find((t) => t.slot === tp.id && t.entry && t.entry.certain && t.clue === x.clue);
             if (backer && x.asked) askedSame[x.clue] = x.heard;
-            else if (backer && S.bookToldSame) (toldSame[x.clue] = toldSame[x.clue] || []).includes(x.sourceName) || toldSame[x.clue].push(x.sourceName);
-            else {
+            else if (backer && S.bookToldSame) {
+                if (x.entry.checked) checkedSame[x.clue] = x.entry.checked;
+                (toldSame[x.clue] = toldSame[x.clue] || []).includes(x.sourceName) || toldSame[x.clue].push(x.sourceName);
+            } else {
                 // the same clue heard from someone else is one card: its teller is one more line on the first card
                 const same = x.state === 'pencil' && x.clue ? items.find(([kd, y]) => y.clue === x.clue && (kd === 'h' ? y.state === 'pencil' : !!(y.entry && y.entry.told))) : null;
                 if (same) (same[3] = same[3] || []).push(x);
@@ -642,6 +648,8 @@ function personPage(book, ctx, msgs) {
             const words = h('div', { class: 'ded-book-cluewords' }, toKey ? h('p', { class: 'ded-book-cluename' }, toKey) : h('p', { class: 'ded-book-cluename', text: name }), how, ...(more || []).map(heardLine));
             if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by, topicCase ? S : null) }));
             if (kind === 't' && x.entry.certain && toldSame[x.clue]) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-toldsame', text: fillString(S.bookToldSame, { source: joinNames(toldSame[x.clue]) }) }));
+            const checked = kind === 'h' ? checkedText(x, S) : x.entry.certain && checkedSame[x.clue];
+            if (checked) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-checked', text: checked }));
             if (kind === 't' && x.entry.certain && askedSame[x.clue] && !errand?.outcomeLine) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-asked', text: askedSame[x.clue] }));
             const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
                 art, words,
@@ -717,7 +725,7 @@ function footEl(model, handlers, narrow) {
 
 // ---------------------------------------------------------------- the threat (a doom bar: tide or storm), only when the case has one
 
-function threatEl(ib, st, msgs, topic = false) {
+export function threatEl(ib, st, msgs, topic = false) {
     const tc = ib.tideChip;
     if (!tc || !tc.shown) return null;
     const lbl = tc.labels && typeof tc.labels === 'object' ? tc.labels : {};
@@ -745,8 +753,9 @@ function tabEl(word, on, attrs, onClick) {
 function watch(root, st, rerender) {
     if (root._bookWatch) return;
     let narrow = narrowNow();
+    let short = shortNow();
     const onResize = () => {
-        if (narrowNow() !== narrow) { narrow = narrowNow(); rerender(); return; }
+        if (narrowNow() !== narrow || shortNow() !== short) { narrow = narrowNow(); short = shortNow(); rerender(); return; }
         const tip = root.querySelector('.ded-cluetip:not([hidden])');
         const anchor = tip && root.querySelector(`[data-tip="${tip.dataset.for}"]`);
         if (tip && anchor) placeTip(tip, anchor);
@@ -776,6 +785,9 @@ export function renderBookBoard(root, model, handlers, st) {
     root._still = true;
     // the "New." kept on a pinned card lasts only while that card is open
     if (st.newOpen && st.clueTip !== st.newOpen) st.newOpen = null;
+    // the list keeps its place while a person's page is on show (a phone) and over every redraw
+    const wasList = root.querySelector('.ded-book-left');
+    if (wasList) bookState(st).listTop = wasList.scrollTop;
     root.textContent = '';
     const ib = model.iconBoard;
     const S = handlers.S;
@@ -864,8 +876,14 @@ export function renderBookBoard(root, model, handlers, st) {
     const deb = narrow ? debriefBtn(model, handlers) : null;
     if (deb) { const pg = phonePage === 'all' ? left : right; pg.insertBefore(h('div', { class: 'ded-book-act' }, deb), pg.firstChild); }
     const foot = footEl(model, handlers, narrow);
-    if (foot) wrap.appendChild(foot);
+    if (foot && shortNow()) {
+        // the button itself moves out of the footer, so the length of the list never hides it; any words stay in the page
+        const call = foot.querySelector('.ded-make-call');
+        if (call) wrap.appendChild(h('div', { class: 'ded-book-callbar' }, call));
+        if (foot.childNodes.length) { foot.classList.add('is-inpage'); (phonePage === 'all' ? left : right).appendChild(foot); }
+    } else if (foot) wrap.appendChild(foot);
     root.appendChild(wrap);
+    if (root.contains(left) && bs.listTop) left.scrollTop = bs.listTop;
     if (keepTip) keepTip.remove();
 
     // a pinned clue: draw its words again beside it, give it focus back after a keyboard pin, and close it on a tap elsewhere

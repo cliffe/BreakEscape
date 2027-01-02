@@ -1272,6 +1272,18 @@ export function addReadNoteToNotepad(scenarioData, noteContent, observationText 
         const parts = String(existing.text ?? '').split('\n\nObservation:');
         return { note: existing, observation: parts.length > 1 ? parts.slice(1).join('\n\nObservation:').trim() : null };
     }
+    // A saved chat that has grown: the same thread saved again rewrites its note, and the player's own
+    // observation stays. Another thread under the same name, or a cut one, starts differently: a new note.
+    const grows = scenarioData?.updatesNoteFrom;
+    const earlier = typeof grows === 'string' && grows
+        ? notes.findLast(note => note && note.title === title && String(note.text ?? '').startsWith(grows)) : null;
+    if (earlier) {
+        const [, ...kept] = String(earlier.text).split('\n\nObservation:');
+        const observation = kept.length ? kept.join('\n\nObservation:') : null;
+        earlier.text = noteContent + (observation === null ? '' : `\n\nObservation:${observation}`);
+        earlier.timestamp = new Date();
+        return { note: earlier, observation: observation === null ? null : observation.trim() };
+    }
     const text = noteContent + (observationText ? `\n\nObservation: ${observationText}` : '');
     const note = window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle);
     if (note && scenarioData?.noObservations === true) note.noObservations = true;
@@ -1426,7 +1438,10 @@ function nextNoteId() {
 window.nextNoteId = nextNoteId; // for notes made elsewhere (npc-game-bridge.js)
 
 // Global addNote function for compatibility with the old notes system
-window.addNote = function(title, text, important = false, noticeStyle = null) {
+// `key` (optional, fifth argument): a note kept under a key is replaced, not added again, when a
+// later call brings the same key (a Mythos hint asked again at the same lock, systems/mythos-hints.js).
+// Without a key every caller behaves as before.
+window.addNote = function(title, text, important = false, noticeStyle = null, { key = null } = {}) {
     // Tolerate a missing body: a caller (e.g. introduceScenario with a scenario that
     // ships no scenario_brief) may pass undefined/null. Coerce to '' so text.length and
     // the later text.split calls never throw. A brief-less note is simply empty.
@@ -1441,6 +1456,21 @@ window.addNote = function(title, text, important = false, noticeStyle = null) {
         window.gameState.notes = [];
     }
     
+    if (typeof key === 'string' && key) {
+        const keyed = window.gameState.notes.find(note => note.key === key);
+        if (keyed) {
+            // Anything the player added to the old entry ("\n\nObservation: ...") stays on the new one
+            const cut = String(keyed.text || '').indexOf('\n\nObservation:');
+            keyed.title = title;
+            keyed.text = cut >= 0 ? text + String(keyed.text).slice(cut) : text;
+            keyed.timestamp = new Date();
+            keyed.read = false;
+            keyed.important = important;
+            window.eventDispatcher?.emit?.('note_saved', { title });
+            return keyed;
+        }
+    }
+
     // Dedup by title + base content (strip observation suffix before comparing).
     // This prevents a duplicate when re-reading a note the player has annotated.
     const newBase = text.split('\n\nObservation:')[0];
@@ -1473,6 +1503,7 @@ window.addNote = function(title, text, important = false, noticeStyle = null) {
     };
     // The object's own look, so the Notepad shows the page as the object did (absent otherwise)
     if (noticeStyle) note.noticeStyle = noticeStyle;
+    if (typeof key === 'string' && key) note.key = key;
     
     console.log('Note created:', note);
     

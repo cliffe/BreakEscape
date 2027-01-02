@@ -27,6 +27,8 @@ const PARTS = ['from', 'greeting', 'pretext', 'ask'];
 const ATTACHMENT_KINDS = new Set(['spreadsheet', 'document', 'pdf', 'archive', 'image', 'executable']);
 const NAME_SUFFIXES = ['_first', '_short', '_formal', '_full'];
 const SE_INTEL_PREFIX = 'se_intel_';
+/** The "More below" strip's height (mail-client-minigame.css .mail-more): 18px line, 4px padding, 2px edge. */
+const MORE_STRIP_PX = 24;
 /** An empty blank's line when the host names no research screens (51; BE0 27 Dec). */
 export const NO_EVIDENCE_TEXT = "You haven't found the evidence for this yet.";
 
@@ -50,14 +52,18 @@ function aboutMatches(entryAbout, slotAbout) {
     return (entryAbout ?? null) === (slotAbout ?? null);
 }
 
+/** A note Mythos made itself (hearsay with source 'mythos') is not checked intel: it never goes into an email.
+ *  What a person told the player is used as any other fact. */
+const isFromMythos = (fact) => isObject(fact) && isObject(fact.hearsay) && fact.hearsay.source === 'mythos';
+
 /**
  * The bare ids of the facts the player holds: the `social.intelFacts` ids whose
  * `se_intel_<id>` global is true (00 §5; docs write bare ids, the engine the
- * prefixed name).
+ * prefixed name). Mythos's own notes are left out.
  */
 export function heldFactIds(intelFacts, globals = {}) {
     const facts = isObject(intelFacts) ? intelFacts : {};
-    return Object.keys(facts).filter((id) => globals[`${SE_INTEL_PREFIX}${id}`] === true);
+    return Object.keys(facts).filter((id) => globals[`${SE_INTEL_PREFIX}${id}`] === true && !isFromMythos(facts[id]));
 }
 
 /** Every `provides` entry of the held facts, flattened (each tagged with its factId). */
@@ -65,6 +71,7 @@ export function heldProvides(factIds, intelFacts) {
     const facts = isObject(intelFacts) ? intelFacts : {};
     const out = [];
     for (const id of arr(factIds)) {
+        if (isFromMythos(facts[id])) continue;
         for (const p of arr(facts[id] && facts[id].provides)) {
             if (isObject(p) && isStr(p.type)) out.push({ ...p, factId: id });
         }
@@ -316,6 +323,10 @@ export class MailComposer {
         this._restoreDraft(opts.draft);
         this._selectDefaultContact();
         this._pruneStaleDraft();
+        // A fresh message with no stored draft takes up what was kept for its recipient
+        const fresh = !this._draftRestored && !isObject(opts.carryDraft) && !opts.forceTargetId
+            && !opts.presetContactId && !Number.isInteger(opts.inkChoice);
+        if (fresh) this._takeKept(this.contactId);
         // "Send as" changed mid-draft: keep what is still valid for the new account (R19 F19-1).
         // The draft being carried wins over an older unsent one the new account holds (lab R20
         // F20-3); the client passes none when the learner had not touched the form.
@@ -323,6 +334,7 @@ export class MailComposer {
         // back untouched reopens that account's own draft, and a send clears both.
         this.carryNotice = '';
         this.edited = false;
+        this.filled = false; // filled in by Mythos, or left by a failed send: see _keepForContact
         this.carriedFrom = null;
         if (isObject(opts.carryDraft)) {
             this.carriedFrom = isStr(opts.carriedFrom) ? opts.carriedFrom : null;
@@ -524,6 +536,45 @@ export class MailComposer {
         this.selectContact(first.id, false);
     }
 
+    /**
+     * The player picked someone else in "To". The draft for the person left behind is kept (in
+     * opts.keptDrafts, page memory only) and comes back when they are picked again; anyone new
+     * starts as selectContact leaves them.
+     */
+    changeContact(id) {
+        if (id === this.contactId) return;
+        this._keepForContact();
+        this.filled = false;
+        this.selectContact(id, false);
+        this._takeKept(id);
+        this._emitChange();
+        this.render();
+        this._startInk();
+    }
+
+    _keepForContact() {
+        const kept = this.opts.keptDrafts;
+        if (!kept || !this.contactId || this.opts.forceTargetId || this._inkActive()) return;
+        // Only what the player wrote here may replace a kept draft: not one a program filled in (`filled`
+        // also marks a failed email left in the form to send again)
+        if (!this.edited && (kept.has(this.contactId) || !(this._draftRestored || this.carriedFrom || this.filled))) return;
+        kept.set(this.contactId, this.draft());
+    }
+
+    _takeKept(id) {
+        const draft = id && !this.opts.forceTargetId ? this.opts.keptDrafts?.get(id) : null;
+        if (!draft) return false;
+        this._restoreDraft(draft);
+        this._pruneStaleDraft();
+        // The account may have changed since: a part no longer offered takes its usual default
+        for (const part of PARTS) {
+            if (this.choice[part] || this._deliberate(part)) continue;
+            const set = this.templateSet(part);
+            if (set.length) this.choice[part] = this._defaultTemplate(set);
+        }
+        return true;
+    }
+
     selectContact(id, rerender = true) {
         const c = this.contacts.find((x) => x && x.id === id);
         this.judgedChosen = false;
@@ -557,6 +608,18 @@ export class MailComposer {
     _inkActive() {
         const mode = this._inkMode();
         return (mode === 'ink' || mode === 'both') && !this.judgedChosen;
+    }
+
+    /**
+     * Show the blanks form for a contact who also offers suggested replies, as "Write your own"
+     * does. False when the contact only takes suggested replies.
+     */
+    useJudgedForm() {
+        if (this._inkMode() === 'both' && !this.judgedChosen) {
+            this.judgedChosen = true;
+            this.render();
+        }
+        return !this._inkActive();
     }
 
     _inkLabels() {
@@ -807,9 +870,58 @@ export class MailComposer {
         if (kit && rec && rec.built === true) {
             this.link = kit.id;
             this._linkOff = null;
+            this._announcePage = true;
             this._emitChange();
         }
         if (this.root) this.render();
+    }
+
+    /**
+     * The host, after Attach in a builder opened from the desktop. A restored draft keeps its
+     * recipient and everything typed; a fresh one is addressed to the person the page was made
+     * for. A draft to someone the page is not offered for is left alone, and says so.
+     */
+    attachFromDesktop(kit, targetId, firstName = '') {
+        const contact = this.contacts.find((c) => c && c.targetId === targetId);
+        if (!this._draftRestored && this.target?.id !== targetId && contact) {
+            this.selectContact(contact.id, false);
+            // A 'both' contact goes to the judged form below; an ink-only one needs its replies
+            if (this._inkMode() === 'ink') this._startInk();
+        }
+        if (this.target?.id === targetId && this._inkActive() && this._inkMode() === 'both') this.judgedChosen = true;
+        if (!this._inkActive() && this.linkKitsForTarget().some((k) => k.id === kit.id)) {
+            this.attachLinkIfBuilt(kit.id);
+        } else {
+            this._elsewhere = { kit, targetId, firstName, noContact: !contact };
+            this._announcePage = true;
+            this.render();
+        }
+    }
+
+    /** At the top of the form, so it shows without scrolling: the page attached, or why not. */
+    _renderPageLine(inkForm) {
+        if (typeof this.opts.pageText !== 'function') return;
+        const kit = !inkForm && this.linkKitsForTarget().find((k) => k.id === this.link);
+        let line = '';
+        if (kit) {
+            line = this.opts.pageText(this._pageOf(kit), 'attachedInEmail').replace('{name}', kit.label || kit.id);
+        } else if (this._elsewhere) {
+            const { kit: other, targetId, firstName, noContact } = this._elsewhere;
+            const plainOnly = inkForm && this._inkMode() === 'ink' && this.contact?.targetId === targetId;
+            if (!plainOnly && this.linkKitsForTarget().some((k) => k.id === other.id)) return;
+            const person = this.contacts.find((c) => c && c.targetId === targetId);
+            const first = firstName || String(person?.name || '').split(' ')[0] || 'them';
+            const key = noContact ? 'attachedNoContact' : plainOnly ? 'attachedPlainOnly' : 'attachedOtherPerson';
+            line = this.opts.pageText(this._pageOf(other), key).replaceAll('{firstName}', first);
+            const where = typeof this.opts.contactWhere === 'string' ? this.opts.contactWhere.trim() : '';
+            if (noContact && where) line += ` ${where}`;
+        }
+        if (!line) return;
+        const p = el('p', 'mail-compose-attached', line);
+        // Announced once; the form is rebuilt on every pick
+        if (this._announcePage) p.setAttribute('role', 'status');
+        this._announcePage = false;
+        this.root.appendChild(p);
     }
 
     /** MI3: take a saved removal marker ({ off, sig }) from a draft's `link`, option on only. */
@@ -1234,6 +1346,7 @@ export class MailComposer {
         this.root.textContent = '';
         this.root.appendChild(el('h2', 'mail-compose-title', 'New message'));
         const inkForm = this._inkActive();
+        this._renderPageLine(inkForm);
         if (!inkForm) this._renderSendAs();
         if (this.carryNotice && !inkForm) this.root.appendChild(el('p', 'mail-compose-hint mail-compose-carry', this.carryNotice));
         this._renderTo();
@@ -1246,7 +1359,7 @@ export class MailComposer {
         }
         if (this.contact && !this.target) {
             this.root.appendChild(el('p', 'mail-compose-note',
-                'This recipient is not a phishing target: the message is kept in Sent but is not judged and delivers nothing.'));
+                "They won't reply. Your message is kept in Sent."));
         }
         if (this.target) {
             this._renderFrom();
@@ -1380,7 +1493,7 @@ export class MailComposer {
             if (c.id === this.contactId) opt.selected = true;
             select.appendChild(opt);
         }
-        select.addEventListener('change', () => this.selectContact(select.value));
+        select.addEventListener('change', () => this.changeContact(select.value));
         row.append(label, wholeChoice(select));
         this.root.appendChild(row);
         this._renderBackToResearch();
@@ -1540,11 +1653,32 @@ export class MailComposer {
         return own || NO_EVIDENCE_TEXT;
     }
 
+    /**
+     * Scroll the composer so `node` sits above its pinned foot. The foot (or, where the foot is
+     * display:contents, the Send bar) is sticky over the bottom of the scrolling panel, so
+     * scrollIntoView 'nearest' counts a line behind it as already in view and leaves it cut off.
+     * The "More below" strip lies over the panel on the foot's top edge, so its height is kept clear
+     * too, shown or not: it may only appear once the disclosure has opened.
+     */
+    _revealAbovePinned(node) {
+        const box = this.root;
+        if (!box?.getBoundingClientRect || !node?.getBoundingClientRect) return;
+        const foot = box.querySelector?.('.mail-compose-foot');
+        const pinned = foot?.offsetHeight ? foot : box.querySelector?.('.mail-compose-send-bar');
+        const view = box.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        const strip = pinned ? (pinned.querySelector?.('.mail-more')?.offsetHeight || MORE_STRIP_PX) : 0;
+        const over = rect.bottom + 4 + strip - (pinned ? pinned.getBoundingClientRect().top : view.bottom);
+        // Never so far that the top of the line leaves the panel.
+        if (over > 0) box.scrollTop += Math.min(over, Math.max(0, rect.top - view.top));
+    }
+
     /** The collapsed "Stuck?" disclosure naming where to look, never the value. */
     _stuckPointer(text) {
         const stuck = el('details', 'mail-blank-stuck');
         stuck.append(el('summary', 'mail-blank-stuck-summary', 'Stuck? Show me where to look'),
             el('span', 'mail-blank-stuck-text', text));
+        stuck.addEventListener?.('toggle', () => { if (stuck.open) this._revealAbovePinned(stuck); });
         return stuck;
     }
 
@@ -1596,12 +1730,14 @@ export class MailComposer {
                     if (stuckEl) {
                         stuckEl.open = true;
                         stuckEl.scrollIntoView?.({ block });
+                        this._revealAbovePinned(stuckEl);
                         return;
                     }
                     where.classList.add('mail-blank-nudge');
                     where.textContent = `Pin the evidence for "${blankLabel}" from your research first, then come back.`;
                     btn.after(where);
                     where.scrollIntoView?.({ block });
+                    this._revealAbovePinned(where);
                 });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks

@@ -1,0 +1,13 @@
+{
+  "key": "5ab057c2ebfd5ba751256dacfd486fd3",
+  "npc": "karimi",
+  "text": "Lookout, working my passage.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:36:10Z"
+}

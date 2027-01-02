@@ -1,0 +1,957 @@
+{
+  "scenario_brief": "TEST: Mail reading\n\nRead the Address book first. Then open Mail on your laptop and send. Close Mail, then watch and listen.\n\nDana: at their own PC. Ignores an odd email.\nEli: across the room, no PC. Slow to reply if they are not seen reading. Talk to them.\nFay: no phone, no PC. No buzz.\nHana: has a PC but reads on their phone.\nGus: not linked. No buzz.\nIvor: ordinary contact with their own PC. Suggested replies. Buzz, read, then the answer.\nLena: ordinary contact, phone only. Reads, never answers.\nKit: ordinary contact, not here. Answers in 20 seconds. No buzz.\n\nWORKS: Kestrel Facilities, their address, 'Here is the parking permit form'.\nFAILS: the same sender, 'the office move'.\nNEVER OPENED: Brightwater Couriers, their address, subject 'Quick one', 'the office move'.\n\nThe side room is to the east. Everyone here is invented.",
+  "endGoal": "Test only: send emails and watch who reads them.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "officePresets": true,
+  "globalVariables": {
+    "phish_dana_mail_attempts": 0,
+    "mr_dana_landed": false,
+    "mr_dana_missed": false,
+    "phish_eli_mail_attempts": 0,
+    "mr_eli_landed": false,
+    "mr_eli_missed": false,
+    "phish_fay_mail_attempts": 0,
+    "mr_fay_landed": false,
+    "mr_fay_missed": false,
+    "phish_gus_mail_attempts": 0,
+    "mr_gus_landed": false,
+    "mr_gus_missed": false,
+    "phish_hana_mail_attempts": 0,
+    "mr_hana_landed": false,
+    "mr_hana_missed": false,
+    "eli_hold": false,
+    "se_intel_facilities_sender": false,
+    "se_intel_couriers_sender": false,
+    "se_intel_parking": false
+  },
+  "objectives": [
+    {
+      "aimId": "mr_try",
+      "title": "Send some email",
+      "description": "Test only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "mr_land",
+          "title": "Send anyone an email that works",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "laptop",
+      "id": "mr_laptop",
+      "name": "Your laptop",
+      "sprite": "laptop1",
+      "takeable": true,
+      "laptopDesktop": true,
+      "observations": "Your own laptop: mail.",
+      "contents": [
+        {
+          "id": "mr_lap_mail",
+          "type": "notes",
+          "name": "Mail",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "mail"
+          },
+          "minigameData": {
+            "accountIds": [
+              "agency"
+            ],
+            "defaultAccount": "agency"
+          }
+        }
+      ]
+    },
+    {
+      "type": "notes",
+      "id": "mr_book",
+      "name": "Address book",
+      "takeable": true,
+      "readable": true,
+      "text": "Read this once: it gives you every sender, address and the parking form.",
+      "revealsFacts": [
+        "facilities_sender",
+        "couriers_sender",
+        "parking"
+      ]
+    }
+  ],
+  "social": {
+    "people": [
+      {
+        "id": "dana",
+        "kind": "cast",
+        "address": "dana@kestrel-print.example",
+        "forms": {
+          "first": "Dana",
+          "full": "Dana Whitlock"
+        }
+      },
+      {
+        "id": "eli",
+        "kind": "cast",
+        "address": "eli@kestrel-print.example",
+        "forms": {
+          "first": "Eli",
+          "full": "Eli Mensah"
+        }
+      },
+      {
+        "id": "fay",
+        "kind": "cast",
+        "address": "fay@kestrel-print.example",
+        "forms": {
+          "first": "Fay",
+          "full": "Fay Brennan"
+        }
+      },
+      {
+        "id": "gus",
+        "kind": "cast",
+        "address": "gus@kestrel-print.example",
+        "forms": {
+          "first": "Gus",
+          "full": "Gus Haddad"
+        }
+      },
+      {
+        "id": "hana",
+        "kind": "cast",
+        "address": "hana@kestrel-print.example",
+        "forms": {
+          "first": "Hana",
+          "full": "Hana Sato"
+        }
+      },
+      {
+        "id": "ivor",
+        "kind": "cast",
+        "address": "ivor@kestrel-print.example",
+        "forms": {
+          "first": "Ivor",
+          "full": "Ivor Rhys"
+        }
+      },
+      {
+        "id": "lena",
+        "kind": "cast",
+        "address": "lena@kestrel-print.example",
+        "forms": {
+          "first": "Lena",
+          "full": "Lena Okafor"
+        }
+      },
+      {
+        "id": "kit",
+        "kind": "cast",
+        "address": "kit@kestrel-print.example",
+        "forms": {
+          "first": "Kit",
+          "full": "Kit Marlow"
+        }
+      },
+      {
+        "id": "facilities",
+        "kind": "sender",
+        "address": "facilities@kestrel-print.example",
+        "forms": {
+          "full": "Kestrel Facilities"
+        }
+      },
+      {
+        "id": "couriers",
+        "kind": "sender",
+        "address": "bookings@brightwater-couriers.example",
+        "forms": {
+          "full": "Brightwater Couriers"
+        }
+      }
+    ],
+    "intelFacts": {
+      "facilities_sender": {
+        "text": "You know Kestrel Facilities sends email from facilities@kestrel-print.example.",
+        "subject": "facilities",
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "facilities_full",
+            "label": "Kestrel Facilities",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "facilities_address",
+            "label": "facilities@kestrel-print.example",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "couriers_sender": {
+        "text": "You know Brightwater Couriers sends email from bookings@brightwater-couriers.example.",
+        "subject": "couriers",
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "couriers_full",
+            "label": "Brightwater Couriers",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "couriers_address",
+            "label": "bookings@brightwater-couriers.example",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "parking": {
+        "text": "Facilities are sending a parking permit form this week.",
+        "subject": "facilities",
+        "provides": [
+          {
+            "type": "document",
+            "value": "parking_form",
+            "label": "the parking permit form",
+            "kind": "distinctive"
+          }
+        ]
+      }
+    },
+    "templates": {
+      "from_named": {
+        "part": "from",
+        "text": "{sender_name} <{sender_address}>",
+        "slots": [
+          {
+            "id": "sender_name",
+            "type": "name",
+            "about": "sender"
+          },
+          {
+            "id": "sender_address",
+            "type": "address"
+          }
+        ]
+      },
+      "greet_generic": {
+        "part": "greeting",
+        "text": "Hi,",
+        "slots": []
+      },
+      "pretext_doc": {
+        "part": "pretext",
+        "text": "Here is {document} for this year.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "pretext_move": {
+        "part": "pretext",
+        "text": "Just checking you got the note about the office move.",
+        "urgency": "low",
+        "slots": []
+      },
+      "ask_fill": {
+        "part": "ask",
+        "text": "Please fill it in today.",
+        "urgency": "low",
+        "slots": []
+      }
+    },
+    "phishTargets": [
+      {
+        "id": "dana_mail",
+        "address": "dana@kestrel-print.example",
+        "displayName": "Dana Whitlock",
+        "subjects": [
+          {
+            "id": "s_parking",
+            "text": "Parking permit form",
+            "topic": "parking"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "parking"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "parking_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_fill"
+          ]
+        },
+        "replies": {
+          "landed": "Dana: Thanks, I'll fill that in now.",
+          "onMiss": {
+            "habit": "ignore",
+            "setGlobal": "mr_dana_missed"
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "mr_dana_landed": true
+          }
+        },
+        "inRoom": "dana"
+      },
+      {
+        "id": "eli_mail",
+        "address": "eli@kestrel-print.example",
+        "displayName": "Eli Mensah",
+        "subjects": [
+          {
+            "id": "s_parking",
+            "text": "Parking permit form",
+            "topic": "parking"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "parking"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "parking_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_fill"
+          ]
+        },
+        "replies": {
+          "landed": "Eli: Thanks, I'll fill that in now.",
+          "onMiss": {
+            "habit": "question",
+            "setGlobal": "mr_eli_missed",
+            "line": "Eli: Sorry, what note? I haven't heard about an office move."
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "mr_eli_landed": true
+          }
+        },
+        "inRoom": "eli",
+        "emailReplyDelay": 45
+      },
+      {
+        "id": "fay_mail",
+        "address": "fay@kestrel-print.example",
+        "displayName": "Fay Brennan",
+        "subjects": [
+          {
+            "id": "s_parking",
+            "text": "Parking permit form",
+            "topic": "parking"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "parking"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "parking_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_fill"
+          ]
+        },
+        "replies": {
+          "landed": "Fay: Thanks, I'll fill that in now.",
+          "onMiss": {
+            "habit": "question",
+            "setGlobal": "mr_fay_missed",
+            "line": "Fay: Sorry, what note? I haven't heard about an office move."
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "mr_fay_landed": true
+          }
+        },
+        "inRoom": "fay"
+      },
+      {
+        "id": "gus_mail",
+        "address": "gus@kestrel-print.example",
+        "displayName": "Gus Haddad",
+        "subjects": [
+          {
+            "id": "s_parking",
+            "text": "Parking permit form",
+            "topic": "parking"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "parking"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "parking_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_fill"
+          ]
+        },
+        "replies": {
+          "landed": "Gus: Thanks, I'll fill that in now.",
+          "onMiss": {
+            "habit": "question",
+            "setGlobal": "mr_gus_missed",
+            "line": "Gus: Sorry, what note? I haven't heard about an office move."
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "mr_gus_landed": true
+          }
+        }
+      },
+      {
+        "id": "hana_mail",
+        "address": "hana@kestrel-print.example",
+        "displayName": "Hana Sato",
+        "subjects": [
+          {
+            "id": "s_parking",
+            "text": "Parking permit form",
+            "topic": "parking"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "parking"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "parking_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_fill"
+          ]
+        },
+        "replies": {
+          "landed": "Hana: Thanks, I'll fill that in now.",
+          "onMiss": {
+            "habit": "question",
+            "setGlobal": "mr_hana_missed",
+            "line": "Hana: Sorry, what note? I haven't heard about an office move."
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "mr_hana_landed": true
+          }
+        },
+        "inRoom": "hana",
+        "readOn": "phone"
+      }
+    ],
+    "mailClient": {
+      "mailboxes": [
+        {
+          "id": "agency"
+        }
+      ],
+      "accounts": [
+        {
+          "id": "agency",
+          "address": "relay@testbox.example",
+          "displayName": "Test relay",
+          "kind": "given",
+          "person": null,
+          "mailbox": "agency",
+          "spoofsFrom": true
+        }
+      ],
+      "contacts": [
+        {
+          "id": "dana",
+          "person": "dana",
+          "name": "Dana Whitlock",
+          "addresses": [
+            "dana@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "dana_mail"
+        },
+        {
+          "id": "eli",
+          "person": "eli",
+          "name": "Eli Mensah",
+          "addresses": [
+            "eli@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "eli_mail"
+        },
+        {
+          "id": "fay",
+          "person": "fay",
+          "name": "Fay Brennan",
+          "addresses": [
+            "fay@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "fay_mail"
+        },
+        {
+          "id": "gus",
+          "person": "gus",
+          "name": "Gus Haddad",
+          "addresses": [
+            "gus@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "gus_mail"
+        },
+        {
+          "id": "hana",
+          "person": "hana",
+          "name": "Hana Sato",
+          "addresses": [
+            "hana@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "hana_mail"
+        },
+        {
+          "id": "ivor",
+          "person": "ivor",
+          "name": "Ivor Rhys",
+          "addresses": [
+            "ivor@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "npc": "ivor_mail",
+          "replyDelaySeconds": 20,
+          "inRoom": "ivor",
+          "emailRecord": {
+            "storyPath": "scenarios/test_mail_read/ink/ivor_mail.json",
+            "displayName": "Ivor Rhys"
+          }
+        },
+        {
+          "id": "lena",
+          "person": "lena",
+          "name": "Lena Okafor",
+          "addresses": [
+            "lena@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "inRoom": "lena",
+          "readOn": "phone"
+        },
+        {
+          "id": "kit",
+          "person": "kit",
+          "name": "Kit Marlow",
+          "addresses": [
+            "kit@kestrel-print.example"
+          ],
+          "role": "Works from home",
+          "npc": "kit_mail",
+          "emailRecord": {
+            "storyPath": "scenarios/test_mail_read/ink/kit_mail.json",
+            "displayName": "Kit Marlow"
+          }
+        }
+      ]
+    }
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "connections": {
+        "east": "store"
+      },
+      "npcs": [
+        {
+          "id": "dana",
+          "displayName": "Dana Whitlock",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "female_office_worker",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/dana.json",
+          "currentKnot": "start",
+          "needsHome": "dana_pc",
+          "needs": {
+            "work": {
+              "decayPerMin": 6,
+              "urgentAt": 50,
+              "initial": 40
+            }
+          }
+        },
+        {
+          "id": "eli",
+          "displayName": "Eli Mensah",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "spriteSheet": "male_office_worker",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/eli.json",
+          "currentKnot": "start",
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 0.5,
+              "urgentAt": 30,
+              "initial": 95
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:phish_eli_mail_attempts",
+              "condition": "globalVars.eli_hold === true",
+              "onceOnly": false,
+              "cooldown": 0,
+              "delayMs": 100,
+              "conversationMode": "person-chat",
+              "targetKnot": "chat",
+              "background": "assets/backgrounds/hq1.png"
+            }
+          ]
+        },
+<%# Fay is meant never to be seen reading (no phone, no computer), so the validator's
+    "MAIL READERS ... never seen reading" warning for fay_mail is expected. %>
+        {
+          "id": "fay",
+          "displayName": "Fay Brennan",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "spriteSheet": "female_office_worker",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/fay.json",
+          "currentKnot": "start",
+          "phone": false
+        },
+        {
+          "id": "gus",
+          "displayName": "Gus Haddad",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "male_office_worker",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/gus.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:mr_dana_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "mr_land"
+            },
+            {
+              "eventPattern": "global_variable_changed:mr_eli_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "mr_land"
+            },
+            {
+              "eventPattern": "global_variable_changed:mr_fay_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "mr_land"
+            },
+            {
+              "eventPattern": "global_variable_changed:mr_gus_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "mr_land"
+            },
+            {
+              "eventPattern": "global_variable_changed:mr_hana_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "mr_land"
+            }
+          ]
+        },
+        {
+          "id": "hana",
+          "displayName": "Hana Sato",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "spriteSheet": "female_office_worker",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/hana.json",
+          "currentKnot": "start",
+          "needsHome": "hana_pc",
+          "needs": {
+            "work": {
+              "decayPerMin": 6,
+              "urgentAt": 50,
+              "initial": 40
+            }
+          }
+        },
+        {
+          "id": "ivor",
+          "displayName": "Ivor Rhys",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "spriteSheet": "male_office_worker",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/ivor.json",
+          "currentKnot": "start",
+          "needsHome": "ivor_pc",
+          "needs": {
+            "work": {
+              "decayPerMin": 6,
+              "urgentAt": 50,
+              "initial": 40
+            }
+          }
+        },
+        {
+          "id": "lena",
+          "displayName": "Lena Okafor",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 8
+          },
+          "spriteSheet": "female_office_worker",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_mail_read/ink/lena.json",
+          "currentKnot": "start",
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 0.5,
+              "urgentAt": 30,
+              "initial": 95
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "dana_pc",
+          "owner": "dana",
+          "private": true,
+          "name": "Dana's PC",
+          "takeable": false,
+          "locked": false,
+          "workstation": true,
+          "observations": "Dana's desk PC."
+        },
+        {
+          "type": "pc",
+          "id": "hana_pc",
+          "owner": "hana",
+          "private": true,
+          "name": "Hana's PC",
+          "takeable": false,
+          "locked": false,
+          "workstation": true,
+          "observations": "Hana's desk PC."
+        },
+        {
+          "type": "pc",
+          "id": "ivor_pc",
+          "owner": "ivor",
+          "private": true,
+          "name": "Ivor's PC",
+          "takeable": false,
+          "locked": false,
+          "workstation": true,
+          "observations": "Ivor's desk PC."
+        },
+        {
+          "type": "coffee_station1",
+          "id": "mr_coffee",
+          "name": "Coffee station",
+          "takeable": false,
+          "observations": "A coffee station.",
+          "position": {
+            "x": 8,
+            "y": 5
+          }
+        }
+      ]
+    },
+    "store": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Side room",
+      "connections": {
+        "west": "office"
+      },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}
