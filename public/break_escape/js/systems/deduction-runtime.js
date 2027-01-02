@@ -3132,8 +3132,8 @@ export function installDeductionRuntime({
     }
 
     /**
-     * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
-     * are ticked and the quest item (if any) is in the inventory. It also writes pq_<npc>_early (item held, a step still open) for a quest that has an item. Role-neutral. Resolves the value, or null for a non-quest NPC.
+     * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says every step
+     * (one or two) is ticked and the quest item (if any) is in the inventory. It also writes pq_<npc>_early (item held, a step still open) for a quest that has an item. Role-neutral. Resolves the value, or null for a non-quest NPC.
      * The chat calls it before the story loads, so the hand-in choice is hidden until it can land. It waits at most questReadyMs (about 2.5 s)
      * for the server; on a timeout or a failed request the flag stays as it was.
      */
@@ -3174,7 +3174,7 @@ export function installDeductionRuntime({
         const t = steps[npcId];
         const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
         const held = heldItemIds(window.inventory?.items).includes(item);
-        const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
+        const ready = Array.isArray(t) && t.length > 0 && t.every((x) => x === true) && (!item || held);
         const name = `pq_${npcId}_ready`;
         if (readG(name) !== ready) writeState(name, ready);
         // PQ S8 m2: the item is in hand but a step is open: pq_<npc>_early lets the member say so (no word of guilt)
