@@ -33,7 +33,7 @@ module ValidateSocial
     TOPICS = TC::TOPICS
     KNOWN_KEYS = %w[tiles clues readers opening openers storyMarks breakIns contacts places askCost askCap breakInCost
                     chat rules cultists objectTexts postTexts dealt relics relicIndex
-                    questConfirm score earlyCatch staffRecords].freeze
+                    questConfirm score earlyCatch staffRecords influence].freeze
     TEXT_MAX = 60
     X_MAX = 40
     WORDS_MAX = 40

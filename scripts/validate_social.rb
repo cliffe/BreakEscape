@@ -734,4 +734,5 @@ require_relative 'validate_social/mail_readers'
 # The deduction board lints (deduction plan §8; run for every scenario, not an AREA, so DL20 sees a board with no social block)
 require_relative 'validate_social/deduction'
 require_relative 'validate_social/relics'
+require_relative 'validate_social/influence'
 require_relative 'validate_social/doom'

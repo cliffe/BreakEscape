@@ -90,6 +90,7 @@ module ValidateSocial
       # A topic-clue case is dealt too (TC10 deals it): no authored clue counts for the evaluator
       issues.concat(dl8(d)) if shape_ok && !BreakEscape::DeductionDealer.role_sets?(d.json) && !ValidateSocial::TopicClues.on?(d.json)
       issues.concat(dl46(d)) if shape_ok
+      issues.concat(ValidateSocial::Influence.check(d))
       issues.concat(dl9(d))
       issues.concat(dl10(d))
       issues.concat(dl11(d))
