@@ -124,7 +124,7 @@
     },
     {
       "id": "lock_backup_console",
-      "label": "Backup Recovery Console",
+      "label": "Backup recovery laptop (left end of table)",
       "kind": "lock",
       "optional": false
     },
