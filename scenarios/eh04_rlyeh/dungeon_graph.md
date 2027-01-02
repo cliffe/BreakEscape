@@ -21,7 +21,7 @@ Your ship has run aground on a drowned city. At least one of the five crew is a 
 
 1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Enter Open Deck → Ashore**
+**Enter Open Deck → Ashore (optional)**
 
 ## How to Read These Diagrams
 
@@ -279,7 +279,7 @@ flowchart TD
   aim_r_verdicts{{"Judge each of the five"}}
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
-  aim_r_camp{{"Ashore"}}
+  aim_r_camp{{"Ashore (optional)"}}
   aim_r_favours{{"Favours"}}
   story_enter_open_deck>"Enter Open Deck"]
 
@@ -396,7 +396,7 @@ flowchart TD
   aim_r_verdicts{{"Judge each of the five"}}
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
-  aim_r_camp{{"Ashore"}}
+  aim_r_camp{{"Ashore (optional)"}}
   aim_r_favours{{"Favours"}}
   story_enter_open_deck>"Enter Open Deck"]
 

@@ -218,7 +218,7 @@ end
       "text": "The water went down tonight, all of it, all at once. Stone came up out of the basin: steps, and walls at angles I can't draw. Nothing on the chart. The first step is as high as my waist. I don't believe people cut them." },
     { "type": "text_file", "id": "station_log_3", "name": "log_0313.txt", "takeable": false, "readable": true, "observations": "The last one.",
       "text": "There's a door at the top of the steps. It's taller than the mast. Tonight I heard it move, a long slow grinding. I'm taking the boat at first light. If you read this, don't go up the steps." },
-    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the survey laptop synced to the camp. Close it and pick Copy to inventory to keep it.",
+    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the survey laptop synced to the camp. It isn't a clue for the casebook. Copy it to inventory and it goes in your notes, then ask Marcus about it.",
       "revealsFacts": ["r_bell_mark"],
       "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
   ] } },
@@ -2593,7 +2593,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     first task too), ticked by #complete_task on their gift. Unscored, and endingCheck false, so score and ending don't
     move. Same rows and words for all five, whoever is dealt. %>
 <%# CAMP_FIX 4: the camp ashore, optional and unscored like the favours. The Handler's open-deck line sets r_camp_told. %>
-    { "aimId": "r_camp", "title": "Ashore", "description": "The island's research camp. Optional.", "status": "locked", "order": 6, "optional": true, "scored": false,
+    { "aimId": "r_camp", "title": "Ashore (optional)", "description": "The island's research camp. Optional.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "r_camp_told" },
       "tasks": [ { "taskId": "r_reach_camp", "title": "Visit the camp (west over the basin, then south)", "type": "enter_room", "targetRoom": "square", "status": "active", "optional": true, "scored": false, "endingCheck": false } ] },
     { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 7, "optional": true, "scored": false,

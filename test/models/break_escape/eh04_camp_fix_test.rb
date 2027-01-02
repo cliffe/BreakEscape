@@ -64,10 +64,20 @@ module BreakEscape
       end
     end
 
+    # Camp play, 2 Jan: the camp's survey plot carries a story mark, so its own line says while it is read that the casebook
+    # takes no mark from it, and who to ask.
+    test 'the camp survey plot says it is for the notes, not the casebook' do
+      plot = hashes_with_id('station_survey_plot').first
+      assert_equal %w[r_bell_mark], plot['revealsFacts']
+      assert_includes plot['observations'], "isn't a clue for the casebook"
+      assert_includes plot['observations'], 'ask Marcus'
+    end
+
     # Item 4: the camp aim is optional, opened by the Handler's one line, and adds nothing to the possible score.
     test 'the Ashore aim is optional, opened by the Handler, and scores nothing' do
       aim = data['objectives'].find { |a| a['aimId'] == 'r_camp' }
       assert aim, 'no r_camp aim'
+      assert_includes aim['title'], 'optional'
       assert_equal [true, false, 'r_camp_told'], [aim['optional'], aim['scored'], aim.dig('unlockCondition', 'globalVariable')]
       aim['tasks'].each { |t| assert_equal [true, false, false], t.values_at('optional', 'scored', 'endingCheck'), t['taskId'] }
       told = []
