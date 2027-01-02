@@ -634,6 +634,11 @@ export class PanelsRenderer {
         return `<span class="network-scan-bar" role="progressbar" aria-label="${SCAN_BAR_TEXT}"><span class="network-scan-bar-text">${SCAN_BAR_TEXT}</span><span class="network-scan-bar-fill"></span></span>`;
     }
 
+    /** Whether "Look round" goes before the services in the page, so Tab and a screen reader meet it where it is drawn. */
+    lookFirst() {
+        return false;
+    }
+
     /**
      * A scanned host's service tiles (name, port, product and version), as text. A tile of a
      * responding host offers Check, and lists the findings the player holds for that service.
@@ -920,7 +925,7 @@ export class PanelsRenderer {
                 <li class="network-row network-row-host${down}${tiles ? ' network-row-scanned' : ''}" data-host-id="${escapeHtml(row.id)}" data-kind="pc"${scanBusy ? ' aria-busy="true"' : ''}>
                     <img class="network-row-icon" src="${this.kindIcons.pc}" alt="">${this.boltHtml(row)}
                     ${this.labelHtml(row.host || row.id, row.name || '', ds)}
-                    ${control === null ? this.downControlHtml(ds) + (scan ? `<span class="network-row-control">${scan}</span>` : '') : `<span class="network-row-control${action === 'locked' ? ' network-row-control-locked' : ''}">${control}</span>`}${tiles}${this.localHtml(row)}
+                    ${control === null ? this.downControlHtml(ds) + (scan ? `<span class="network-row-control">${scan}</span>` : '') : `<span class="network-row-control${action === 'locked' ? ' network-row-control-locked' : ''}">${control}</span>`}${this.lookFirst() ? this.localHtml(row) + tiles : tiles + this.localHtml(row)}
                 </li>`;
         }
         const icon = this.kindIcons[row.kind] || this.kindIcons.file_share;
