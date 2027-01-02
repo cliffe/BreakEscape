@@ -3,30 +3,26 @@
  * ================================
  *
  * On a machine the player is signed in to as an ordinary user, and only for a mistake they have
- * already found there (the row's `localFindings`), the assistant can test it and attack it. Nothing
- * else on a held machine: no scan, check or other finding. It reads the findings and never what the
- * machine itself reads.
- *
- * The first part is pure; `stepUpTest` is the run's testing step (hail-runner.js runHail), which the
- * runner's own attack loop follows.
+ * already found and tested there (a confirmed one in the row's `localFindings`), the assistant can
+ * attack it. Until then every word, price and refusal is the same as on a machine with no mistake, so
+ * a cast never says one is there. Nothing else on a held machine: no scan, check, test or other
+ * finding. It reads the findings and never what the machine itself reads.
  */
 
 import { rowFindings, isFixed, workedOn, maskKinds, findingNeeds, findingClassWord } from './ops-model.js';
 import { hailMaryRuns } from './hail-mary.js';
-import { say, pause, reached, unreached, goneFor, own } from './hail-runner.js';
-import { fillLine } from './mythos.js';
 
 /** A found settings file has no Test or Run: every other local finding is put to a card. */
 export const cardFindings = (row) => (Array.isArray(row?.localFindings) ? row.localFindings : []).filter(f => f && !Array.isArray(f.lines));
 
 /**
  * The local findings the assistant may work on: a session held as an ordinary user (not admin, not
- * locked), and a finding not used, false or fixed. Empty everywhere else.
+ * locked), and a finding the player has tested and confirmed, not used or fixed. Empty everywhere else.
  */
 export function stepUpFindings(row, { view = null, workedBy = null } = {}) {
     const s = row?.session;
     if (!s || s.access === 'admin' || s.locked === true || row.responding === false) return [];
-    return cardFindings(row).filter(f => f.status !== 'false' && f.status !== 'used' && f.used !== true
+    return cardFindings(row).filter(f => f.status === 'confirmed' && f.used !== true
         && !isFixed(f) && !workedOn(view, f, workedBy));
 }
 
@@ -62,14 +58,8 @@ export function stepUpRuns(view, row, opts = {}) {
     return hailMaryRuns(seen.view, seen.row, opts).filter(r => !wrongKindShown(seen.view, found.get(r.findingId), r.attackId, opts.kindShown));
 }
 
-/** The findings among those runs that still have to be tested. */
-export function stepUpUntested(view, row, opts = {}) {
-    const ids = new Set(stepUpRuns(view, row, opts).map(r => r.findingId));
-    return stepUpFindings(row, { view, workedBy: opts.workedBy }).filter(f => f.status === 'unconfirmed' && ids.has(f.id));
-}
-
 /**
- * Whether a mistake the player has found here is there to step up with, but no attack held would be
+ * Whether a mistake the player has tested here is there to step up with, but no attack held would be
  * tried on it (none held, or none that counts by the usual rules). A find still waiting on a need is
  * left out: there the missing thing is not an attack. The cast then says so, and spends nothing.
  */
@@ -78,39 +68,21 @@ export function stepUpNoAttack(view, row, opts = {}) {
     return findings.length > 0 && findings.every(f => findingNeeds(f).every(n => n.met === true)) && !stepUpRuns(view, row, opts).length;
 }
 
+/**
+ * Whether a cast here should say what the assistant needs from the player: a PC held as an ordinary user,
+ * where machines can be looked round (`localLook`), with no tested finding to work on. Never reads the
+ * untested ones, so a PC with a mistake answers as a clean one does.
+ */
+export function stepUpNeedsTest(view, row, { workedBy = null } = {}) {
+    const s = row?.session;
+    if (view?.localLook !== true || row?.kind !== 'pc' || !s || s.access === 'admin' || s.locked === true || row.responding === false) return false;
+    return !stepUpFindings(row, { view, workedBy }).length;
+}
+
 /** whatLeft's answer on a held machine with a step up on offer, else null. */
 export function stepUpLeft(settings, view, row, opts = {}) {
     if (!settings) return null;
     const runs = stepUpRuns(view, row, opts);
     if (!runs.length) return null;
     return { state: 'stepup', unknown: null, open: new Set(runs.map(r => r.findingId)).size, runs: runs.length };
-}
-
-/**
- * Test each untested finding with an attack held, through the player's own Test. `spend.start` after
- * an answer, as a look elsewhere. Resolves `{ why: null }` to go on to the attacks, else the reason
- * to end (`ending`: the line that says it, where there is one).
- */
-export async function stepUpTest(scene, rowId, h, spend) {
-    const gone = goneFor(scene);
-    const rowNow = () => scene.allRows().find(r => r.id === rowId) || null;
-    const untested = stepUpUntested(scene.view, rowNow(), { workedBy: scene.workedBy, kindShown: scene.kindShown });
-    for (const f of untested) {
-        if (h.stopped || gone()) return { why: 'stopped' };
-        const offer = scene.currentOffers().find(o => o.action === 'confirm' && o.target === f.id);
-        if (!offer) return { why: 'failed' };
-        const finding = f.alias ?? 'the finding';
-        say(scene, 'confirm', { finding, on: '' });
-        scene.redraw();
-        const out = h.last = await scene.dispatch(offer, undefined, own(scene, h));
-        if (!reached(out)) return { why: unreached(scene, h) };
-        spend.start();
-        if (out.answer?.success === false) return { why: 'refused' };
-        if (cardFindings(rowNow()).find(x => x.id === f.id)?.status === 'false') {
-            say(scene, 'falseFinding', { finding });
-            return { why: 'none', ending: fillLine('falseFinding', { finding }) };
-        }
-        await pause(scene, h);
-    }
-    return { why: h.stopped || gone() ? 'stopped' : null };
 }

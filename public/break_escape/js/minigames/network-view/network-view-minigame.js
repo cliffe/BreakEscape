@@ -102,12 +102,12 @@ import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistant
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings, roleTokens, worksOnMachines, fillLine } from './mythos.js';
 import { TerminalRenderer, keptPrompt } from './network-view-terminal.js';
-import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
+import { resetLocal, noteGone, NO_SESSION_TEXT, lookOf, adminAt } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor, sessionNowNeeded } from './terminal-grammar.js';
 import { startDay } from './terminal-addresses.js';
-import { cleanLookPaths } from './cli-gen/local-look.js';
-import { systemFor } from './cli-gen/session-fs.js';
+import { cleanLookPaths, cleanLooks, lookItems } from './cli-gen/local-look.js';
+import { systemFor, hostSeed } from './cli-gen/session-fs.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
 export { pendingKey };
@@ -186,6 +186,8 @@ export { MORE_BELOW_TEXT };
 /** Plan 9.3b 5.2: an open view refetches this often (ms). */
 // "Reading the file..." stays long enough to be read: the answer alone comes back in a few hundredths of a second
 export const READING_HOLD_MS = 700;
+/** One "This machine" item's key in the scene's sets: the PC and the item's place. */
+const lookKey = (pcId, key) => `${pcId}\n${key}`;
 export const REFETCH_MS = 5000;
 /** After this many unchanged answers in a row the gap widens to REFETCH_IDLE_MS (review R1 m3). */
 export const REFETCH_IDLE_AFTER = 3;
@@ -193,6 +195,8 @@ export const POINTER_HOLD_MAX_MS = 3000;
 export const REFETCH_IDLE_MS = 15000;
 // Which trip each foothold's log belongs to, so a log left by an earlier trip never opens a new one
 const LOG_TRIPS = new Map();
+// The machine open on the map when this view handed over to a sign-in, a desktop or a share, by foothold: open again on the way back
+const HANDED_MACHINE = new Map();
 
 /**
  * Whether the view is one the switch and the Terminal are for: a block carries `ops: true` or `swept: true`, or the
@@ -302,6 +306,17 @@ export class NetworkViewMinigame extends MinigameScene {
         // Those of `looking` whose request is the reading of the settings file
         this.reading = new Set();
         this.looked = new Map();
+        // Panels' "This machine" items (lookTest): harmless items tested, by PC and item key; findings a Test showed;
+        // findings kept out of sight while their Test is out; items whose Test is out; the file each PC is reading
+        this.lookTested = new Set();
+        this.lookShown = new Set();
+        this.lookHeld = new Set();
+        this.lookConfirming = new Set();
+        // The Confirm now out for a finding (two items can be the same mistake), and the last pairing of each item
+        this.lookOut = new Map();
+        this.lookPairs = new Map();
+        this.lookBusy = new Set();
+        this.readingItem = new Map();
         // Once this view has had an ops block it keeps the Terminal and the switch until it closes (a view opened afresh works it out again)
         this._hadOps = false;
         this.status = 'loading';
@@ -331,6 +346,9 @@ export class NetworkViewMinigame extends MinigameScene {
         this.lastGrant = null;
         // The skin: Panels draws from rows and offers and hands a chosen offer back through ctx.perform
         this.renderer = this.newPanels();
+        this.openMachine = HANDED_MACHINE.get(this.footholdId) ?? null;
+        HANDED_MACHINE.delete(this.footholdId);
+        this.renderer.chosen = this.openMachine;
         this.mounted = 'gui';
         // The skin the player wants (the starter's choice, then each press of the switch). A scene
         // handed none is Panels only and draws no switch.
@@ -868,7 +886,9 @@ export class NetworkViewMinigame extends MinigameScene {
             if (!linkUp || !canLookRound(row)) return row;
             looks[row.id] = this.lookState(row.id, row);
             if (!Array.isArray(row.localFindings)) return row;
-            return { ...row, findings: [...(row.findings || []).filter(f => !f?.local), ...row.localFindings] };
+            // A mistake found by looking round shows once its item is tested (or it is settled): until then a PC
+            // with one draws the same as a PC without
+            return { ...row, findings: [...(row.findings || []).filter(f => !f?.local), ...row.localFindings.filter(f => this.lookShows(f))] };
         });
         out.looks = looks;
         return out;
@@ -881,13 +901,203 @@ export class NetworkViewMinigame extends MinigameScene {
      * `entries` holds no settings entry, so the two still draw the same.
      */
     lookState(pcId, row = this.allRows().find(r => r.id === pcId)) {
-        const held = window.pcSessions?.localOf?.(pcId) || {};
+        const held = this.lookHeldAt(pcId, row);
         const looked = new Set([...(held.looked || []), ...(this.looked.get(pcId) || [])]);
         const done = roundVias(row).every(v => looked.has(v));
         const unread = done && !looked.has('config') ? settingsPaths(row) : [];
         const entries = done ? (held.look || []).filter(e => !unread.length || e?.shape !== 'settings') : [];
         const reading = this.reading.has(pcId);
-        return { done, busy: this.looking.has(pcId) && !reading, entries, unread, ...(reading ? { reading } : {}) };
+        const items = done ? this.lookPublic(pcId, row, held, unread, reading) : null;
+        return { done, busy: this.looking.has(pcId) && !reading, entries, unread, ...(items ? { items } : {}), ...(reading ? { reading } : {}) };
+    }
+
+    /** Whether a local finding is drawn: a settings file's (read, not tested), a settled one, or one its Test showed. */
+    lookShows(f) {
+        if (Array.isArray(f?.lines)) return true;
+        if (this.lookHeld?.has(f?.id)) return false;
+        // Settled (tested, used or ruled out) or shown by a Test; only an untested one waits
+        return (typeof f?.status === 'string' && f.status !== 'unconfirmed') || !!this.lookShown?.has(f?.id);
+    }
+
+    /** What is known of a PC's own things: pcSessions' copy, with the `look` the Console reads (this page's answers first). */
+    lookHeldAt(pcId, row) {
+        return { ...(window.pcSessions?.localOf?.(pcId) || {}), look: lookOf(row ?? { id: pcId }) };
+    }
+
+    /**
+     * Every item of a looked-round PC with what the scene alone knows: `{ line, key, planted, findingId, ... }` by line
+     * (lookItems, as the Console has them). A planted item is paired with the PC's held finding by order: both lists
+     * come from the same server list, fixed ones and settings files left out; when the counts differ (the
+     * story fixed a mistake still untested) an item keeps the pairing it had, or has none. The page can hold one
+     * more than the PC lists, as the server marks a fixed one only once it is tested; an item with no pairing then
+     * carries the findings it could be (`maybe`), by the same order.
+     */
+    lookPlan(pcId, row, held = this.lookHeldAt(pcId, row)) {
+        const got = lookItems({ system: systemFor(row), seed: hostSeed(row), admin: adminAt(row), look: held.look, lookPaths: row?.lookPaths });
+        const looks = cleanLooks(held.look);
+        const others = looks.filter(l => l.shape !== 'settings');
+        const found = (Array.isArray(row?.localFindings) ? row.localFindings : []).filter(f => f?.local && typeof f.id === 'string' && !Array.isArray(f.lines) && !isFixed(f));
+        const nameOf = (entry) => `${pcId}\n${JSON.stringify(others[entry])}`;
+        if (found.length === others.length) found.forEach((f, i) => this.lookPairs.set(nameOf(i), f.id));
+        const paired = (entry) => {
+            const id = Number.isInteger(entry) ? this.lookPairs.get(nameOf(entry)) : null;
+            return id && found.some(f => f.id === id) ? id : null;
+        };
+        const extra = found.length - others.length;
+        const which = (entry) => {
+            // Every one up to this tested and still live: the fixed one comes later, so the order holds this far
+            const upTo = extra > 0 && Number.isInteger(entry) ? found.slice(0, entry + 1) : [];
+            const sure = upTo.length && upTo.every(f => f.status !== 'unconfirmed') ? upTo[entry]?.id : null;
+            const findingId = paired(entry) ?? sure ?? null;
+            const maybe = !findingId && extra > 0 && Number.isInteger(entry) ? found.slice(entry, entry + extra + 1) : [];
+            return { findingId, maybe: maybe.map(f => ({ id: f.id, open: f.status === 'unconfirmed' })), name: nameOf(entry) };
+        };
+        const mine = new Set(looks.filter(l => l.shape === 'settings').map(l => l.file));
+        const served = settingsPaths(row);
+        const out = [];
+        // The Console shows no rule in an administrator's session
+        if (!adminAt(row)) got.rules.forEach((r, i) => out.push({ line: 'sudo', key: `sudo:${i}`, rule: r.rule, planted: true, ...which(r.entry) }));
+        got.jobs.forEach((j, i) => out.push({ line: 'cron', key: `cron:${i}`, job: j.line, planted: j.planted, ...which(j.planted ? j.entry : null) }));
+        got.programs.forEach((p, i) => out.push({ line: 'perms', key: `perms:${i}`, path: p.path, rights: p.rights, planted: p.planted, ...which(p.planted ? p.entry : null) }));
+        // A settings file the server reads (the mission's planted paths, on every PC alike) or one read here
+        got.settings.forEach((c, i) => out.push({ line: 'config', key: `config:${i}`, file: c.file, lines: c.lines || null,
+            served: served.includes(c.file) || mine.has(c.file), here: mine.has(c.file) }));
+        return out;
+    }
+
+    /** What the renderer draws of each item: its words and its state, never whether it is the mistake. */
+    lookPublic(pcId, row, held, unread, reading) {
+        const all = Array.isArray(row?.localFindings) ? row.localFindings : [];
+        const settled = (id) => !!id && all.some(f => f?.id === id && this.lookShows(f));
+        const plan = this.lookPlan(pcId, row, held);
+        const firstServed = plan.find(i => i.line === 'config' && i.served)?.key;
+        return plan.map((i) => {
+            const k = lookKey(pcId, i.key);
+            const busy = this.lookBusy.has(k) || (reading && i.served && (this.readingItem.get(pcId) ?? firstServed) === i.key);
+            let state = busy ? 'busy' : 'open';
+            if (!busy && i.line === 'config') {
+                if (i.served ? !unread.length : this.lookTested.has(k)) state = i.here ? 'done' : 'read';
+            } else if (!busy) {
+                if (i.planted && (settled(i.findingId) || (i.maybe.length && i.maybe.every(f => settled(f.id))))) state = 'done';
+                else if (!i.planted && this.lookTested.has(k)) state = 'fine';
+            }
+            const words = i.line === 'sudo' ? { rule: i.rule } : i.line === 'cron' ? { job: i.job }
+                : i.line === 'perms' ? { path: i.path, rights: i.rights } : { file: i.file, ...(state === 'read' && i.lines ? { lines: i.lines } : {}) };
+            return { line: i.line, key: i.key, state, ...words };
+        });
+    }
+
+    /** One item of a PC as it is now, or null. */
+    lookItem(pcId, key) {
+        const row = this.lookRows().find(r => r.id === pcId);
+        return row ? this.lookPlan(pcId, row).find(i => i.key === key) ?? null : null;
+    }
+
+    /** Whether the story has fixed a PC's held finding, as far as the server has said. */
+    lookFixed(pcId, id) {
+        const held = this.allRows().find(r => r?.id === pcId)?.localFindings;
+        return (Array.isArray(held) ? held : []).some(f => f?.id === id && isFixed(f));
+    }
+
+    /** Send the Confirm for a held finding with the shared wait. A job and its script can be one mistake: the second waits on the first's answer. */
+    async lookConfirm(id, hold) {
+        if (!this.lookOut.has(id)) {
+            const offer = { action: 'confirm', target: id, ids: { findingId: id }, label: CONTROLS.confirm.label, title: CONTROLS.confirm.title, command: null };
+            this.lookHeld.add(id);
+            this.lookConfirming.add(id);
+            this.lookOut.set(id, Promise.all([this.perform(offer), hold]).finally(() => {
+                this.lookHeld.delete(id);
+                this.lookConfirming.delete(id);
+                this.lookOut.delete(id);
+            }));
+        }
+        const [[out]] = await Promise.all([this.lookOut.get(id), hold]);
+        return out;
+    }
+
+    /**
+     * Test on one "This machine" item (and Read on a settings file). The same wait for all: a harmless one sends
+     * nothing and then says why it is fine; a mistake's is the finding's Confirm through `perform`, sent with the same
+     * wait beside it, and its row shows when both are done. A failed Confirm shows nothing. Resolves like `perform`.
+     */
+    async lookTest(pcId, key) {
+        const row = this.lookRows().find(r => r.id === pcId);
+        const item = row && this.lookState(pcId, row).done ? this.lookItem(pcId, key) : null;
+        const k = lookKey(pcId, key);
+        if (!item || this.lookBusy.has(k) || !this.gameState?.isActive || this.status !== 'ready') return { sent: false };
+        if (item.line === 'config' && item.served) return this.readSettings(pcId, key);
+        this.noteActivity();
+        const place = this.lookPlace(pcId, key);
+        this.lookBusy.add(k);
+        this._safely('redraw', () => this.redraw());
+        const hold = new Promise(r => setTimeout(r, READING_HOLD_MS));
+        let out = { sent: false };
+        let failed = false;
+        let found = null;
+        try {
+            if (!item.planted) {
+                await hold;
+                this.lookTested.add(k);
+            } else if (!item.findingId && !item.maybe.length) {
+                // Nothing paired (the lists differ): ask for the view again, and never say a real one is fine
+                await Promise.all([hold, Promise.resolve().then(() => this.refetchAfterOps?.()).catch(() => {})]);
+                failed = true;
+            } else {
+                // With no pairing, test what it could be, in order: the one the story fixed says so, and the rest pair up
+                const tried = new Set();
+                for (let now = item; now; now = this.lookItem(pcId, key)) {
+                    const id = now.findingId ?? now.maybe.find(f => f.open && !tried.has(f.id))?.id;
+                    if (!id || tried.has(id)) break;
+                    tried.add(id);
+                    out = await this.lookConfirm(id, hold);
+                    if (out?.sent && out.answer && out.answer.success !== false) { this.lookShown.add(id); found = id; }
+                    else { failed = !out?.sent; break; }
+                    if (now.findingId) break;
+                    // A live one is what this line found: one press tests no other
+                    if (!this.lookFixed(pcId, id)) { this.lookPairs.set(now.name, id); break; }
+                }
+            }
+        } finally {
+            this.lookBusy.delete(k);
+            place.stop();
+        }
+        if (this._reported || this._ending) return out;
+        if (this.view?.localLook === true) this.view = keepKinds(this.foldLocal(this.view), this.kinds, this.risks);
+        this._safely('redraw', () => this.redraw());
+        if (failed) this.showNotice(REQUEST_FAILED_TEXT, pcId, pendingKey('look-test', pcId));
+        // What the test found is drawn below the whole list, often out of sight on a small screen
+        // (the focus goes first, as a control beside the find may be out of sight too)
+        if (found && !failed) {
+            place.moveOn(found);
+            this._safely('scroll', () => this.renderer.showFinding?.(found));
+            if (place.keys) this._safely('scroll', () => this.renderer.showPlace?.(pcId, key, found));
+        } else {
+            if (!item.planted) this._safely('scroll', () => this.renderer.showAnswer?.(pcId, key));
+            place.moveOn(null);
+        }
+        return out;
+    }
+
+    /**
+     * The focus on an item's Test (or Read), whose button goes once it is answered: `moveOn` gives it to the next
+     * control, or to what was found. A player who went elsewhere before `stop` is not fetched back, even if a redraw dropped their focus.
+     */
+    lookPlace(pcId, key) {
+        const f = this.focusedControl();
+        if (!key || f?.action !== 'look-test' || f.id !== pcId || f.sub !== key) return { keys: false, stop() {}, moveOn: () => false };
+        const scroll = this.renderer.byKeyboard?.() === true;
+        let moved = false;
+        const onMove = (e) => { if (e.target?.closest?.('[data-look-item]')?.dataset.lookItem !== key) moved = true; };
+        document.addEventListener('focusin', onMove);
+        return {
+            keys: scroll,
+            stop: () => document.removeEventListener('focusin', onMove),
+            moveOn: (found) => {
+                let given = false;
+                if (!moved) this._safely('focus', () => { given = this.renderer.focusAfterLook?.(pcId, key, found, { scroll }) === true; });
+                return given;
+            }
+        };
     }
 
     /** Local findings are on no service tile, so their Confirm (which Run presses first) is added here. */
@@ -901,14 +1111,15 @@ export class NetworkViewMinigame extends MinigameScene {
             })));
     }
 
-    /** Hold these local findings on their PC's row (by id, replacing), and draw them from there. */
-    noteLocal(hostId, findings) {
+    /** Hold these local findings on their PC's row (by id, replacing), and draw them from there. A `whole` list gives the order too. */
+    noteLocal(hostId, findings, { whole = false } = {}) {
         const incoming = (Array.isArray(findings) ? findings : []).filter(f => f?.local && typeof f.id === 'string');
         if (!incoming.length) return;
         const ids = new Set(incoming.map(f => f.id));
         this.view = keepKinds(this.foldLocal(mapRows(this.view, row => {
             if (row?.id !== hostId) return row;
             const held = Array.isArray(row.localFindings) ? row.localFindings : [];
+            if (whole) return { ...row, localFindings: [...incoming.map(f => ({ ...f })), ...held.filter(f => !ids.has(f.id))] };
             const merged = held.map(f => (ids.has(f.id) ? { ...incoming.find(g => g.id === f.id) } : f));
             for (const f of incoming) if (!held.some(g => g.id === f.id)) merged.push({ ...f });
             return { ...row, localFindings: merged };
@@ -918,7 +1129,14 @@ export class NetworkViewMinigame extends MinigameScene {
     /** The local finding with this id, as `{ finding, row }`, or null. */
     localHit(findingId) {
         const hit = findFinding(this.view, findingId);
-        return hit?.finding.local ? hit : null;
+        if (hit?.finding.local) return hit;
+        // A Test from "This machine": its finding is not drawn until the answer is in
+        if (hit || !this.lookConfirming?.has(findingId)) return null;
+        for (const row of this.allRows()) {
+            const f = (Array.isArray(row?.localFindings) ? row.localFindings : []).find(x => x?.local && x.id === findingId);
+            if (f) return { finding: f, row };
+        }
+        return null;
     }
 
     /**
@@ -933,11 +1151,28 @@ export class NetworkViewMinigame extends MinigameScene {
     }
 
     /** "Read the file": the `config` look alone, once the round is done. Resolves `{ sent }`. */
-    async readSettings(pcId) {
+    async readSettings(pcId, item = null) {
         const row = this.lookRows().find(r => r.id === pcId);
         if (!row || this.looking.has(pcId)) return { sent: false };
         if (!this.lookState(pcId, row).unread.length) { this.redraw(); return { sent: false }; }
-        return this.sendLook(pcId, 'read-settings', ['config']);
+        // Only the file pressed shows it is being read
+        if (typeof item === 'string') this.readingItem.set(pcId, item);
+        else this.readingItem.delete(pcId);
+        const ids = () => new Set((this.allRows().find(r => r?.id === pcId)?.localFindings || []).map(f => f?.id));
+        const before = ids();
+        const place = this.lookPlace(pcId, item);
+        let out;
+        try { out = await this.sendLook(pcId, 'read-settings', ['config']); } finally { place.stop(); }
+        if (out.sent && !this._reported && !this._ending) {
+            const found = [...ids()].find(id => !before.has(id)) ?? null;
+            const given = place.moveOn(found);
+            // After a tap nothing has moved since the look put it in view
+            if (given && place.keys && out.answer && out.answer.success !== false) {
+                this._safely('scroll', () => this.renderer.showRead?.(pcId));
+                this._safely('scroll', () => this.renderer.showPlace?.(pcId, item, found));
+            }
+        }
+        return out;
     }
 
     /** One look request for a row control (`action`): busy, the answer, its refusals, the keyring and the focus. */
@@ -968,7 +1203,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this._opsEpoch++;
             this.looked.set(pcId, answer.looked);
             window.pcSessions?.noteLooked?.(pcId, answer.looked);
-            this.noteLocal(pcId, answer.findings);
+            this.noteLocal(pcId, answer.findings, { whole: true });
             // A look that read an administrator's password (the settings file) adds to the keyring
             if (answer.keyringChanged === true) {
                 try { Promise.resolve(window.keyring?.refresh?.()).catch(() => {}); } catch (e) { console.warn('[network-view] keyring refresh threw', e); }
@@ -980,7 +1215,7 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!ok) this.showNotice(status === 404 ? NO_SESSION_TEXT : REQUEST_FAILED_TEXT, pcId, key);
         // The button was disabled while out, so the keyboard's place has to be given back
         if (focused?.action === action && !this.focusedControl()) this._safely('focus', () => this.restoreFocus(focused));
-        if (ok && action === 'read-settings') this._safely('scroll', () => this.renderer.showRead?.(pcId));
+        if (ok) this._safely('scroll', () => (action === 'read-settings' ? this.renderer.showRead?.(pcId) : this.renderer.showLooked?.(pcId)));
         if (ok || status === 404) await this.refetchAfterOps();
         return { sent: true, answer };
     }
@@ -1297,7 +1532,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 && !!row && offersCheck(row) && rowServices(row).some(s => s.name === t.service);
         }
         if (action === 'confirm') {
-            const hit = findFinding(this.view, target);
+            const hit = findFinding(this.view, target) ?? (this.lookConfirming.has(target) ? this.localHit(target) : null);
             return this.status === 'ready' && !!this.footholdId && typeof this._api()?.networkConfirm === 'function'
                 && !!hit && hit.finding.id === target && offersConfirm(hit.row, hit.finding);
         }
@@ -1599,7 +1834,8 @@ export class NetworkViewMinigame extends MinigameScene {
             return this.perform(offer, { echo, hail: !!halted, mode });
         }
         if (action === 'look-round') return this.lookRound(offer.target);
-        if (action === 'read-settings') return this.readSettings(offer.target);
+        if (action === 'read-settings') return this.readSettings(offer.target, offer.ids?.item);
+        if (action === 'look-test') return this.lookTest(offer.target, offer.ids?.item);
         const row = this.allRows().find(r => r.id === offer?.target);
         if (!row) return false;
         // Not guarded, so the scene writes these moves into the log itself
@@ -1758,7 +1994,7 @@ export class NetworkViewMinigame extends MinigameScene {
         let text;
         if (!finding) text = 'The attack did not run: that finding is no longer listed. Scan the machine again.';
         else if (!techniqueItemId(this.view, use.card)) text = 'The attack did not run: you no longer have it. Pick another attack.';
-        else if (busy) text = `Still checking ${alias}. Wait for it, then run.`;
+        else if (busy) text = `Still checking ${this.mounted === 'gui' ? 'a vulnerability' : alias}. Wait for it, then run.`;
         else text = `The attack did not run${when === 'after-check' ? ' after the check' : ''}. Run it again.`;
         const log = this.opsLog(true);
         if (log) appendLine(log, [{ text, cls: 'note' }]);
@@ -1913,6 +2149,8 @@ export class NetworkViewMinigame extends MinigameScene {
     cleanup() {
         this.stopHail();
         this.stopRefetchTimer();
+        const open = this.renderer.chosen ?? this.openMachine;
+        if (this.exitReason === 'handover' && this.footholdId && open) HANDED_MACHINE.set(this.footholdId, open);
         this.renderer.unmount();
         // The trip goes on through a handover (a sign-in, a share), so its log stays; any other ending closes it
         if (this.exitReason !== 'handover') {

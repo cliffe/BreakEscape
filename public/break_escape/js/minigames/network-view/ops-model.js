@@ -33,7 +33,7 @@ export const REFUSAL_TEXT = Object.freeze({
     no_grant: 'This finding gives nothing to use.',
     fixed: 'That vulnerability has been fixed.',
     wrong_class: 'This attack is for a different kind of vulnerability from the one on this service.',
-    wrong_family: 'Right kind of vulnerability, but not the variant this attack is made for.',
+    wrong_family: 'Right kind of vulnerability, but a different mistake from the one this attack uses.',
     wrong_product: 'This attack is made for a different product.',
     wrong_version: 'This attack does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
@@ -610,7 +610,7 @@ function namedRefusal(reason, view, target) {
     } else if (reason === 'wrong_family') {
         const names = (Array.isArray(card?.families) ? card.families : [])
             .map(f => f?.name).filter(n => typeof n === 'string' && n);
-        if (names.length) line = `This attack is for “${names.join('” or “')}”. The one on ${found} is another variant.`;
+        if (names.length) line = `This attack is for “${names.join('” or “')}”. The one on ${found} is a different mistake of the same kind.`;
     }
     return line.length <= 110 ? line : '';
 }
