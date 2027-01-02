@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Report and repair",
+  "description": "Probe of break-and-mend with mend.by \"maintenance\". Break the kitchen coffee machine with salt; Dev mends it only once it has been reported, by Priya finding it or by the player telling Dev.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "npc_needs",
+  "test_objective": "Prove staff mend a spoiled object only after it is reported: found by Priya; told by the player; reload before and after; a second time round; Dev knocked out."
+}

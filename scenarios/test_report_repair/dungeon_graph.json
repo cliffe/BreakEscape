@@ -1,0 +1,52 @@
+{
+  "scenario": "test_report_repair",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_dev_cabinet",
+      "label": "Dev's Filing Cabinet<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_pick_set",
+      "label": "Lock Pick Set",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_dev_cabinet",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_pick_set",
+      "soft": false
+    },
+    {
+      "from": "lock_pick_set",
+      "to": "lock_dev_cabinet",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "kitchen",
+      "soft": false
+    }
+  ]
+}

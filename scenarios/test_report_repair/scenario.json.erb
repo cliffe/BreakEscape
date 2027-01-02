@@ -1,0 +1,169 @@
+{
+  "scenario_brief": "TEST: Report and repair\n\nA probe, not a mission. Take the salt in the office and tip it into the kitchen coffee machine. Priya finds it salty when they next want a coffee. Dev mends things, but only once somebody has said they are broken: Priya finding it counts, and so does telling Dev yourself. Dev's filing cabinet is worth a look while Dev is away.",
+  "endGoal": "Demo only: break the coffee machine and see it reported and mended.",
+  "startRoom": "office",
+  "startPosition": { "x": 5, "y": 5 },
+  "npcNeedsSeed": "test_report_repair",
+  "showPressingNeeds": true,
+  "needsDebugOverlay": true,
+  "officePresets": true,
+
+  "globalVariables": {
+    "kitchen_coffee_spoiled": false,
+    "kitchen_coffee_reported": false
+  },
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": { "west": "kitchen" },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "priya_pc",
+          "owner": "priya",
+          "private": true,
+          "name": "Priya's PC",
+          "takeable": false,
+          "locked": false,
+          "position": { "x": 3, "y": 6 },
+          "observations": "Priya's desk PC.",
+          "workstation": true,
+          "affordance": {}
+        },
+        {
+          "type": "pc",
+          "id": "dev_pc",
+          "owner": "dev",
+          "private": true,
+          "name": "Dev's PC",
+          "takeable": false,
+          "locked": false,
+          "position": { "x": 7, "y": 6 },
+          "observations": "Dev's desk PC.",
+          "workstation": true,
+          "affordance": {}
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "dev_cabinet",
+          "name": "Dev's Filing Cabinet",
+          "position": { "x": 8, "y": 7 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "dev_cabinet_lock",
+          "keyPins": [30, 45, 35, 50],
+          "difficulty": "easy",
+          "observations": "A locked filing cabinet beside Dev's desk.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "dev_list",
+              "name": "Repair List",
+              "takeable": true,
+              "readable": true,
+              "text": "REPAIR LIST\n\nPrinter on the second floor: new roller.\nKitchen tap: washer.\nStore room code: ask me, don't guess.",
+              "observations": "Dev's list of jobs."
+            }
+          ]
+        },
+        {
+          "type": "lockpick",
+          "id": "office_lockpick",
+          "name": "Lock Pick Set",
+          "position": { "x": 1, "y": 4 },
+          "takeable": true,
+          "puzzle_graph_unlocks": "dev_cabinet",
+          "observations": "A lock picking set someone left on the side."
+        },
+        {
+          "type": "office-misc-cup",
+          "id": "salt",
+          "name": "Salt Pot",
+          "position": { "x": 2, "y": 3 },
+          "takeable": true,
+          "observations": "A pot of table salt left over from somebody's lunch."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "priya",
+          "displayName": "Priya Raman",
+          "npcType": "person",
+          "position": { "x": 3, "y": 7 },
+          "spriteSheet": "junior_analyst",
+          "storyPath": "scenarios/test_report_repair/ink/priya.json",
+          "currentKnot": "start",
+          "voice": { "name": "Aoede", "style": "Office analyst, late twenties, British Indian, Leicester accent. Brisk and friendly.", "language": "en-GB" },
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsHome": "priya_pc",
+          "needsRooms": ["office", "kitchen"],
+          "needsSpeed": 90,
+          "needs": { "caffeine": { "decayPerMin": 20, "urgentAt": 40, "initial": 55 } }
+        },
+        {
+          "id": "dev",
+          "displayName": "Dev Parry",
+          "npcType": "person",
+          "position": { "x": 7, "y": 7 },
+          "spriteSheet": "offduty_agent",
+          "storyPath": "scenarios/test_report_repair/ink/dev.json",
+          "currentKnot": "start",
+          "voice": { "name": "Charon", "style": "Office maintenance, forties, white British, South Wales accent. Calm and practical.", "language": "en-GB" },
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsHome": "dev_pc",
+          "needsRooms": ["office", "kitchen"],
+          "needsSpeed": 90,
+          "swivel": false,
+          "needs": { "maintenance": { "decayPerMin": 0.01, "urgentAt": 50, "initial": 100 } },
+          "los": { "enabled": true, "range": 400, "angle": 360, "visualize": false, "occlusion": false },
+          "eventMappings": [
+            { "eventPattern": "lockpick_used_in_view", "condition": "data.lockable.scenarioData.id === 'dev_cabinet'", "targetKnot": "on_cabinet_picked", "conversationMode": "person-chat", "background": "assets/backgrounds/hq1.png", "cooldown": 5000 },
+            { "eventPattern": "object_reported:kitchen_coffee", "condition": "data.by !== 'script' && data.by !== 'dev'", "cooldown": 0, "bark": "Coffee machine's broken? I'll go and look." }
+          ]
+        }
+      ]
+    },
+
+    "kitchen": {
+      "type": "room_break",
+      "door_sign": "Kitchen",
+      "connections": { "east": "office" },
+      "objects": [
+        {
+          "type": "coffee_station1",
+          "id": "kitchen_coffee",
+          "name": "Coffee Machine",
+          "position": { "x": 3, "y": 8 },
+          "takeable": false,
+          "observations": "The kitchen coffee machine.",
+          "affordance": {
+            "restores": 30,
+            "useSeconds": 10,
+            "useFrom": { "dx": 0, "dy": -1 },
+            "queue": false,
+            "breakable": {
+              "spoil": { "label": "Tip salt in the coffee", "result": "You tip salt into the coffee.", "needsItem": "salt", "missingText": "You'd need some salt." },
+              "triedLine": "Ugh, the coffee's salty.",
+              "useLabel": "Look at it",
+              "mend": { "by": "maintenance", "afterSeconds": 5, "seconds": 8, "result": "There. The coffee's fine now." }
+            }
+          }
+        },
+        {
+          "type": "key",
+          "id": "dev_spare_key",
+          "name": "Spare Cabinet Key",
+          "position": { "x": 6, "y": 4 },
+          "takeable": true,
+          "opens_lock": "dev_cabinet_lock",
+          "keyPins": [30, 45, 35, 50],
+          "observations": "A small key with a paper tag: Dev, spare."
+        }
+      ],
+      "npcs": []
+    }
+  }
+}
