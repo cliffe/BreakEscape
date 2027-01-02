@@ -347,12 +347,12 @@ export const ART_SETS = {
     // ---------------------------------------------------------------------------------------------------------------
     // m07 uses the painting under its own map name: room_pnw_scada.json (registered in game.js) now draws this
     // set's floor sheet and props, so a scenario with a room_pnw_scada room loads the set by `when`, as m04 does.
+    // The gallery's room_m07_scada_art map and the pipe cabinet only it draws are m07_scada_gallery.
     m07_scada: {
-        note: 'm07 grid control room, also drawn by room_pnw_scada; gallery scenarios/test_art_carry_m07_m08',
+        note: 'm07 grid control room, drawn by room_pnw_scada; gallery scenarios/test_art_carry_m07_m08',
         sprites: [],
         when: (s) => Object.values(s.rooms || {}).some(r => r?.type === 'room_pnw_scada'),
         files: [
-            tilemapTiledJSON('room_m07_scada_art', 'rooms/room_m07_scada_art.json'),
             image('camp_d_scada_floor', 'art_holding/camp_d/room/room_m07_scada_art.png'),
             image('camp_d_can', 'art_holding/camp_d/objects/camp_d_can.png'),
             image('camp_d_clipboard', 'art_holding/camp_d/objects/camp_d_clipboard.png'),
@@ -360,8 +360,16 @@ export const ART_SETS = {
             image('camp_d_master_desk', 'art_holding/camp_d/objects/camp_d_master_desk.png'),
             image('camp_d_mug', 'art_holding/camp_d/objects/camp_d_mug.png'),
             image('camp_d_noodles', 'art_holding/camp_d/objects/camp_d_noodles.png'),
-            image('camp_d_pipe_cabinet', 'art_holding/camp_d/objects/camp_d_pipe_cabinet.png'),
             image('pnw_desk_return9', 'art_holding/camp_d/objects/pnw_desk_return9.png'),
+        ],
+    },
+    m07_scada_gallery: {
+        note: 'the first painting of the m07 control room, with its pipe cabinet; gallery only',
+        sprites: [],
+        requires: ['m07_scada'],
+        files: [
+            tilemapTiledJSON('room_m07_scada_art', 'rooms/room_m07_scada_art.json'),
+            image('camp_d_pipe_cabinet', 'art_holding/camp_d/objects/camp_d_pipe_cabinet.png'),
         ],
     },
     m07_hq_ops: {
