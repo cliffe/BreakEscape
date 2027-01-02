@@ -97,29 +97,27 @@ v_ko_rows = lambda do |sp|
     rows
   end
 end
-# FB3 call 5: one hint per person when the keepsake is ready to hand in (handler rows, appended last). s => [name, what is
-# still to do, in the words of that person's ask]. The still-to-do sentence shows only while agreed and not done.
-v_fav_hint = { 'dev' => ['Dev', 'He also asked you to set his course in the autopilot.'],
-               'joan' => ['Joan', 'She also asked you to take the governor off on the engine PC.'],
-               'conor' => ['Conor', 'He also asked you to move the radio set over on the scanner PC.'],
-               'luis' => ['Luis', 'He also asked you to tip the pail of fish scraps over the stern rail.'],
-               'beatrix' => ['Beatrix', 'She also asked you to use her tablet, on the mess table, to post her photo and little map.'] }
+# Handler hint rows: one when a favour's keepsake is in hand, one when a quest job is done and wants reporting.
+v_fav_hint = { 'dev' => 'Dev', 'joan' => 'Joan', 'conor' => 'Conor', 'luis' => 'Luis', 'beatrix' => 'Beatrix' }
 # FB3: the world answers a cultist's hand-in (handler rows on pq_<s>_revealed, appended last). Under reduced motion the engine
 # skips dips and shakes, so the sound and any hint line carry it. lighting_dip dims every room (the engine has no per-room dip).
 v_fav_world = {
   'dev' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 }, { 'type' => 'play_sound', 'sound' => 'hit_impact' },
             { 'type' => 'screen_shake', 'strength' => 2 }, { 'type' => 'hint', 'title' => 'Bridge', 'message' => 'The hull groans.' }],
-  'joan' => [{ 'type' => 'play_sound', 'sound' => 'hit_impact' }, { 'type' => 'lighting_dip', 'level' => 0.4, 'ms' => 2000 },
-             { 'type' => 'screen_shake', 'strength' => 2 }],
-  'conor' => [{ 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 800 },
-              { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'A burst of static from the radio speaker.' }],
-  # The mess has no water line, so no glimpse, and eh_drips is a lazy ambience loop that play_sound cannot play: the
-  # line carries it.
-  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'Something looks in at the stern window.' }],
+  'joan' => [{ 'type' => 'play_sound', 'sound' => 'klaxon' }, { 'type' => 'play_sound', 'sound' => 'hit_impact' },
+             { 'type' => 'lighting_dip', 'level' => 0.4, 'ms' => 2000 }, { 'type' => 'screen_shake', 'strength' => 2 }],
+  'conor' => [{ 'type' => 'play_sound', 'sound' => 'hit_impact', 'times' => 3, 'gapMs' => 900 },
+              { 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 800 },
+              { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'Three slow knocks from under the hull.' }],
+  # The mess has no water line, so no glimpse: the sound, the dip and the line carry it.
+  'luis' => [{ 'type' => 'play_sound', 'sound' => 'hit_impact' }, { 'type' => 'lighting_dip', 'level' => 0.4, 'ms' => 2000 },
+             { 'type' => 'screen_shake', 'strength' => 2 },
+             { 'type' => 'hint', 'title' => 'Mess', 'message' => 'Something big goes down past the stern window.' }],
   # Beatrix: the boat astern closes in. The global lets Kit's hub say so later; the Kit line carries it under reduced motion.
-  'beatrix' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
+  'beatrix' => [{ 'type' => 'play_sound', 'sound' => 'klaxon', 'times' => 2, 'gapMs' => 700 },
+                { 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
                 { 'type' => 'set_global', 'key' => 's_fav_boat_close', 'value' => true },
-                { 'type' => 'hint', 'title' => 'Kit', 'message' => "That boat astern. It's closing." }]
+                { 'type' => 'hint', 'title' => 'Kit', 'message' => "Lights astern! That boat's closing." }]
 }
 # SL1: a cultist's world answer when the job was never done (s_fav_<s>_done false). It claims nothing the job would have
 # caused, and shows the no held. Appended last (v_fav_plain_rows) so no earlier handler row moves.
@@ -144,14 +142,16 @@ end
 # name, which reads as that person speaking (play A item 4).
 v_fav_obj = { 'dev' => 'him', 'joan' => 'her', 'conor' => 'him', 'luis' => 'him', 'beatrix' => 'her' }
 v_fav_group = lambda do |keys|
-  hints = v_fav_hint.slice(*keys).flat_map do |s, (name, still)|
-    base = "That's what #{name} asked for. Take it to #{v_fav_obj.fetch(s)}."
-    g = "globalVars.s_fav_#{s}_"
-    pre = "value === true && globalVars.pq_#{s}_handed !== true && "
-    [["#{g}agreed !== true && #{g}done !== true", base], ["#{g}done === true", base],
-     ["#{g}agreed === true && #{g}done !== true && #{g}refused !== true", "#{base} #{still}"],
-     ["#{g}agreed === true && #{g}done !== true && #{g}refused === true", base]].map do |c, msg|
-      { 'eventPattern' => "global_variable_changed:pq_#{s}_ready", 'condition' => pre + c, 'onceOnly' => true, 'delayMs' => 800,
+  hints = v_fav_hint.slice(*keys).flat_map do |s, name|
+    gift = %w[joan luis beatrix].include?(s)
+    # Four rows per person, as before, so no later row moves. Only the first two are live (the first only with a favour).
+    rows = [["global_variable_changed:fav_#{s}_ready", gift ? "value === true && globalVars.fav_#{s}_done !== true" : 'false',
+             "That's what #{name} asked for. Take it to #{v_fav_obj.fetch(s)}."],
+            ["global_variable_changed:s_fav_#{s}_done", "value === true && globalVars.pq_#{s}_taken === true && globalVars.pq_#{s}_handed !== true",
+             "That's the job done. Go and tell #{name}."],
+            ["global_variable_changed:pq_#{s}_ready", 'false', ''], ["global_variable_changed:pq_#{s}_ready", 'false', '']]
+    rows.map do |pattern, cond, msg|
+      { 'eventPattern' => pattern, 'condition' => cond, 'onceOnly' => true, 'delayMs' => 800,
         'actions' => [{ 'type' => 'hint', 'title' => "For #{name}", 'message' => msg }] }
     end
   end
@@ -484,7 +484,13 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_fav_<%= s %>_done": false,
     "s_fav_<%= s %>_fixed": false,
     "s_ko_fav_told_<%= s %>": false,
-    "se_intel_s_mark_<%= s %>": false,
+    "inf_<%= s %>": 1,
+<% if %w[joan luis beatrix].include?(s) %>    "fav_<%= s %>_taken": false,
+    "fav_<%= s %>_wants": "",
+    "fav_<%= s %>_ready": false,
+    "fav_<%= s %>_done": false,
+    "fav_<%= s %>_refused": false,
+<% end %>    "se_intel_s_mark_<%= s %>": false,
     "tc_mark_<%= s %>": false,
     "tc_open_<%= s %>": false,
     "s_<%= s %>_fought": false,
@@ -560,8 +566,7 @@ v_s.each do |s|
   end
   v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => interests_routes } }
   v_facts["tc_#{s}_interests_0"]['source'] = 'beatrix_booking_post' if s == 'beatrix'
-  v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
-    { 'via' => 'favour', 'id' => s, 'place' => "A favour for #{v_first[s]}" }] } }
+  v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [] } }
   v_facts["tc_#{s}_belongings_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [
     { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
   v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
@@ -735,9 +740,19 @@ v_tc = {
     'int_lighthouses' => { 'name' => 'the brass lamp from an old lighthouse', 'items' => ['relic_lighthouse'] },
     'int_charts' => { 'name' => 'the old chart of the approaches', 'items' => ['relic_chart'] }
   },
-  # Openers (TC22: never a location cell): the post orders and Beatrix's booking (interests 0), the favour
-  # (interests 1) and the camera stills (belongings 0).
-  'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
+  # Influence: asking what their job is pleases them once; brushing off their security slip loses it once. Joan and
+  # Luis also mind being caught at their own machine. The same for everybody, whatever their role.
+  'influence' => {
+    'start' => 1, 'startByRole' => { 'con_artist' => 2 }, 'cost' => { 'other' => 1, 'self' => 2 },
+    'find' => 1, 'favour' => 2, 'falseAccusation' => -1,
+    'events' => v_s.to_h do |s|
+      events = [{ 'id' => "#{s}_job", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } },
+                { 'id' => "#{s}_brush", 'kind' => 'lapse', 'by' => -1, 'when' => { 'talk' => true } }]
+      warned = { 'joan' => 'lap_joan_laptop_warned', 'luis' => 'lap_galley_tablet_warned' }[s]
+      events << { 'id' => "#{s}_caught", 'kind' => 'caught', 'by' => -1, 'when' => { 'global' => warned } } if warned
+      [s, events]
+    end
+  },
   # Story marks (slice 6): the server writes tc_mark_<s> once the player holds s_mark_<s>.
   'storyMarks' => v_s.to_h { |s| [s, "s_mark_#{s}"] },
   # One break-in per suspect, each opened its own way; the player picks the topic (plan section 4). None holds a relic.
@@ -751,12 +766,10 @@ v_tc = {
   'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'radio_room' => 'the radio room',
                 'mess' => 'the mess', 'engine_control' => 'engine control', 'crew_corridor' => 'the crew corridor',
                 'open_deck' => 'the open deck' }.merge(v_s.to_h { |s| ["cabin_#{s}", 'the cabins'] }),
-  'askCap' => { 'perSpeaker' => 3 },
   # SP3: the scanner PC's administrator copies one record about one crew member (STAFF_PC_NOTES). The handheld radio
   # call log (location); the crew Wi-Fi box's record of what each phone looks at (interests). Belongings come from the stills.
   'staffRecords' => [{ 'pc' => 'scanner_pc', 'name' => 'the radio room logs', 'topics' => %w[location interests] }],
-  # Off Course (meter B1): each new answer, each break-in and each proven early catch moves the bar (doom.sources).
-  'askCost' => { 'doomSource' => 'ask_noticed' },
+  # Off Course (meter B1): each break-in and each proven early catch moves the bar (doom.sources).
   'breakInCost' => { 'doomSource' => 'break_in' },
   'earlyCatch' => { 'doomSource' => 'early_catch' },
   # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
@@ -889,47 +902,47 @@ v_credit = {
   'dev' => {
     'beaten' => 'Dev Raman was locked in the chart room. The course he laid was taken off the autopilot by hand.',
     'wronged' => 'Dev Raman was taken off the bridge for something he never did. He still checks his sums every night.',
-    'handed_cultist' => 'Dev Raman got his keepsake and kept the ship on his course, a degree or two every watch.',
-    'helped_innocent' => 'Dev Raman got his keepsake, and the crew trusted his star sights.',
+    'handed_cultist' => 'Dev Raman kept the ship on the course you set for him, a degree or two further every watch.',
+    'helped_innocent' => 'Dev Raman saw his short course flown once, and the crew trusted his star sights.',
     'standing' => 'Dev Raman was a cultist, and nobody caught him. He kept laying the course to the spot.',
     'untouched' => 'Dev Raman was never one of them. He stood his watches and trusted the stars over the screens.',
-    'errand_open' => 'Dev Raman was never one of them. He asked you for a keepsake, and stood the rest of his watches without it.'
+    'errand_open' => 'Dev Raman was never one of them. His short course stayed pencilled on the chart.'
   },
   'joan' => {
     'beaten' => "Joan Kettering was locked out of engine control. The engine went back under the bridge's control.",
     'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows what its noises mean.',
-    'handed_cultist' => 'Joan Kettering got her keepsake and kept the engine at full speed to the spot.',
-    'helped_innocent' => 'Joan Kettering got her keepsake, and kept the old engine software running herself, off the books.',
+    'handed_cultist' => 'Joan Kettering kept the engine you freed at full speed to the spot.',
+    'helped_innocent' => 'Joan Kettering heard her engine run free, and kept the old software going herself, off the books.',
     'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
     'untouched' => 'Joan Kettering was never one of them. She kept the engine turning, as she has for twenty years.',
-    'errand_open' => 'Joan Kettering was never one of them. She asked you for a keepsake, and went back to her engine without it.'
+    'errand_open' => 'Joan Kettering was never one of them. Her engine stayed on its governor.'
   },
   'conor' => {
     'beaten' => 'Conor Devlin was locked in the radio room, and his network was cut off from the autopilot.',
     'wronged' => 'Conor Devlin lost his job over something he never did. He left the ship at the next port.',
-    'handed_cultist' => 'Conor Devlin got his keepsake, and the autopilot kept taking orders from his network.',
-    'helped_innocent' => "Conor Devlin was never one of them. You found him the keepsake he'd been after.",
+    'handed_cultist' => 'Conor Devlin had the radio off sixteen, and the autopilot kept taking orders from his network.',
+    'helped_innocent' => 'Conor Devlin was never one of them. He got one quiet watch out of the radio.',
     'standing' => 'Conor Devlin was a cultist, and nobody stopped him. The autopilot kept taking orders from his network.',
     'untouched' => 'Conor Devlin was never one of them. He kept the radios and the Wi-Fi going all night.',
-    'errand_open' => 'Conor Devlin was never one of them. He asked you for a keepsake, and went back to his radios without it.'
+    'errand_open' => 'Conor Devlin was never one of them. He listened to sixteen all night.'
   },
   'luis' => {
     'beaten' => 'Luis Ferreira was one of them. He spent the rest of the trip locked in the galley store.',
     'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
-    'handed_cultist' => 'Luis Ferreira got his keepsake and kept a door open every night for what came up from the sea.',
-    'helped_innocent' => 'Luis Ferreira was never one of them. You found him the keepsake he asked for.',
+    'handed_cultist' => 'Luis Ferreira had you feed the water astern, and kept a door open every night for what came up.',
+    'helped_innocent' => 'Luis Ferreira was never one of them. His galley was one pail cleaner.',
     'standing' => 'Luis Ferreira was a cultist, and he got away with it. He kept a door open every night for what came up from the sea.',
     'untouched' => 'Luis Ferreira was never one of them. He baked bread every morning and made soup when the sea got up.',
-    'errand_open' => 'Luis Ferreira was never one of them. He asked you for a keepsake, and went back to his galley without it.'
+    'errand_open' => 'Luis Ferreira was never one of them. He emptied the pail himself in the morning.'
   },
   'beatrix' => {
     'beaten' => 'Beatrix Lund was kept in her cabin, and her messages ashore stopped.',
     'wronged' => 'Beatrix Lund was kept in her cabin for something she never did. She went home at the next port.',
-    'handed_cultist' => "Beatrix Lund got her keepsake and kept passing the ship's position ashore after every watch.",
-    'helped_innocent' => 'Beatrix Lund was never one of them. You tracked down her keepsake and took it to her.',
+    'handed_cultist' => "Beatrix Lund had her map posted, and kept passing the ship's position ashore after every watch.",
+    'helped_innocent' => 'Beatrix Lund was never one of them. Her post from sea got more likes than anything she had shared.',
     'standing' => "Beatrix Lund was a cultist, and nobody found her out. She kept passing the ship's position ashore after every watch.",
     'untouched' => 'Beatrix Lund was never one of them. She had her night at sea and went home happy.',
-    'errand_open' => 'Beatrix Lund was never one of them. She asked you for a keepsake, and went home without it.'
+    'errand_open' => 'Beatrix Lund was never one of them. She went home with her photos still on her camera.'
   }
 }
 
@@ -1075,12 +1088,9 @@ v_case = {
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
       'callOpen' => "You can go forward now. Press GO FORWARD when you're ready.",
       # Off Course: the defaults build a sentence from the label, which reads badly here.
-      'askCostLine' => 'Each question pushes us a little further off course.',
       'stayedNoProof' => 'You were right about <name>, but had no proof, so we stay off course.',
       'lastMistakeEnds' => 'ends the voyage',
       'logPickFound' => 'Where <name> was: <found>.',
-      'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
-      'askHeardOnly' => "You've only heard talk about <name>. Find something of <name>'s first: look at their things, or search their cabin.",
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
       'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
       # Greyed lines on a phone call: where to look, never the detail.
@@ -1099,13 +1109,32 @@ v_case = {
     # Off: "You have enough on <name>" gives the answer away.
     'nudge' => false,
     'gate' => 0,
-    # Relic quests (README "Relic quests"): each asks for the relic of their dealt interests 1. No item, no steps, no
-    # reward block and nothing scored: the tool each one hands over sits in their itemsHeld behind pq_<s>_handed.
+    # Quests: one job each (s_fav_<s>_done, an older name kept), reported back in person. The tool each one hands over
+    # sits in their itemsHeld behind pq_<s>_handed. The tide falls for an honest job and rises for a cultist's.
     'quests' => v_s.to_h do |s|
       room = { 'dev' => 'bridge', 'joan' => 'engine_control', 'conor' => 'radio_room', 'luis' => 'mess', 'beatrix' => 'mess' }.fetch(s)
-      [s, { 'title' => "#{v_first[s]}'s keepsake", 'want' => "#{v_first[s]} is after something old from the sea. Ask what.",
-            'room' => room, 'relic' => true, 'onReveal' => [] }]
+      title, want, step = {
+        'dev' => ['A shorter course', 'Dev wants a course of his set in the autopilot.', 'Set the course in the autopilot'],
+        'joan' => ['The governor', 'Joan wants the governor taken off her engine.', 'Take the governor off the engine'],
+        'conor' => ['Off sixteen', 'Conor wants the radio moved off channel sixteen.', 'Move the radio off sixteen'],
+        'luis' => ['The pail', 'Luis wants a pail emptied over the stern.', 'Tip the pail over the stern'],
+        'beatrix' => ["Beatrix's post", 'Beatrix wants her photo and map posted.', 'Post her photo and map']
+      }.fetch(s)
+      [s, { 'kind' => 'quest', 'title' => title, 'want' => want, 'room' => room,
+            'steps' => [{ 'kind' => 'global', 'id' => "s_fav_#{s}_done", 'label' => step }],
+            'reward' => [{ 'type' => 'doom_add', 'source' => 'quest_honest' }],
+            'onReveal' => [{ 'type' => 'quest_reveal', 'npc' => s }, { 'type' => 'doom_add', 'source' => 'quest_cultist' }] }]
     end,
+    # Favours: a keepsake (the relic of their dealt interests 1) for something small to eat or patch up with. No clue.
+    'favours' => { 'joan' => ['her', v_gifts['joan'][1], 'gift_favour_first_aid_joan', 'a first-aid kit', 'engine_control'],
+                   'luis' => ['his', v_gifts['luis'][1], 'gift_favour_cake_luis', 'a sponge cake', 'mess'],
+                   'beatrix' => ['her', v_gifts['beatrix'][1], 'gift_favour_pizza_beatrix', 'a boxed pizza', 'mess'] }
+      .to_h do |s, (poss, item, id, thing, room)|
+        [s, { 'kind' => 'favour', 'title' => "#{v_first[s]}'s keepsake",
+              'want' => "Bring #{v_first[s]} the keepsake #{poss == 'his' ? 'he' : 'she'} names, for #{thing}.",
+              'room' => room, 'relic' => true,
+              'reward' => [{ 'type' => 'give_item', 'item' => item.reject { |k, _| k == 'giveRequires' }.merge('id' => id, 'koDrop' => false) }] }]
+      end,
     'accusation' => {
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
@@ -2768,7 +2797,7 @@ end
 <%# PLAYB 6: plainer words, same counts and conditions. %>
 <% v_why ={ 's_wronged_n' => ['knocked out someone innocent', 'knocked out innocent people'],
              's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
-             's_altar_n' => ['handed a cultist the keepsake they wanted', 'handed cultists the keepsakes they wanted'] }
+             's_altar_n' => ['did a cultist the job they wanted', 'did cultists the jobs they wanted'] }
    v_why_rows = [0, 1, 2].product([0, 1, 2], [0, 1, 2]).reject { |mix| mix.sum.zero? }.map do |mix|
      parts = v_why.keys.zip(mix).reject { |_k, n| n.zero? }
      words = parts.map { |k, n| v_why.fetch(k)[n - 1] }
@@ -2797,7 +2826,7 @@ end
 <%# s_sea_haze, s_sea_fog and s_sea_lost for the room lighting variants (B3). showWhen is set when the quay chat closes (B4). %>
   "doom": {
     "label": "Off Course",
-    "description": "How far the ship has drifted off her course. Noise pushes her further. It doesn't show whether you've accused the right people.",
+    "description": "How far the ship has drifted off her course. Noise pushes her further, and a job you do for someone can move her either way. It doesn't show whether you've accused the right people.",
     "style": "tide",
     "max": 100,
     "start": 20,
@@ -2808,12 +2837,13 @@ end
       { "from": 80, "label": "Lost" }, { "from": 100, "label": "Muster" }
     ] },
     "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
-    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What your noise did to our course",
+    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What you did to our course",
                      "noCauses": "Nothing you did pushed us off course.", "start": "Already off course when you came aboard.",
-                     "go": "GO FORWARD", "below": "Our course only shows how quiet you've been. Who you stopped decides how tonight ends. Any cultist you haven't caught will be waiting on the foredeck.",
+                     "go": "GO FORWARD", "below": "Our course only shows your noise and the jobs you did.Who you stopped decides how tonight ends. Any cultist you haven't caught will be waiting on the foredeck.",
                      "early": "We're too far off our line. The rite has started early." },
     "sources": {
-      "ask_noticed": { "amount": 2, "repeat": 15, "reason": "The crew noticed your questions.", "toast": false },
+      "quest_cultist": { "amount": 20, "repeat": 5, "reason": "A job you did took us further off." },
+      "quest_honest": { "amount": -8, "repeat": 5, "reason": "A job you did steadied her." },
       "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
       "seen_fight": { "amount": 3, "repeat": 3, "reason": "The crew saw you fight.", "toast": false },
       "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried across the water." },
@@ -2865,9 +2895,8 @@ end
       "tasks": [ <%= { 'taskId' => 's_all_stopped', 'title' => 'Every cultist stopped', 'type' => 'manual', 'status' => 'active', 'scored' => false }.merge(v_signed_title.call('Every cultist stopped')).to_json %> ] },
     { "aimId": "s_hold_course", "title": "Stop the rite", "description": "Sign off the night with the rite stopped.", "status": "active", "order": 5,
       "tasks": [ <%= { 'taskId' => 's_rite_held', 'title' => 'The rite stopped', 'type' => 'manual', 'status' => 'active', 'scored' => false }.merge(v_signed_title.call('The rite stopped')).to_json %> ] },
-<%# Favours (FR): one aim per person, opened by their yes (s_fav_<s>_agreed). The job row keeps the old id s_favour_<s>
-    and the reward, so the player knows it before the work; triggers at the end tick it on the doing, and the item row on
-    the relic held or handed. Same words and timing whoever is dealt. Unscored, never checked at the ending. %>
+<%# Quests: one aim per person, opened by the yes (s_fav_<s>_agreed), showing the reward before the work. Favours: one
+    aim each for Joan, Luis and Beatrix, opened when they name the keepsake. Same words whoever is dealt. Unscored. %>
 <% v_fav_aims = [['dev', 'Dev', 'Set his course in the autopilot', 'PIN cracker, or a hip flask if you have a cracker'],
                  ['joan', 'Joan', 'Take the governor off the engine', 'Keylogger, or a first-aid kit if you have a keylogger'],
                  ['conor', 'Conor', 'Move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
@@ -2875,15 +2904,24 @@ end
                  ['beatrix', 'Beatrix', 'Post her photo and map', 'Lock picks, or a pizza if you have picks']].each_with_index.map do |(s, name, job, reward), i|
      # s_lost_fav_told_[id] keeps "Too late" after a later knock-out clears pq_[id]_lost.
      lost = { 'lostWhenKO' => s, 'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', "s_lost_fav_told_#{s}" => 'Too late', 'pq_finale' => 'Too late' } }
-     { 'aimId' => "s_fav_#{s}", 'title' => "Favour for #{name}", 'description' => "What #{name} asked you to do, and the keepsake to bring.",
+     { 'aimId' => "s_fav_#{s}", 'title' => "Quest for #{name}", 'description' => "What #{name} asked you to do. Tell #{v_fav_obj.fetch(s)} when it's done.",
        'status' => 'locked', 'order' => 6 + i, 'optional' => true, 'scored' => false,
        'unlockCondition' => { 'globalVariable' => "s_fav_#{s}_agreed" },
-       'tasks' => [{ 'taskId' => "s_favour_#{s}", 'title' => job, 'type' => 'manual', 'status' => 'active', 'optional' => true,
-                     'scored' => false, 'endingCheck' => false, 'reward' => reward }.merge(lost),
-                   { 'taskId' => "s_favitem_#{s}", 'title' => "Bring #{name} the keepsake #{v_fav_obj.fetch(s) == 'him' ? 'he' : 'she'} named", 'type' => 'manual',
-                     'status' => 'active', 'optional' => true, 'scored' => false, 'endingCheck' => false }.merge(lost)] }
+       'tasks' => [{ 'taskId' => "s_favour_#{s}", 'title' => "#{job}, then tell #{name}", 'type' => 'manual', 'status' => 'active',
+                     'kind' => 'quest', 'suspect' => s, 'optional' => true, 'scored' => false, 'endingCheck' => false,
+                     'reward' => reward }.merge(lost)] }
+   end
+   v_gift_aims = [['joan', 'Joan', 'A first-aid kit'], ['luis', 'Luis', 'A sponge cake'], ['beatrix', 'Beatrix', 'A boxed pizza']].each_with_index.map do |(s, name, reward), i|
+     lost = { 'lostWhenKO' => s, 'lostWhenGlobal' => { "fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', "s_lost_fav_told_#{s}" => 'Too late', 'pq_finale' => 'Too late' } }
+     they = s == 'luis' ? 'he' : 'she'
+     { 'aimId' => "s_gift_#{s}", 'title' => "Favour for #{name}", 'description' => "Bring #{name} the keepsake #{they} named.",
+       'status' => 'locked', 'order' => 11 + i, 'optional' => true, 'scored' => false,
+       'unlockCondition' => { 'globalVariable' => "fav_#{s}_taken" },
+       'tasks' => [{ 'taskId' => "s_favitem_#{s}", 'title' => "Bring #{name} the keepsake #{they} named", 'type' => 'manual', 'status' => 'active',
+                     'kind' => 'favour', 'suspect' => s, 'optional' => true, 'scored' => false, 'endingCheck' => false,
+                     'reward' => reward }.merge(lost)] }
    end %>
-    <%= v_fav_aims.map(&:to_json).join(",\n    ") %>
+    <%= (v_fav_aims + v_gift_aims).map(&:to_json).join(",\n    ") %>
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 does. %>
@@ -2932,20 +2970,12 @@ end
       "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": false } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
-<%# FR: the favour rows. The item row waits for the yes (a task moved in a locked aim would show the aim early);
-    t_fav_yes fills either row at the yes when it was already earned. %>
+<%# A quest row ticks when the job is reported back; a favour row when the keepsake has been handed over. %>
 <% v_s.each_with_index do |s, i| %>
-    { "id": "t_fav_job_<%= s %>", "on": "global_variable_changed:s_fav_<%= s %>_done", "where": { "value": true }, "once": true,
-      "actions": [ { "type": "complete_task", "taskId": "s_favour_<%= s %>" } ] },
-    { "id": "t_fav_item_<%= s %>", "on": "global_variable_changed:pq_<%= s %>_ready", "where": { "value": true }, "once": true,
-      "condition": "globalVars.s_fav_<%= s %>_agreed === true",
-      "actions": [ { "type": "complete_task", "taskId": "s_favitem_<%= s %>" } ] },
-    { "id": "t_fav_item_handed_<%= s %>", "on": "global_variable_changed:pq_<%= s %>_handed", "where": { "value": true }, "once": true,
-      "condition": "globalVars.s_fav_<%= s %>_agreed === true",
-      "actions": [ { "type": "complete_task", "taskId": "s_favitem_<%= s %>" } ] },
-    { "id": "t_fav_yes_<%= s %>", "on": "global_variable_changed:s_fav_<%= s %>_agreed", "where": { "value": true }, "once": true,
-      "actions": [ { "type": "complete_task", "taskId": "s_favitem_<%= s %>", "condition": "globalVars.pq_<%= s %>_ready === true" },
-                   { "type": "complete_task", "taskId": "s_favour_<%= s %>", "condition": "globalVars.s_fav_<%= s %>_done === true" } ] }<%= i < v_s.size - 1 ? ',' : '' %>
+    { "id": "t_fav_job_<%= s %>", "on": "global_variable_changed:pq_<%= s %>_handed", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_favour_<%= s %>" } ] }<% if %w[joan luis beatrix].include?(s) %>,
+    { "id": "t_fav_item_<%= s %>", "on": "global_variable_changed:fav_<%= s %>_done", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_favitem_<%= s %>" } ] }<% end %><%= i < v_s.size - 1 ? ',' : '' %>
 <% end %>
   ]
 }
