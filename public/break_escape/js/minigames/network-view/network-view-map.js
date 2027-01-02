@@ -635,7 +635,7 @@ export class MapRenderer extends PanelsRenderer {
         const ready = running || (offered && paid);
         const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : noAttack));
         const helpId = `nv-hail-help-${this._panelSeq}`;
-        const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
+        const lines = (status ? `<span class="nv-hail-status"${h ? ' data-hail-result' : ''}>${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
             + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
                 + `<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false" aria-controls="${helpId}-about">?</button>`

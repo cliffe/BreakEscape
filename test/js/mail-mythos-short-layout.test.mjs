@@ -208,6 +208,58 @@ const verdict = (page) => page.evaluate(() => {
 });
 const apart = (a, b) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
 
+// A finished run in the mail window: the verdict line is whole or reachable by scrolling the strip, one "More below"
+// row covers nothing when at rest at the end, and Done stays whole and uncovered.
+const LONG = 'Bartholomew Featherstonehaughs';
+for (const [w, h] of [...SHORT, [390, 844]]) {
+    test(`${w}x${h}: after the run the whole line and every part can be read, and Done is uncovered`, async () => {
+        assert.equal(LONG.length, 30);
+        const page = await open(w, h);
+        await page.evaluate((n) => window.cast(n), LONG);
+        await page.evaluate(() => window.run);
+        await page.evaluate((info) => window.mg()._showChecklist(info), VERDICT);
+        await page.waitForTimeout(400);
+        // A short screen folds the finished strip at the first press elsewhere; Details opens it again
+        const folded = await page.evaluate(() => window.mg().root.querySelector('[data-mythos-strip]').classList.contains('ob-mythos--folded'));
+        if (folded) await page.click('[data-mythos-strip] .ob-mythos-details');
+        await page.waitForTimeout(200);
+        const read = () => page.evaluate(() => {
+            const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+            const strip = window.mg().root.querySelector('[data-mythos-strip]');
+            const line = strip.querySelector('.ob-mythos-line');
+            const more = strip.querySelector('.ob-mythos-more');
+            const done = window.mg().checklistPanel.querySelector('.mail-checklist-edit, .mail-checklist-done');
+            const d = box(done);
+            return { folded: strip.classList.contains('ob-mythos--folded'), strip: box(strip), done: d,
+                text: line.textContent, cutLine: line.scrollHeight - line.clientHeight, line: box(line),
+                rows: [...strip.querySelectorAll('.ob-mythos-part')].map(box),
+                more: more && !more.hidden ? box(more) : null,
+                below: strip.scrollHeight - strip.clientHeight - strip.scrollTop,
+                hit: done.contains(document.elementFromPoint((d.left + d.right) / 2, (d.top + d.bottom) / 2)), vh: innerHeight };
+        });
+        const check = (v, where) => {
+            assert.equal(v.folded, false);
+            assert.ok(v.cutLine <= 1, `${where}: the line is cut by ${v.cutLine}px`);
+            assert.equal(!!v.more, v.below > 4, `${where}: "More below" ${JSON.stringify(v)}`);
+            if (v.more) assert.ok(v.more.bottom <= v.strip.bottom + 0.5 && v.more.bottom >= v.strip.bottom - 4, `${where}: mark at the foot ${JSON.stringify(v)}`);
+            assert.ok(v.hit && v.done.bottom <= v.strip.top + 0.5 && v.done.top >= 0, `${where}: Done ${JSON.stringify(v)}`);
+        };
+        await shot(page, `finished-${w}x${h}-top`);
+        const top = await read();
+        assert.ok(top.text.length > 40, top.text);
+        check(top, 'top');
+        await page.evaluate(() => { const s = window.mg().root.querySelector('[data-mythos-strip]'); s.scrollTop = s.scrollHeight; });
+        await page.waitForTimeout(200);
+        await shot(page, `finished-${w}x${h}-foot`);
+        const foot = await read();
+        check(foot, 'foot');
+        assert.equal(foot.more, null, JSON.stringify(foot));
+        assert.ok(foot.rows.length && foot.rows.at(-1).bottom <= foot.strip.bottom, `last part in view ${JSON.stringify(foot)}`);
+        assert.deepEqual(page.errors, []);
+        await page.close();
+    });
+}
+
 for (const [w, h] of [...SHORT, [390, 844]]) {
     for (const withStrip of [false, true]) {
         test(`${w}x${h} verdict${withStrip ? " with Mythos's strip" : ''}: no text under Done, "More below" while rows are out of sight`, async () => {

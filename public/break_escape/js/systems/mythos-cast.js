@@ -47,6 +47,8 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     // A held machine with a mail program and nothing unread (api.mythosMailDevice): said from page data, no request
     mailEmpty: 'Nothing unread on {machine}. Nothing spent.',
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
+    // The same words as the run's (mythos.js nothingListening)
+    nothingListening: "Nothing on {machine} is listening, so there's nothing for me to attack from here. No tokens spent.",
     notYet: 'Not yet: {need} Nothing spent.',
     notYetBare: 'Not yet. Nothing spent.',
     attacked: 'Not now: someone is attacking you. Deal with them, then use {name}.',
@@ -439,7 +441,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             // Taken, with nothing more to gain: the notice alone, and no console
             if (reach.taken) {
                 if (typeof reach.waits === 'string') say(reach.waits ? 'notYet' : 'notYetBare', { need: reach.waits });
-                else say('taken', { machine: obj.scenarioData?.name || 'that machine' });
+                else say(reach.empty ? 'nothingListening' : 'taken', { machine: obj.scenarioData?.name || 'that machine' });
                 return;
             }
             // A run that costs tokens asks once, with its most and the balance; a no leaves Mythos
@@ -544,7 +546,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
                 if (reach?.reason === 'already_landed' && typeof api.mythosPersonMail === 'function'
                     && (await api.mythosPersonMail(npc.npcId)) !== 'none') return;
                 if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.();
-                sayText(reach?.text, { whole: reach?.reason === 'no_tokens' });
+                // Never cut on a phone: these end in what was sent or what to do next
+                sayText(reach?.text, { whole: ['no_tokens', 'needs_more', 'given_up'].includes(reach?.reason) });
                 return;
             }
             if (api.mythosPersonAsk && !(await api.mythosPersonAsk(reach))) return;

@@ -325,7 +325,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: bar and tokens on main; the role split is built, landing (`hack1/people`).
 
 ### M4 Prices
-- **Rules**: on a machine: looking it over 400, a run's first attack 800, each after 200; the price is shown before anything is spent (#1434). On a person: 100 for each post read (up to 8) and each message tried (up to 10); sending is free. A hint: 100, free when it has nothing useful to say or the player already holds the tool. Prices are fixed: realism streams leave them alone (1 Jan).
+- **Rules**: on a machine: looking it over 400, a run's first attack 800, each after 200; the price is shown before anything is spent (#1434). On a person: 100 for each post read (up to 8) and each message tried (up to 10); sending is free. A hint: 100, free when it has nothing useful to say or the player already holds the tool. Prices are fixed: realism streams leave them alone (1 Jan). A machine whose scan finds nothing listening costs nothing: Mythos says there is nothing for it to attack from here, and says it again free.
 - **Status**: machine prices on main; people and hint prices landing with M8 and M9.
 
 ### M5 Top-ups
@@ -345,7 +345,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: on main: with any session on a machine, Mythos isn't offered there. Stepping up with Mythos after the player finds the mistake is built and landing (branch `hack1/step-up-run`), not on main yet.
 
 ### M8 Aimed at a person
-- **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player. Where no email could win the person over, it makes at most three tries, then says what gave the emails away, and asking again is free; it doesn't stop early on somebody the player could still win by finding out more. Each part of the email says where its detail came from, and with nothing new to read it says so before asking to spend.
+- **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player. For somebody an email alone can't win (a page, or the server's own check, is needed) it writes no draft and charges for none: before any price it says it can only read about them, and it says so free once their posts are all read. Give that need to innocent people too, so it never marks the guilty. Where no email could win the person over, it makes at most three tries, then says what gave the emails away, and asking again is free; it doesn't stop early on somebody the player could still win by finding out more. Each part of the email says where its detail came from, and with nothing new to read it says so before asking to spend.
 - **Use / skip**: people with a feed and an email address. Never says who is guilty. Refusals never test who can be caught.
 - **Rules**: owner, 1 Jan 12:45 and 12:49, then the token split in M3.
 - **Set**: `networkView.assistant.people: true`; feed in `social.osint` profile with `npc`; mail contact's `targetId`. For a Con Artist whose Mythos works on people only, the mission needs at least four people Mythos can email.
