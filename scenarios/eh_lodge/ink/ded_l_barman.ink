@@ -187,7 +187,8 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 - lodge_fav_till_in and pq_ded_l_barman_taken and not pq_ded_l_barman_ready and not pq_ded_l_barman_handed and not kwame_drawer_noted:
     // The drawer is open but the admin login isn't cracked: say what is left (a live tester stopped here).
     ~ kwame_drawer_noted = true
-    Kwame Mensah: That's the drawer, thanks. I still need the admin password. All I've got is the hash on the printout I dropped at the end of the bar.
+    Kwame Mensah: That's the drawer, thanks. I still need the admin password.
+    Kwame Mensah: There's a printout I dropped at the end of the bar. Your laptop might make something of it.
 - doom_threshold_robes and not kwame_robes_noted:
     ~ kwame_robes_noted = true
     Kwame Mensah: They've had the undercroft open all evening. I don't go down there. Nobody asks me to.
@@ -327,7 +328,8 @@ Kwame Mensah: The float tally is in the till, and I only open it at close.
 
 === kwame_printout ===
 ~ kwame_printout_asked = true
-Kwame Mensah: The till admin record, from shift change. I dropped it on the floor at the end of the bar. Only the hash is on it, not the password.
+Kwame Mensah: The till admin record, from shift change. I dropped it on the floor at the end of the bar.
+Kwame Mensah: The password's on it, but scrambled. Your laptop might make something of it.
 -> hub.topics
 
 === kwame_talk_bar ===
