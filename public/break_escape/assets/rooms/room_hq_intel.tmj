@@ -84,66 +84,66 @@
   },
   {
    "data": [
-    701,
-    702,
-    703,
-    704,
-    705,
-    706,
-    707,
-    708,
-    709,
-    710,
-    711,
-    712,
-    713,
-    714,
-    715,
-    716,
-    717,
-    718,
-    719,
-    720,
-    721,
-    722,
-    723,
-    724,
-    725,
-    726,
-    727,
-    728,
-    729,
-    730,
-    731,
-    732,
-    733,
-    734,
-    735,
-    736,
-    737,
-    738,
-    739,
-    740,
-    741,
-    742,
-    743,
-    744,
-    745,
-    746,
-    747,
-    748,
-    749,
-    750,
-    791,
-    792,
-    793,
-    794,
-    795,
-    796,
-    797,
-    798,
-    799,
-    800
+    5000,
+    5001,
+    5002,
+    5003,
+    5004,
+    5005,
+    5006,
+    5007,
+    5008,
+    5009,
+    5010,
+    5011,
+    5012,
+    5013,
+    5014,
+    5015,
+    5016,
+    5017,
+    5018,
+    5019,
+    5020,
+    5021,
+    5022,
+    5023,
+    5024,
+    5025,
+    5026,
+    5027,
+    5028,
+    5029,
+    5030,
+    5031,
+    5032,
+    5033,
+    5034,
+    5035,
+    5036,
+    5037,
+    5038,
+    5039,
+    5040,
+    5041,
+    5042,
+    5043,
+    5044,
+    5045,
+    5046,
+    5047,
+    5048,
+    5049,
+    5090,
+    5091,
+    5092,
+    5093,
+    5094,
+    5095,
+    5096,
+    5097,
+    5098,
+    5099
    ],
    "height": 6,
    "id": 1,
@@ -234,7 +234,7 @@
    "name": "tables",
    "objects": [
     {
-     "gid": 109,
+     "gid": 6010,
      "height": 41,
      "id": 9,
      "name": "",
@@ -294,7 +294,7 @@
      "y": 56.0
     },
     {
-     "gid": 1300,
+     "gid": 6007,
      "height": 41,
      "id": 4,
      "name": "",
@@ -306,7 +306,7 @@
      "y": 98.0
     },
     {
-     "gid": 1627,
+     "gid": 6008,
      "height": 35,
      "id": 6,
      "name": "",
@@ -342,7 +342,7 @@
      "y": 54.0
     },
     {
-     "gid": 1209,
+     "gid": 6009,
      "height": 60,
      "id": 12,
      "name": "",
@@ -352,6 +352,18 @@
      "width": 29,
      "x": 258.0,
      "y": 94.0
+    },
+    {
+     "id": 14,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "gid": 6005,
+     "x": 138,
+     "y": 23,
+     "width": 62,
+     "height": 13
     }
    ],
    "opacity": 1,
@@ -455,7 +467,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 14,
+ "nextobjectid": 27,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7387,6 +7399,102 @@
     }
    ],
    "tilewidth": 60
+  },
+  {
+   "columns": 0,
+   "firstgid": 6000,
+   "grid": {
+    "height": 1,
+    "orientation": "orthogonal",
+    "width": 1
+   },
+   "margin": 0,
+   "name": "objects/camp_g",
+   "spacing": 0,
+   "tilecount": 11,
+   "tileheight": 52,
+   "tiles": [
+    {
+     "id": 0,
+     "image": "../art_holding/camp_g/objects/camp_g_box_stack.png",
+     "imagewidth": 29,
+     "imageheight": 46
+    },
+    {
+     "id": 1,
+     "image": "../art_holding/camp_g/objects/camp_g_boxes_low.png",
+     "imagewidth": 39,
+     "imageheight": 39
+    },
+    {
+     "id": 2,
+     "image": "../art_holding/camp_g/objects/camp_g_cardigan_seat.png",
+     "imagewidth": 32,
+     "imageheight": 43
+    },
+    {
+     "id": 3,
+     "image": "../art_holding/camp_g/objects/camp_g_chart_table.png",
+     "imagewidth": 56,
+     "imageheight": 52
+    },
+    {
+     "id": 4,
+     "image": "../art_holding/camp_g/objects/camp_g_map_rolls.png",
+     "imagewidth": 28,
+     "imageheight": 45
+    },
+    {
+     "id": 5,
+     "image": "../art_holding/camp_g/objects/camp_g_photo_string.png",
+     "imagewidth": 62,
+     "imageheight": 13
+    },
+    {
+     "id": 6,
+     "image": "../art_holding/camp_g/objects/camp_g_projector.png",
+     "imagewidth": 32,
+     "imageheight": 36
+    },
+    {
+     "id": 7,
+     "image": "../art_holding/camp_g/objects/hq_console9.png",
+     "imagewidth": 52,
+     "imageheight": 41
+    },
+    {
+     "id": 8,
+     "image": "../art_holding/camp_g/objects/hq_intel_chair_n9.png",
+     "imagewidth": 20,
+     "imageheight": 35
+    },
+    {
+     "id": 9,
+     "image": "../art_holding/camp_g/objects/qdc_filing_steel9.png",
+     "imagewidth": 29,
+     "imageheight": 47
+    },
+    {
+     "id": 10,
+     "image": "../art_holding/camp_g/objects/smalldesk9.png",
+     "imagewidth": 50,
+     "imageheight": 41
+    }
+   ],
+   "tilewidth": 62
+  },
+  {
+   "columns": 10,
+   "firstgid": 5000,
+   "image": "../art_holding/camp_g/intel/room_m08_intel_art.png",
+   "imageheight": 320,
+   "imagewidth": 320,
+   "margin": 0,
+   "name": "camp_g_intel_floor",
+   "spacing": 0,
+   "tilecount": 100,
+   "tileheight": 32,
+   "tilewidth": 32
   }
  ],
  "tilewidth": 32,

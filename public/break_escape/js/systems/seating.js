@@ -141,6 +141,8 @@ const FAMILIES = {
 // test/js/seating.test.mjs pins every table.
 const SWIVEL_SEATS = {
     'chair-exec-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
+    // recoloured from the exec frames (tools/recolour_exec_chair.py)
+    'chair-duty-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
     'chair-oak-rotate':        { family: 'oak32',    order: 'cw',  start: 'south' },
     'chair-darkgray-1-rotate': { family: 'office40', order: 'ccw', start: 'south' },
     'chair-grey-1-rotate':     { family: 'office40', order: 'ccw', start: 'south' },
@@ -163,6 +165,8 @@ const STATIC_SEATS = {
     exec_chair_back1: { facing: 'north', seat: [19, 26] },
     visitor_chair_back1: { facing: 'north', seat: [13, 22] },
     hq_intel_chair_n1: { facing: 'north', seat: [10, 16] },
+    // the painted intel room's recolour of it (art set m08_intel): same 20x35 shape, same seat
+    hq_intel_chair_n9: { facing: 'north', seat: [10, 16] },
     exec_chair_black1: { facing: 'south', seat: [16, 33] },
     aw_studio_chair_n1: { facing: 'north', seat: [16, 10] },
     m10_steel_chair1: { facing: 'south', seat: [8, 13] },

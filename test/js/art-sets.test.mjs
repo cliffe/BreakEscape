@@ -483,7 +483,31 @@ test('m07_architects_gambit: asks for the painted control room set by its room t
     for (const key of held) assert.ok(want.includes(key), key);
 });
 
-for (const m of MISSIONS.filter((x) => !SWITCHED[x] && x !== 'm04_critical_failure' && x !== 'm07_architects_gambit')) {
+// m08 keeps its room types: room_hq_ops, room_hq_intel and room_hq_interview carry the painted rooms, so the three
+// sets are chosen by `when`.
+test('m08_the_mole: asks for its three painted room sets by room type, and nothing else', { skip }, () => {
+    const sc = rendered.m08_the_mole;
+    const ids = ['m07_hq_ops', 'm08_intel', 'm08_interview'];
+    const want = ids.flatMap((id) => setFiles(id)).sort();
+    for (const view of [bootstrapOf(sc), sc]) {
+        assert.deepEqual([...art.artSetsForScenario(view)].sort(), ids);
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+    }
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(art.artSetsForRoom(room), [], id);
+    // every held picture each map draws is a file of the sets, under the key the engine asks for
+    for (const [type, floor] of [['room_hq_ops', 'camp_e_ops_floor'], ['room_hq_intel', 'camp_g_intel_floor'], ['room_hq_interview', 'camp_l_interview_floor']]) {
+        const map = JSON.parse(readFileSync(join(assets, 'rooms', `${type}.json`), 'utf8'));
+        const held = [];
+        for (const ts of map.tilesets) {
+            if (ts.image?.includes('art_holding/')) held.push(ts.name);
+            for (const tile of ts.tiles || []) if (tile.image?.includes('art_holding/')) held.push(basename(tile.image, '.png'));
+        }
+        assert.ok(held.includes(floor), `${type} draws the painted floor`);
+        for (const key of held) assert.ok(want.includes(key), `${type}: ${key}`);
+    }
+});
+
+for (const m of MISSIONS.filter((x) => !SWITCHED[x] && x !== 'm04_critical_failure' && x !== 'm07_architects_gambit' && x !== 'm08_the_mole')) {
     test(`${m}: requests no held art (bootstrap, full scenario and each room)`, { skip }, async () => {
         const sc = rendered[m];
         assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);

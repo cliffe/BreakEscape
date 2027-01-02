@@ -104,6 +104,9 @@ const M10_SECURITY = { screen: { area: [[241, 187, 27, 19], [272, 187, 25, 19], 
 // The gallery: a faint haze in the light from the slit windows
 const M10_GALLERY = { mist: { area: [90, 200, 190, 100], alpha: 0.1 } };
 const M10_GALLERY_LEFT = { mist: { area: [180, 200, 190, 100], alpha: 0.1 } };
+// m08: the operations floor's status wall (glass only), and the intelligence room's SIEM and threat map
+const M08_OPS_FLOOR = { screen: { area: [222, 130, 90, 54], strength: 0.45 } };
+const M08_INTEL = { screen: { area: [[85, 180, 69, 40], [243, 180, 68, 41]], strength: 0.45 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 // m05: the data centre's upload terminal (the orange screen on the desk) and the tape library's small display
 const M05_DATA_CENTER = { screen: { area: [[183, 232, 34, 24], [322, 175, 18, 14]], strength: 0.5 } };
@@ -210,4 +213,8 @@ export const CHAT_FX = {
     'm09_salvage_cage_blended.png': M09_SALVAGE_CAGE,
     'm09_sorensen_office.png': M09_SORENSEN_OFFICE,
     'm09_sorensen_office_blended.png': M09_SORENSEN_OFFICE,
+    'm08_operations_floor.png': M08_OPS_FLOOR,
+    'm08_operations_floor_blended.png': M08_OPS_FLOOR,
+    'm08_intel_analysis.png': M08_INTEL,
+    'm08_intel_analysis_blended.png': M08_INTEL,
 };

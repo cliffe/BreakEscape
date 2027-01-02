@@ -7088,11 +7088,71 @@
       "h": 30,
       "gid": 1645
     },
-    "visitor_chair_back1": {
+    "chair-duty-rotate1": {
       "id": 845,
+      "w": 38,
+      "h": 64,
+      "gid": 1646
+    },
+    "chair-duty-rotate2": {
+      "id": 846,
+      "w": 38,
+      "h": 64,
+      "gid": 1647
+    },
+    "chair-duty-rotate3": {
+      "id": 847,
+      "w": 38,
+      "h": 64,
+      "gid": 1648
+    },
+    "chair-duty-rotate4": {
+      "id": 848,
+      "w": 38,
+      "h": 64,
+      "gid": 1649
+    },
+    "chair-duty-rotate5": {
+      "id": 849,
+      "w": 38,
+      "h": 64,
+      "gid": 1650
+    },
+    "chair-duty-rotate6": {
+      "id": 850,
+      "w": 38,
+      "h": 64,
+      "gid": 1651
+    },
+    "chair-duty-rotate7": {
+      "id": 851,
+      "w": 38,
+      "h": 64,
+      "gid": 1652
+    },
+    "chair-duty-rotate8": {
+      "id": 852,
+      "w": 38,
+      "h": 64,
+      "gid": 1653
+    },
+    "m08_map_rack1": {
+      "id": 853,
+      "w": 50,
+      "h": 24,
+      "gid": 1654
+    },
+    "m08_chart_table1": {
+      "id": 854,
+      "w": 30,
+      "h": 44,
+      "gid": 1655
+    },
+    "visitor_chair_back1": {
+      "id": 855,
       "w": 26,
       "h": 38,
-      "gid": 1646
+      "gid": 1656
     }
   }
 }

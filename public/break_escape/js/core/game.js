@@ -246,12 +246,12 @@ export const ROOM_MAPS = [
     tilemapTiledJSON('room_qdc_vault', 'rooms/room_qdc_vault.json'), // m05 QDC key vault: key safes, HSM racks, upload terminal (2x2 GU)
     tilemapTiledJSON('room_hq_lobby', 'rooms/room_hq_lobby.json'), // m08 SAFETYNET HQ lobby: reception, alert screen, memorial wall, security line (2x2 GU)
     tilemapTiledJSON('room_hq_director', 'rooms/room_hq_director.json'), // m08 SAFETYNET Director's office: desk on a rug, safe, bookcase, credenza (2x2 GU)
-    tilemapTiledJSON('room_hq_ops', 'rooms/room_hq_ops.json'), // m08 SAFETYNET operations floor: status wall, desks, print tray (2x2 GU)
-    tilemapTiledJSON('room_hq_intel', 'rooms/room_hq_intel.json'), // m08 SAFETYNET intelligence analysis: tactical board, console, desk (2x1 GU, 10x6)
+    tilemapTiledJSON('room_hq_ops', 'rooms/room_hq_ops.json'), // m08 SAFETYNET operations floor, painted (camp_e): its floor sheet and props load with art set m07_hq_ops (2x2 GU)
+    tilemapTiledJSON('room_hq_intel', 'rooms/room_hq_intel.json'), // m08 SAFETYNET intelligence analysis, painted (camp_g): its floor sheet and props load with art set m08_intel (10x6)
     tilemapTiledJSON('room_hq_servers', 'rooms/room_hq_servers.json'), // m08 SAFETYNET server room: two rack rows, GitList and relay desks (2x2 GU)
     tilemapTiledJSON('room_hq_archives', 'rooms/room_hq_archives.json'), // m08 SAFETYNET security archives: shelves, mobile stack, desks (2x1 GU, 10x6)
     tilemapTiledJSON('room_hq_crypto', 'rooms/room_hq_crypto.json'), // m08 SAFETYNET cryptography lab: key cabinet, cipher board, Enigma, desks (2x2 GU)
-    tilemapTiledJSON('room_hq_interview', 'rooms/room_hq_interview.json'), // m08 SAFETYNET interrogation suite: table, mirror, evidence wall (2x2 GU)
+    tilemapTiledJSON('room_hq_interview', 'rooms/room_hq_interview.json'), // m08 SAFETYNET interrogation suite, painted (camp_l): its floor sheet and props load with art set m08_interview (2x2 GU)
     tilemapTiledJSON('room_hq_break', 'rooms/room_hq_break.json'), // m08 SAFETYNET staff room: kitchenette, coffee machine, three lockers, tables (2x2 GU)
     tilemapTiledJSON('room_qdc_lab', 'rooms/room_qdc_lab.json'), // m05 QDC Heisenberg lab: cryostat, laser bench, glovebox, lab bench (2x2 GU)
     tilemapTiledJSON('room_pnw_checkpoint', 'rooms/room_pnw_checkpoint.json'), // m07 PNW Grid security checkpoint: guard counter, muster board, screening lane (2x2 GU)
@@ -670,6 +670,8 @@ export function preload() {
     this.load.image('hq_evidence_pinboard1', 'objects/hq_evidence_pinboard1.png');
     this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
     this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
+    this.load.image('m08_map_rack1', 'objects/m08_map_rack1.png');
+    this.load.image('m08_chart_table1', 'objects/m08_chart_table1.png');
     this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
     this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
     this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
@@ -1971,7 +1973,11 @@ export function preload() {
     this.load.image('chair-exec-rotate6', 'objects/chair-exec-rotate6.png');
     this.load.image('chair-exec-rotate7', 'objects/chair-exec-rotate7.png');
     this.load.image('chair-exec-rotate8', 'objects/chair-exec-rotate8.png');
-    
+    // Grey duty chair: the exec chair recoloured (tools/recolour_exec_chair.py), same frames.
+    for (let i = 1; i <= 8; i++) {
+        this.load.image(`chair-duty-rotate${i}`, `objects/chair-duty-rotate${i}.png`);
+    }
+
     // Oak banker's swivel chair rotation images (lodge office), frame 1 south, clockwise
     this.load.image('chair-oak-rotate1', 'objects/chair-oak-rotate1.png');
     this.load.image('chair-oak-rotate2', 'objects/chair-oak-rotate2.png');
