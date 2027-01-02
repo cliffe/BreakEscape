@@ -43,6 +43,9 @@ VAR brooks_doing_no = false
 VAR brooks_doing_done = false
 // The Examiner already holds a PIN cracker, so gets the sandwich instead.
 VAR r_role_examiner = false
+// Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
+VAR con_brooks = false
+VAR rap_brooks = false
 
 === function brooks_done() ===
 ~ return pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed
@@ -109,6 +112,8 @@ Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's
 + {favour_open() and fav_brooks_taken and brooks_doing_done} [Your engine fuse is reset. #kind:favour] -> give_favour
 + {not brooks_done()} [{tc_mark_brooks: About the 08:40 email|About something you found} #kind:show #needs:tc_mark_brooks] -> mark_talk
 * {not brooks_done() and not brooks_job_heard} [What's wrong with the engine? #kind:ask] -> job
+* {con_brooks and not brooks_done() and not pq_brooks_lost and not pq_finale} [Pilar on the Skerry says you're the best engineer she's worked with. #kind:con] -> say_con
+* {rap_brooks and not brooks_done() and not pq_brooks_lost and not pq_finale} [Saw your post — if that fuel filter's not listed, I'll swim with you. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - brooks_done():
@@ -127,6 +132,19 @@ Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's
 ~ brooks_job_heard = true
 Aaliyah Brooks: Seven people asked me for that login. I complained twice. Nobody listens to the engineer.
 Aaliyah Brooks: The Wi-Fi's fine, I'm never off it.
+-> hub.topics
+
+// Con (CONTRACT s12): a light bluff, a friend in common (Pilar, off the Skerry). Same words whatever her role; it
+// wins her over and tells nothing. Never repeats her good moment (the look-alike email).
+=== say_con ===
+Aaliyah Brooks: Pilar said that? She's soft on me, always was. #moment:brooks_con
+Aaliyah Brooks: Ta, though. You're all right, you.
+-> hub.topics
+
+// Rapport (CONTRACT s12): common ground from her crew-page post about the spares list. Same words whatever her role.
+=== say_rapport ===
+Aaliyah Brooks: Ha, you read that? #moment:brooks_rapport
+Aaliyah Brooks: Get your trunks ready, then. Good to know someone's paying attention.
 -> hub.topics
 
 // The story mark (phishing). True whatever her role. Blaming the sender goes down well; rubbing it in does not.
