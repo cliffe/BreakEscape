@@ -76,6 +76,16 @@ function fakeLook(h, { findings = [], keyringChanged = false, status = null, hol
 }
 
 const press = (h) => h.scene.dispatch({ action: 'look-round', target: PC });
+/** A PC's look state less its items (the things listed to compare). */
+const bare = (st) => { const { items, ...rest } = st || {}; return rest; };
+/** Test on the "This machine" item with this key, as the Panels button sends it. */
+const testItem = (h, item) => h.scene.dispatch({ action: 'look-test', target: PC, ids: { item } });
+/** As after a Test whose answer left the finding to be tested again: drawn, with its offers. */
+function reveal(h, id = FID) {
+    h.scene.lookShown.add(id);
+    h.scene.view = h.scene.foldLocal(h.scene.view);
+    h.scene.redraw();
+}
 // The last view's refetch timer would keep node running
 test.after(() => window.MinigameFramework?.endMinigame?.(false, null));
 
@@ -125,10 +135,13 @@ test('a look sends all four, is busy while out, ignores a second press, then sho
     look.release();
     await first;
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
-    assert.deepEqual(h.row().findings, [FINDING]);
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: LOOK, unread: [] });
+    // Held, but not drawn and not offered until its own item is tested: the rule is listed with Test like any item
+    assert.deepEqual(h.row().findings, []);
+    assert.deepEqual(h.row().localFindings, [FINDING]);
+    assert.deepEqual(h.handed().view.looks[PC].items.filter(i => i.line === 'sudo'), [{ line: 'sudo', key: 'sudo:0', state: 'open', rule: LOOK[0].rule }]);
     assert.deepEqual(h.sessions.localOf(PC).looked, ALL);
-    assert.deepEqual(h.handed().offers.filter(o => o.action === 'confirm').map(o => o.target), [FID]);
+    assert.deepEqual(h.handed().offers.filter(o => o.action === 'confirm').map(o => o.target), []);
     assert.equal(h.calls.filter(c => c[0] === 'network').length, 1);
     assert.equal(h.refreshes, 0);
     // All four done: a further press sends nothing
@@ -145,7 +158,7 @@ test('a look-round button inside the row reaches the request through the Panels 
     button.click();
     await settle(12);
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [], unread: [] });
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: [], unread: [] });
 });
 
 test('keyringChanged refreshes the keyring once', async () => {
@@ -180,11 +193,16 @@ test('after a reload the looks and finds come back from the saved session data',
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ALL });
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
-    assert.deepEqual(h.row().findings, [FINDING]);
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: LOOK, unread: [] });
+    // An untested find stays out of sight after a reload too; a settled one comes back drawn
+    assert.deepEqual(h.row().findings, []);
+    const done = serverBody();
+    done.footholds[0].hosts[0].localFindings = [{ ...FINDING, status: 'confirmed' }];
+    const again = await open({ body: done, look: LOOK, looked: ALL });
+    assert.deepEqual(again.row().findings, [{ ...FINDING, status: 'confirmed' }]);
 });
 
-test('Run on a local finding tests then runs it with `pc` and no foothold, and notes the session', async () => {
+test('Test on its item sends the confirm with `pc`; then Run runs it with no foothold, and notes the session', async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ALL });
@@ -199,6 +217,8 @@ test('Run on a local finding tests then runs it with `pc` and no foothold, and n
         calls.push(['technique', foothold, params]);
         return { success: true, grant: 'session', session: { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin', look: LOOK, looked: ALL } };
     };
+    assert.equal(h.scene.currentOffers().some(o => o.ids?.findingId === FID), false);
+    await testItem(h, 'sudo:0');
     const use = h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID);
     assert.ok(use);
     await h.scene.dispatch(use);
@@ -212,14 +232,14 @@ test('Run on a local finding tests then runs it with `pc` and no foothold, and n
     assert.deepEqual(h.sessions.localOf(PC), { look: LOOK, looked: ALL });
 });
 
-test('a confirm answer is drawn at once and survives a redraw before the refetch', async () => {
+test('a Test answer is drawn once the wait is over and survives a redraw before the refetch', async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
-    const h = await open({ body });
+    const h = await open({ body, look: LOOK, looked: ALL });
     window.ApiClient.networkConfirm = async () => ({ success: true, finding: { ...FINDING, status: 'confirmed' } });
     window.ApiClient.network = async () => { throw new Error('down'); };
     window.networkLinks.view = async () => ({ ok: false, reason: 'error' });
-    await h.scene.perform(h.scene.currentOffers().find(o => o.action === 'confirm'));
+    await testItem(h, 'sudo:0');
     h.scene.redraw();
     assert.equal(h.row().findings[0].status, 'confirmed');
     assert.equal(h.row().localFindings[0].status, 'confirmed');
@@ -229,6 +249,7 @@ test('a hint on a local finding asks the look route, repeating only looks alread
     const body = serverBody({ hints: 'ask' });
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, looked: ['sudo'] });
+    reveal(h);
     const calls = [];
     window.ApiClient.networkLook = async (pc, via, opts) => {
         calls.push([pc, via, opts]);
@@ -245,6 +266,7 @@ test('the scene hands the console no local finding and no offer on one, and comm
     body.footholds[0].networks = [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }];
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ALL, params: { skin: 'gui' } });
+    reveal(h);
     const seen = h.scene.terminalView();
     for (const o of h.scene.currentOffers().filter(x => x.ids?.findingId === FID)) {
         assert.doesNotThrow(() => commandFor(o, seen), o.action);
@@ -293,8 +315,10 @@ test('both halves: press the button, lines and find appear, Run takes admin, and
     await settle(12);
     assert.deepEqual(look.calls, [[PC, ALL]]);
     assert.equal(lines().length, 4);
-    assert.ok(lines()[0].includes(LOOK[0].rule), lines()[0]);
-    assert.ok(li().querySelector('[data-finding="f3"]'));
+    // The rule is listed under its line with Test; the find shows only once that Test is answered
+    const rule = li().querySelector('[data-look-line="sudo"] + ul [data-look-item]');
+    assert.equal(rule.querySelector('.network-look-text').textContent, LOOK[0].rule);
+    assert.equal(li().querySelector('[data-finding="f3"]'), null);
     const calls = [];
     const confirmed = { ...FINDING, status: 'confirmed', kindHidden: undefined };
     const admin = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin', look: LOOK, looked: ALL };
@@ -308,6 +332,12 @@ test('both halves: press the button, lines and find appear, Run takes admin, and
         h.body.footholds[0].hosts[0].session = { username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
         return { success: true, grant: 'session', session: admin };
     };
+    rule.querySelector('[data-action="look-test"]').click();
+    await new Promise(r => setTimeout(r, 750));
+    await settle(12);
+    assert.deepEqual(calls, ['confirm']);
+    assert.ok(li().querySelector('[data-finding="f3"]'));
+    assert.equal(li().querySelector('[data-look-item="sudo:0"] [data-action]'), null, 'the tested item has no button left');
     await h.scene.dispatch(h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID));
     await settle(12);
     assert.deepEqual(calls, ['confirm', 'technique']);
@@ -319,16 +349,16 @@ test('both halves: press the button, lines and find appear, Run takes admin, and
     const again = await open({ body: clone(h.body), look: LOOK, looked: ALL });
     const row = again.scene.container.querySelector(`li[data-host-id="${PC}"]`);
     assert.equal(row.querySelectorAll('[data-look-line]').length, 4);
-    assert.ok(row.querySelector('[data-look-line]').textContent.includes(LOOK[0].rule));
+    assert.equal(row.querySelector('[data-look-item="sudo:0"] .network-look-text').textContent, LOOK[0].rule);
     assert.ok(row.querySelector('[data-finding="f3"]'));
 });
 
-test('a find from a single look shows at once, without the four lines', async () => {
+test('a find from a single look is not drawn until tested; Look round is still there', async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [FINDING];
     const h = await open({ body, look: LOOK, looked: ['sudo'] });
     const li = h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
-    assert.ok(li.querySelector('[data-finding="f3"]'));
+    assert.equal(li.querySelector('[data-finding="f3"]'), null);
     assert.equal(li.querySelectorAll('[data-look-line]').length, 0);
     assert.ok(li.querySelector('[data-action="look-round"]'));
 });
@@ -368,6 +398,8 @@ test('one local find: the Friendly view and the Console agree, before use, after
             ? shown(h.scene.renderer.view, h.scene.renderer.offers)
             : shown(h.scene.view, h.scene.currentOffers()));
         await press(h);
+        // Panels draw the find once it is tested (the Console lists it from the look itself)
+        if (skin === 'gui') reveal(h);
         if (skin === 'cli') { if (h.scene.mounted !== 'cli') assert.equal(h.scene.pressSkin('cli'), true, `mounted ${h.scene.mounted} ${h.scene.status}`); await settle(); }
         const found = read();
         const offers = skin === 'cli' ? h.scene.renderer.offers : h.scene.currentOffers();
@@ -412,7 +444,8 @@ test('Look round is offered and works on a claimed session, whose row carries no
     const look = fakeLook(h, { findings: [FINDING] });
     await press(h);
     assert.deepEqual(look.calls, [[PC, ALL]]);
-    assert.deepEqual(h.row().findings, [FINDING]);
+    assert.deepEqual(h.row().localFindings, [FINDING]);
+    assert.deepEqual(h.row().findings, []);
 });
 
 // A PC with a find on it, as the open view holds it: on the list, with a Test and a Run
@@ -420,6 +453,7 @@ const withFind = async () => {
     const body = serverBody();
     body.footholds[0].hosts[0].localFindings = [clone(FINDING)];
     const h = await open({ body, look: LOOK, looked: ALL });
+    reveal(h);
     h.finds = () => (h.row().findings || []).filter(f => f.local).map(f => f.id);
     h.findOffers = () => h.scene.currentOffers().filter(o => o.ids?.findingId === FID || o.target === FID).map(o => o.action);
     assert.deepEqual(h.finds(), [FID]);
@@ -495,7 +529,7 @@ test('with a planted settings path, Look round leaves the file; Read the file po
     assert.deepEqual(await act(h, 'read-settings'), { sent: false });
     await act(h, 'look-round');
     assert.deepEqual(look.calls, [['sudo', 'cron', 'perms']]);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [FILE] });
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: LOOK, unread: [FILE] });
     assert.deepEqual(h.row().findings ?? [], []);
     look.hold = true;
     const out = act(h, 'read-settings');
@@ -510,7 +544,7 @@ test('with a planted settings path, Look round leaves the file; Read the file po
     await out;
     assert.deepEqual(shown, [[PC, true]], 'what the file held is scrolled into view');
     assert.deepEqual(look.calls[1], ['config']);
-    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [...LOOK, SETTINGS], unread: [] });
+    assert.deepEqual(bare(h.handed().view.looks[PC]), { done: true, busy: false, entries: [...LOOK, SETTINGS], unread: [] });
     assert.deepEqual(h.row().findings, [found]);
 });
 
@@ -523,7 +557,7 @@ test('an unread settings file draws the same on a PC with a mistake and a clean 
     };
     const clean = await seen(null);
     assert.deepEqual(await seen([SETTINGS]), clean);
-    assert.match(clean[0], /read-settings/);
+    assert.match(clean[0], /data-action="look-test"[^>]*>Read the file</);
 });
 
 test('with no planted settings path for the system, Look round still posts all four', async () => {
