@@ -1083,12 +1083,13 @@ export class NetworkViewMinigame extends MinigameScene {
      */
     lookPlace(pcId, key) {
         const f = this.focusedControl();
-        if (!key || f?.action !== 'look-test' || f.id !== pcId || f.sub !== key) return { stop() {}, moveOn: () => false };
+        if (!key || f?.action !== 'look-test' || f.id !== pcId || f.sub !== key) return { keys: false, stop() {}, moveOn: () => false };
         const scroll = this.renderer.byKeyboard?.() === true;
         let moved = false;
         const onMove = (e) => { if (e.target?.closest?.('[data-look-item]')?.dataset.lookItem !== key) moved = true; };
         document.addEventListener('focusin', onMove);
         return {
+            keys: scroll,
             stop: () => document.removeEventListener('focusin', onMove),
             moveOn: (found) => {
                 let given = false;
@@ -1163,7 +1164,8 @@ export class NetworkViewMinigame extends MinigameScene {
         try { out = await this.sendLook(pcId, 'read-settings', ['config']); } finally { place.stop(); }
         if (out.sent && !this._reported && !this._ending) {
             const given = place.moveOn([...ids()].find(id => !before.has(id)) ?? null);
-            if (given && out.answer && out.answer.success !== false) this._safely('scroll', () => this.renderer.showRead?.(pcId));
+            // After a tap nothing has moved since the look put it in view
+            if (given && place.keys && out.answer && out.answer.success !== false) this._safely('scroll', () => this.renderer.showRead?.(pcId));
         }
         return out;
     }

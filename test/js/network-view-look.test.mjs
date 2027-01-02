@@ -1046,7 +1046,7 @@ test('after a find by keyboard, a control the styles hide is passed over, and wi
 });
 
 test('after Read on a settings file the focus moves on too, and a refused one keeps it', async () => {
-    for (const [look, ok] of [[[SETTINGS], true], [[], true], [[SETTINGS], false]]) {
+    for (const [look, ok, keys] of [[[SETTINGS], true, true], [[SETTINGS], true, false], [[], true, true], [[SETTINGS], false, true]]) {
         const h = await openItems('linux', look);
         const item = [...h.li().querySelectorAll('[data-look-line="config"] + ul [data-look-item]')].find(e => e.textContent.includes(FILE));
         const key = item.dataset.lookItem;
@@ -1057,10 +1057,14 @@ test('after Read on a settings file the focus moves on too, and a refused one ke
             row.localFindings = [...(row.localFindings || []), ...found];
             return { success: true, looked: ALL, findings: clone(row.localFindings) };
         };
+        const reads = [];
+        h.scene.renderer.showRead = (id) => { reads.push(id); };
+        h.scene.renderer.byKeyboard = () => keys;
         const b = item.querySelector('[data-action="look-test"]');
         b.focus();
         b.click();
         await wait(900);
+        assert.equal(reads.length, !ok ? 0 : keys ? 2 : 1, 'a tap scrolls once');
         const at = document.activeElement;
         assert.ok(h.li().contains(at) && at.dataset.action, `${look.length} ${ok}: ${at.outerHTML.slice(0, 90)}`);
         if (!ok) assert.equal(at.closest('[data-look-item]')?.dataset.lookItem, key);
