@@ -770,7 +770,7 @@ export const QUESTS_STRINGS = Object.freeze({
     relicGiven: 'You gave <item> to <name>.',
     relicGivenNone: 'You gave <name> what they asked for.',
     // beaten in a fight before any hand-in: the errand is over, whoever they turned out to be
-    relicOff: 'Off. You fought <name>.',
+    relicOff: 'Too late. You fought <name>.',
     stampCircle: 'In the circle',
     departedCircle: 'Gone below to join the rite.',
     stampHelped: 'Helped',

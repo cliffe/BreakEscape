@@ -1618,6 +1618,8 @@ export function installDeductionRuntime({
     // openAccusations: member -> when the accusation was made (memory only; a reload is settled by the server's
     // case-read sweep). The calls ride the existing events: npc_ko and player_ko. Nothing here reads a role.
     const openAccusations = new Map();
+    // Everyone accused so far, settled or not: their favour is closed for good (case view `accused`, plus this session's)
+    const everAccused = new Set(Array.isArray(kase.accused) ? kase.accused : []);
     let bodySearch = null; // body-search.js handle while the case view has searchBody
     const settleBusy = new Set();
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1816,8 +1818,8 @@ export function installDeductionRuntime({
         try {
             let yes = false;
             // The corner X is the way out (one-X rule): one named button, no Cancel
-            // the errand is mentioned only when one was taken and not handed over; a mission's own accuseConfirm covers both
-            const errand = readG(`pq_${s}_taken`) === true && readG(`pq_${s}_handed`) !== true;
+            // the errand is mentioned only when one was taken, not handed over and not already closed by an accusation; a mission's own accuseConfirm covers both
+            const errand = readG(`pq_${s}_taken`) === true && readG(`pq_${s}_handed`) !== true && !everAccused.has(s);
             const own = (k) => typeof deduction.strings?.[k] === 'string' && deduction.strings[k].trim() !== ''; // as the strings table
             const question = errand || (own('accuseConfirm') && !own('accuseConfirmNoErrand')) ? S.accuseConfirm : S.accuseConfirmNoErrand;
             try { yes = await ask(fillString(question, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
@@ -1831,6 +1833,7 @@ export function installDeductionRuntime({
             try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
             if (answer && answer.ok === true) {
                 lostUnsearched.delete(s);
+                everAccused.add(s);
                 openAccusations.set(s, Date.now());
                 // An answer so late that the rite is already up: the accusation stands, but no fight starts behind it
                 if (riteHandle && riteHandle.isOpen()) return { started: false, reason: 'rite' };
