@@ -100,6 +100,7 @@ import { allHeldTried } from './hail-mary.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
+import { advisoryTag, shownWords } from './advisory-tag.js';
 import { assistantSettings, roleTokens, worksOnMachines, fillLine } from './mythos.js';
 import { TerminalRenderer, keptPrompt } from './network-view-terminal.js';
 import { resetLocal, noteGone, NO_SESSION_TEXT, lookOf, adminAt } from './local-console.js';
@@ -1703,7 +1704,10 @@ export class NetworkViewMinigame extends MinigameScene {
         // With every matching attack tried, the notice (the Terminal's `show` draws it) says none fits
         const spent = action === 'use' && this.noneFits(target, answer);
         // Mythos says itself that nothing is listening (hail-runner.js): its run raises no second notice
-        this.showNotice(boxed || (empty && this.hail?.running) ? null : spent ? `${refusalLine(answer, this.view, target, { next: false })} ${NONE_FIT_TEXT}` : refusalLine(answer, this.view, target),
+        const seen = this.terminalView();
+        const aimed = findFinding(seen, parseUseTarget(target)?.finding ?? target)?.finding ?? null;
+        const words = (line) => shownWords(seen, aimed, line);
+        this.showNotice(boxed || (empty && this.hail?.running) ? null : spent ? `${words(refusalLine(answer, this.view, target, { next: false }))} ${NONE_FIT_TEXT}` : words(refusalLine(answer, this.view, target)),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
@@ -2199,10 +2203,13 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         const findings = rowFindings(r);
         if (findings.length) {
+            const seen = this.terminalView();
+            const masked = (id) => findFinding(seen, id)?.finding ?? null;
             out.findings = findings.map(f => ({
+                advisory: advisoryTag(seen, masked(f.id)) || null,
                 alias: f.alias ?? null, id: f.id, service: f.service ?? null, class: f.class ?? null,
-                severity: f.severity ?? null, summary: findingSummary(f), status: f.status ?? null,
-                fixed: isFixed(f), needs: findingNeeds(f), reason: falseReason(f) || null,
+                severity: f.severity ?? null, summary: shownWords(seen, masked(f.id), findingSummary(f)), status: f.status ?? null,
+                fixed: isFixed(f), needs: findingNeeds(f), reason: shownWords(seen, masked(f.id), falseReason(f)) || null,
                 // The alias is a select control only while a card is held (drawn above); with none it is a plain chip
                 ...(this.mounted === 'gui' && techniqueList(this.view).length ? { select: `[data-host-id="${r.id}"] [data-finding="${f.alias}"] [data-action="select-finding"]` } : {}),
                 selected: this.selectedFinding === f.id,

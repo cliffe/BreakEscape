@@ -40,6 +40,7 @@ import { allHeldTried } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt, machineName } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
+import { shownWords } from './advisory-tag.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -1326,7 +1327,7 @@ export class MapRenderer extends PanelsRenderer {
         const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
         const machine = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
         // With two to choose between, the one this Run is for is said in its own words
-        const which = mine && findings.length > 1 ? `: ${findingSummary(mine.finding)}` : '';
+        const which = mine && findings.length > 1 ? `: ${shownWords(this.seen, this.seenFinding(mine.finding.id), findingSummary(mine.finding))}` : '';
         const line = mine && card ? `${card.name} on ${machine}${which}` : MAP_TEXT.pickAttack;
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
@@ -1395,14 +1396,16 @@ export class MapRenderer extends PanelsRenderer {
     /** A Run's answer, kept under its finding: what it got and what next, or why not and what to try. */
     noteRunResult(action, offer, answer, findingId, seen) {
         if (this._said) this._said.result = '';
+        // A refusal can repeat the finding's own words: shown as the finding shows them
+        const words = (line) => shownWords(seen, findFinding(seen, findingId)?.finding ?? null, line);
         const hostId = findFinding(this.view, findingId)?.row.id ?? null;
         if (action === 'confirm') {
             // A test that passed says nothing here (the Run goes on); a test that failed is the Run's answer
             if (answer && answer.success !== false && answer.finding?.status !== 'false') { this.results.delete(findingId); return; }
             const falseFound = answer?.finding?.status === 'false';
             const lines = falseFound
-                ? [refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId)]
-                : [refusalLine(answer, seen, findingId)];
+                ? [words(refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId))]
+                : [words(refusalLine(answer, seen, findingId))];
             this.results.set(findingId, { ok: false, falseFound, lines });
             return;
         }
@@ -1414,8 +1417,8 @@ export class MapRenderer extends PanelsRenderer {
             return;
         }
         // `bare`: a wrong pick's line without its try-next, for when no other attack is left to try
-        const bare = isWrongPick(answer) ? refusalLine(answer, seen, offer.target, { findingShown: true, next: false }) : '';
-        this.results.set(findingId, { ok: false, bare, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
+        const bare = isWrongPick(answer) ? words(refusalLine(answer, seen, offer.target, { findingShown: true, next: false })) : '';
+        this.results.set(findingId, { ok: false, bare, lines: [words(refusalLine(answer, seen, offer.target, { findingShown: true }))] });
     }
 
     // -----------------------------------------------------------------------------------------

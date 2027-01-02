@@ -23,7 +23,9 @@ process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'minigames/network-view/attack-order.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js',
-    'minigames/network-view/network-view-panels.js', 'minigames/network-view/cli-gen/local-look.js']) {
+    'minigames/network-view/network-view-panels.js', 'minigames/network-view/cli-gen/local-look.js',
+    'minigames/network-view/advisory-tag.js', 'minigames/network-view/cli-gen/defaults.js', 'minigames/network-view/realism/advisory.js',
+    'minigames/network-view/terminal-addresses.js', 'minigames/network-view/terminal-clock.js', 'minigames/network-view/cli-gen/host-address.js']) {
     mkdirSync(dirname(join(tmp, rel)), { recursive: true });
     writeFileSync(join(tmp, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -40,8 +42,9 @@ const ALLOWED = Object.freeze({
     'network-view-panels.js': [
         '../../utils/escape-html.js', '../../utils/compromise-bolt.js',
         './ops-model.js', './view-texts.js', './view-controls.js', './attack-fit.js', './attack-words.js',
-        './cli-gen/local-look.js'
-    ]
+        './cli-gen/local-look.js', './advisory-tag.js'
+    ],
+    'advisory-tag.js': ['./cli-gen/defaults.js', './terminal-addresses.js']
 });
 
 const importsOf = (src) => [...src.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+'([^']+)'/gm)].map(m => m[1])

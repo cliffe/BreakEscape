@@ -703,6 +703,7 @@
 
 .network-finding-alias,
 .network-finding-class,
+.network-finding-advisory,
 .network-finding-severity,
 .network-finding-status,
 .network-finding-fixed,
@@ -713,6 +714,13 @@
     max-width: 100%;
     box-sizing: border-box;
     overflow-wrap: anywhere;
+}
+
+/* An advisory id stays whole: never broken at its hyphens, and cut short before it overflows */
+.network-finding-advisory {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .network-severity-high { border-color: #a24b4b; }

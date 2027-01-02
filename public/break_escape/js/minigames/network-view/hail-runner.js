@@ -19,6 +19,7 @@ import {
     findTechnique, rowFindings, isWrongPick, refusalText, rowServices, checkTarget, parseCheckTarget, findingNeeds, needLine, isFixed, workedOn, maskKinds, techniqueList
 } from './ops-model.js';
 import { onPeople } from './attack-order.js';
+import { advisoryTag } from './advisory-tag.js';
 import { appendLine, logFor } from './terminal-format.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
@@ -437,6 +438,19 @@ async function findThenScan(scene, rowId, h, spend, looked) {
 }
 
 /**
+ * A finding's name in Mythos's lines: its alias, with its advisory number where the screen shows one.
+ * Read from the masked view, taken once for the machine.
+ */
+function namer(scene, rowId) {
+    const { view, row } = seenMachine(scene.terminalView(), rowId, scene.kindShown);
+    return (f, fallback) => {
+        const name = f.alias ?? fallback;
+        const tag = advisoryTag(view, rowFindings(row).find(x => x.id === f.id));
+        return tag ? `${name} (${tag})` : name;
+    };
+}
+
+/**
  * Check each service that holds no finding yet, then confirm each untested finding: the player's
  * own Check and Confirm. Resolves a reason to stop, or null.
  */
@@ -469,7 +483,7 @@ async function lookOver(scene, rowId, h, spend) {
     for (const f of rowFindings(rowNow())) {
         if (f.status !== 'unconfirmed') continue;
         const on = serviceShown(rowNow(), f.id);
-        const why = await send('confirm', f.id, 'confirm', { finding: f.alias ?? 'the finding', on: on ? ` on ${on}` : '' });
+        const why = await send('confirm', f.id, 'confirm', { finding: namer(scene, rowId)(f, 'the finding'), on: on ? ` on ${on}` : '' });
         if (why) return why;
     }
     return h.stopped || gone() ? 'stopped' : null;
@@ -481,9 +495,10 @@ const EMPTY_TEXT = 'Nothing on it is listening.';
 /** Why each finding that gets no attack is left out, one line each. */
 function saySkipped(scene, row, queue) {
     const a = scene.assistant;
+    const name = namer(scene, row.id);
     for (const f of rowFindings(row)) {
         if (queue.some(r => r.findingId === f.id)) continue;
-        const finding = f.alias ?? 'One finding';
+        const finding = name(f, 'One finding');
         const unmet = findingNeeds(f).find(n => n.met !== true);
         if (f.status === 'false') say(scene, 'falseFinding', { finding });
         else if (isFixed(f)) say(scene, 'fixedFinding', { finding });
