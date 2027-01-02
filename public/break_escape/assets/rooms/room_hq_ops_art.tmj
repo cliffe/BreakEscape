@@ -679,18 +679,6 @@
    "name": "table_items",
    "objects": [
     {
-     "gid": 202,
-     "height": 14,
-     "id": 8,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 16,
-     "x": 122.12,
-     "y": 182.7
-    },
-    {
      "gid": 372,
      "height": 24,
      "id": 13,

@@ -580,6 +580,18 @@
      "width": 16,
      "x": 14.0,
      "y": 160.0
+    },
+    {
+     "gid": 897,
+     "height": 45,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 262,
+     "y": 100
     }
    ],
    "opacity": 1,
@@ -750,6 +762,17 @@
      "width": 30,
      "x": 198.0,
      "y": 244.0
+    },
+    {
+     "height": 10,
+     "id": 33,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 264,
+     "y": 90
     }
    ],
    "opacity": 1,
@@ -760,7 +783,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 30,
+ "nextobjectid": 34,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3193,7 +3216,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 502,
+   "tilecount": 504,
    "tileheight": 60,
    "tiles": [
     {
@@ -6207,6 +6230,18 @@
      "image": "../objects/planter-fig1-top-ani1.png",
      "imageheight": 61,
      "imagewidth": 40
+    },
+    {
+     "id": 512,
+     "image": "../objects/m10_coat_hooks1.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 513,
+     "image": "../objects/lodge_gb_coat2.png",
+     "imageheight": 36,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60
