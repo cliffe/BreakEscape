@@ -1131,6 +1131,17 @@
         white-space: normal;
     }
 
+    /* The mail button: two lines at most beside the assistant's other button; one line, as wide as it needs,
+       where the assistant has nothing else in the bar (Run may sit beside it) */
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button[data-assistant-mail] {
+        max-width: 136px;
+    }
+
+    .nv-runbar:not(:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail:not([data-assistant-mail]))) > .minigame-button[data-assistant-mail] {
+        max-width: none;
+        white-space: nowrap;
+    }
+
     /* The picked attack is marked in the list above: here for screen readers only */
     .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .nv-runbar-pick {
         position: absolute;
@@ -1144,8 +1155,18 @@
 
 /* The longest label on two lines, not three, where the bar has the width for it */
 @media (orientation: landscape) and (max-height: 460px) and (min-width: 800px) {
-    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button[data-assistant-mail] {
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail:not([data-assistant-mail])) > .minigame-button[data-assistant-mail] {
         max-width: 160px;
+    }
+}
+
+/* Narrower sideways phones with both of the assistant's buttons in the bar: less padding, so Run stays on screen */
+@media (orientation: landscape) and (max-height: 460px) and (max-width: 799.98px) {
+    .network-view-minigame .nv-runbar:has(> .nv-hail:not([data-assistant-mail])) > .minigame-button {
+        min-width: 56px;
+        max-width: 124px;
+        padding-left: 4px;
+        padding-right: 4px;
     }
 }
 
