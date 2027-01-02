@@ -259,7 +259,8 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
 
     const label = factLabel(fact, bare);
     const subject = subjectLabel(social, fact, bare, globals);
-    window.eventDispatcher?.emit('intel_collected', { id: bare, fact: bare, label, subject, source });
+    // npcId, objectId and via: where it came from, so a deduction case can tell the same source met again (clue confirm)
+    window.eventDispatcher?.emit('intel_collected', { id: bare, fact: bare, label, subject, source, npcId, objectId, via });
 
     if (fact?.text && typeof window.addNote === 'function') {
         // A feed fact (sub-slice C) carries its text escaped for the notebook as noteText
