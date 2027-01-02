@@ -4375,7 +4375,7 @@
         {"type": "sideboard", "id": "lodge_bar_cask", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 0.88}}},
         {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "private": true, "owner": ["ded_l_eddie"], "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "seat": false, "useFrom": {"dx": 0.2, "dy": 1.46}}},
         <%# Influence plan 2.2: Menon's photo needs this lantern at the terrace rail. In the open, in the room that leads out. %>
-        {"type": "lantern", "id": "lodge_signal_lantern", "name": "Old signal lantern", "takeable": true, "position": {"x": 7.9, "y": 2.2}, "sprite": "eh_lodge_caged_lantern_out", "observations": "Brass, green glass, a wick that still smells of paraffin. A box of matches is tied to the handle with string.", "onPickup": {"setVariable": {"lodge_lantern_held": true}}}
+        {"type": "eh_lodge_caged_lantern_out", "id": "lodge_signal_lantern", "name": "Old signal lantern", "takeable": true, "position": {"x": 7.9, "y": 2.2}, "sprite": "eh_lodge_caged_lantern_out", "observations": "Brass, green glass, a wick that still smells of paraffin. A box of matches is tied to the handle with string.", "onPickup": {"setVariable": {"lodge_lantern_held": true}}}
       ]
     },
     "lodge_terrace": {
