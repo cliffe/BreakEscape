@@ -5832,6 +5832,16 @@
     "una"
    ]
   },
+  "test_art_carry_m05_m06_m10": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_art_carry_m07_m08": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_art_hold_camp_i": {
    "fightDifficulty": "story",
    "hostile": {},

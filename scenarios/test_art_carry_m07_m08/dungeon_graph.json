@@ -1,0 +1,179 @@
+{
+  "scenario": "test_art_carry_m07_m08",
+  "start_room": "link_0",
+  "nodes": [
+    {
+      "id": "link_0",
+      "label": "Link 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "scada",
+      "label": "Grid control",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_1",
+      "label": "Link 2",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops",
+      "label": "Operations floor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_2",
+      "label": "Link 3",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "intel",
+      "label": "Intelligence analysis",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_3",
+      "label": "Link 4",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "interview",
+      "label": "Interview",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_4",
+      "label": "Link 5",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "scada_north",
+      "label": "Grid control, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops_north",
+      "label": "Operations floor, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops_south",
+      "label": "Operations floor, south",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "intel_north",
+      "label": "Intelligence analysis, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "intel_south",
+      "label": "Intelligence analysis, south",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "interview_north",
+      "label": "Interview, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "interview_south",
+      "label": "Interview, south",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "link_0",
+      "to": "scada",
+      "soft": false
+    },
+    {
+      "from": "link_1",
+      "to": "scada",
+      "soft": false
+    },
+    {
+      "from": "link_1",
+      "to": "ops",
+      "soft": false
+    },
+    {
+      "from": "link_2",
+      "to": "ops",
+      "soft": false
+    },
+    {
+      "from": "link_2",
+      "to": "intel",
+      "soft": false
+    },
+    {
+      "from": "link_3",
+      "to": "intel",
+      "soft": false
+    },
+    {
+      "from": "link_3",
+      "to": "interview",
+      "soft": false
+    },
+    {
+      "from": "link_4",
+      "to": "interview",
+      "soft": false
+    },
+    {
+      "from": "scada",
+      "to": "scada_north",
+      "soft": false
+    },
+    {
+      "from": "ops",
+      "to": "ops_north",
+      "soft": false
+    },
+    {
+      "from": "ops",
+      "to": "ops_south",
+      "soft": false
+    },
+    {
+      "from": "intel",
+      "to": "intel_north",
+      "soft": false
+    },
+    {
+      "from": "intel",
+      "to": "intel_south",
+      "soft": false
+    },
+    {
+      "from": "interview",
+      "to": "interview_north",
+      "soft": false
+    },
+    {
+      "from": "interview",
+      "to": "interview_south",
+      "soft": false
+    }
+  ]
+}

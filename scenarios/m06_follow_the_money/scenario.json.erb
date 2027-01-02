@@ -708,7 +708,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   "officePresets": true,
   <%# Office-life delta (DELTA_PLAN 3.2): room tone for four rooms; the rest are carried by the music. %>
   "roomTone": true,
-  "roomToneTypes": { "room_hce_trading": "office", "room_hce_lab": "it", "room_hce_servers": "server", "room_hce_vault": "server" },
+  "roomToneTypes": { "room_hce_trading": "office", "room_hce_lab": "it", "room_hce_servers_art": "server", "room_hce_vault": "server" },
   "ttsPregenerateChatter": true,
   "startRoom": "reception_lobby",
   "combat": { "respawnCheckpoint": { "room": "trading_floor", "x": 4, "y": 3, "whenGlobal": "ko_floor_passed" } },
@@ -2141,17 +2141,28 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     },
 
     "security_checkpoint": {
-      "type": "room_hce_hall",
+      "type": "room_hce_hall_art",
       "chatBackground": [
         { "x": [0, 0.55], "image": "assets/backgrounds/rooms/m06_security_checkpoint_left_blended.png" },
         { "x": [0.55, 1], "image": "assets/backgrounds/rooms/m06_security_checkpoint_blended.png" }
       ],
+<%# Painted swap (be0/rooms-m06): room_hce_hall_art, same 10x6 and door columns (S col 1, N col 8). Its
+    rope line, arch, x-ray belt and crate stand at feet 126-127, above the lobby's wall rows; the desk moved
+    23 px east and the cooler stands in the north-west corner under the key cabinet, clear of the pick
+    window. None of them blocks the guard's sight (npc-sight-occlusion pattern), so his cone and blind
+    window are unchanged; the pick window keeps x 224-279 clear of collision. Gallery ambient as painted. Own shadow list: the painted props carry their own shadows. %>
       "lighting": {
+        "ambient": "#e1e6f2",
+        "atmosphere": { "dropShadows": { "skip": ["aes_security_desk", "camp_o_"] } },
         "emitters": {
           "aes_security_desk": [{ "color": "#9fd4ff", "radius": 40, "intensity": 0.5, "effect": "screen", "offsetX": -15, "offsetY": -20 }],
-          "hce_logo_small": [{ "color": "#ffb040", "radius": 20, "intensity": 0.35, "offsetY": 4, "above": true }]
+          "hce_logo_small": [{ "color": "#ffb040", "radius": 20, "intensity": 0.35, "offsetY": 4, "above": true }],
+          "cctv_camera": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }]
         }
       },
+<%# Rooms pass (be0/rooms-m06): the camera's red recording light blinks about once a second
+    (steady under Reduced motion or Steady lighting). The painted room brings its own clutter, so the
+    old room's wall clock is not carried over. %>
       "door_sign": "Restricted",
       "connections": {
         "south": "reception_lobby",
@@ -2627,21 +2638,27 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     },
 
     "server_room": {
-      "type": "room_hce_servers",
+      "type": "room_hce_servers_art",
       "chatBackground": "assets/backgrounds/rooms/m06_server_room_blended.png",
+<%# Rooms pass (be0/rooms-m06): the painted server room (camp_p). Same size and doors as
+    room_hce_servers; its own clutter (boxes, cable drum, toolbox, fan) is in the map.
+    The racks glow in the dark: cyan cabinets, the two mining rigs in the lab's green and
+    violet, a slow amber on the HashChain banner. Skip: wire racks, rig shelves and floor
+    cables, where an oval would float. %>
       "lighting": {
         "mode": "motion",
         "ambient": "#a8c2ce",
         "darkAmbient": "#0a0f1c",
-        "atmosphere": { "dropShadows": { "skip": ["zds_", "kvm", "servers"] } },
+        "atmosphere": { "dropShadows": { "skip": ["zds_", "kvm", "hce_mining_rig", "hce_node_shelf", "camp_p_rack_frame", "camp_c_cable_nest", "cable_tangle"] } },
         "emitters": {
-          "server": [{ "color": "#5cd8ff" }],
-          "servers": [{ "color": "#5cd8ff", "floorTint": 0.25 }],
-          "network_rack": [{ "color": "#5cd8ff" }],
-          "storage_array": [{ "color": "#5cd8ff" }],
+          "camp_p_rack": [{ "color": "#5cd8ff", "radius": 38, "intensity": 0.45, "effect": "blink", "leds": 0.7 }],
+          "camp_p_rack_frame": [{ "color": "#5cd8ff", "radius": 28, "intensity": 0.25, "effect": "breathe", "leds": 0.4 }],
+          "hce_mining_rig1": [{ "color": "#c070ff", "radius": 44, "intensity": 0.55, "effect": "breathe", "above": true, "leds": 0.7 }],
+          "hce_mining_rig2": [{ "color": "#5cff8a", "radius": 44, "intensity": 0.5, "effect": "breathe", "above": true, "leds": 0.7 }],
+          "hce_node_shelf": [{ "color": "#5ce1ff", "radius": 30, "intensity": 0.25, "effect": "breathe", "above": true, "leds": 0.5 }],
           "hce_comms_cabinet": [{ "color": "#5cd8ff", "radius": 36, "intensity": 0.45, "effect": "blink", "leds": 0.6 }],
-          "aes_ups": [{ "color": "#8dff9a", "radius": 20, "intensity": 0.4, "effect": "screen", "above": true }],
-          "aircon_unit": [{ "color": "#9fe8ff", "radius": 22, "intensity": 0.2, "offsetY": -20, "above": true }],
+          "camp_p_banner": [{ "color": "#ffb040", "radius": 30, "intensity": 0.4, "effect": "breathe", "offsetY": -28, "above": true }],
+          "camp_p_air_cooler": [{ "color": "#9fe8ff", "radius": 22, "intensity": 0.2, "offsetY": -20, "above": true }],
           "hce_server_sign": [{ "color": "#5ce1ff", "radius": 24, "intensity": 0.4, "offsetY": 4, "above": true }],
           "suppression_panel": [{ "radius": 18, "effect": null }]
         }
@@ -2775,7 +2792,15 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         "mode": "motion",
         "ambient": "#a2bac8",
         "darkAmbient": "#0a0f1c",
+        <%# Rooms pass (be0/rooms-m06): the camera's red recording light, as at the checkpoint. No roomGrade:
+            a saturation -0.2 grade washed the custody console's red state towards pink and paled its amber
+            (state colour distances down 13-18%), and the player reads those states. The cold ambient
+            gives the room its chill. Own shadow skip list (it replaces the top-level one here): the top-level
+            entries that match anything here (the two desks; the room's objects are a pc and notes) plus the floor
+            cable in front of the racks. %>
+        "atmosphere": { "dropShadows": { "skip": ["zds_", "desk", "kvm", "cable_tangle"] } },
         "emitters": {
+          "aes_cctv": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }],
           "cold_storage_console": [
             { "condition": "globalVars.found_architects_fund === true", "color": "#3dff7a", "radius": 40, "intensity": 0.8, "effect": "screen", "offsetY": -5, "above": true, "floorTint": 0.3 },
             { "condition": "globalVars.console_tripped === true", "color": "#ff3b30", "radius": 44, "intensity": 0.9, "effect": null, "offsetY": -5, "above": true, "floorTint": 0.4 },
