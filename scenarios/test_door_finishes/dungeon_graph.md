@@ -11,10 +11,10 @@ Door gallery: the four Licence to Hack door finishes (office, steel, wood, secur
 | Story aims | 0 |
 | Total tasks | 0 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 0 |
+| Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 23 |
-| Puzzle graph nodes / edges | 23 / 22 |
+| Rooms | 24 |
+| Puzzle graph nodes / edges | 25 / 23 |
 | Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
@@ -69,6 +69,8 @@ flowchart TD
   node_start(("▶"))
   node_start --> link_0
 
+  door_vault_locked["Vault store (locked)<br/>PIN lock"]
+  vault_locked("Vault store (locked)")
   link_0("Link 1")
   ops("Operations office (m04)")
   link_1("Link 2")
@@ -93,6 +95,7 @@ flowchart TD
   s_wood_north("Sloped side, wood, north")
   s_secure_north("Sloped side, secure, north")
 
+  door_vault_locked --> vault_locked
   link_0 --> ops
   link_1 --> ops_control
   link_1 --> office
@@ -116,7 +119,8 @@ flowchart TD
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
-  class link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
+  class door_vault_locked lock
+  class vault_locked,link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
   class node_start start
 ```
 
@@ -171,6 +175,8 @@ flowchart TD
   node_start(("▶"))
   node_start --> link_0
 
+  door_vault_locked["Vault store (locked)<br/>PIN lock"]
+  vault_locked("Vault store (locked)")
   link_0("Link 1")
   ops("Operations office (m04)")
   link_1("Link 2")
@@ -195,6 +201,7 @@ flowchart TD
   s_wood_north("Sloped side, wood, north")
   s_secure_north("Sloped side, secure, north")
 
+  door_vault_locked --> vault_locked
   link_0 --> ops
   link_1 --> ops_control
   link_1 --> office
@@ -218,7 +225,8 @@ flowchart TD
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
-  class link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
+  class door_vault_locked lock
+  class vault_locked,link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
   class node_start start
 ```
 
@@ -270,6 +278,7 @@ flowchart TD
   s_secure("Sloped side, secure")
   s_secure_north("Sloped side, secure, north")
   ops_control("Control room (m04)")
+  vault_locked["Vault store (locked)<br/>(locked)"]
 
   link_0 --> ops
   link_1 --> ops_control
@@ -290,11 +299,13 @@ flowchart TD
   office --> office_north
   exec --> exec_north
   vault --> vault_north
+  vault --> vault_locked
   s_office --> s_office_north
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
   class link_0,link_1,link_2,link_3,link_4,link_5,link_6,link_7,ops,ops_north,office,office_north,exec,exec_north,vault,vault_north,s_office,s_office_north,s_wood,s_wood_north,s_secure,s_secure_north,ops_control room
+  class vault_locked lock
   class node_start start
 ```
 
@@ -346,6 +357,7 @@ flowchart TD
   s_secure("Sloped side, secure")
   s_secure_north("Sloped side, secure, north")
   ops_control("Control room (m04)")
+  vault_locked["Vault store (locked)<br/>(locked)"]
 
   link_0 --> ops
   link_1 --> ops_control
@@ -366,10 +378,12 @@ flowchart TD
   office --> office_north
   exec --> exec_north
   vault --> vault_north
+  vault --> vault_locked
   s_office --> s_office_north
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
   class link_0,link_1,link_2,link_3,link_4,link_5,link_6,link_7,ops,ops_north,office,office_north,exec,exec_north,vault,vault_north,s_office,s_office_north,s_wood,s_wood_north,s_secure,s_secure_north,ops_control room
+  class vault_locked lock
   class node_start start
 ```

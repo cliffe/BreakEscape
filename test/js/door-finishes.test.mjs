@@ -25,6 +25,10 @@ test('every finish has an N/S door, a sloped side and a flat fallback in the sam
     // Styles without a flatFallback keep the old rule
     assert.equal(ds.flatFallbackStyle({ rooms: {} }, 'sd2_grey'), 'default');
     assert.equal(ds.flatFallbackStyle({ rooms: {} }, undefined), 'default');
+    // In a lodge mission a finish still keeps its own flat side; a lodge style keeps the oak one
+    const lodge = { rooms: { a: { doorStyle: 'eh_lodge_sd2' } } };
+    for (const id of FINISHES) assert.equal(ds.flatFallbackStyle(lodge, id), `${id}_flat`);
+    assert.equal(ds.flatFallbackStyle(lodge, 'eh_lodge_sd2'), 'eh_lodge_side');
 });
 
 test('the finish sheets have the stock sizes and alpha', () => {

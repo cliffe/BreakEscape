@@ -219,7 +219,8 @@
       "connections": {
         "west": "link_3",
         "east": "link_4",
-        "north": "vault_north"
+        "north": "vault_north",
+        "south": "vault_locked"
       },
       "objects": [],
       "npcs": [],
@@ -331,6 +332,22 @@
       "objects": [],
       "npcs": [],
       "doorStyle": "lth_steel"
+    },
+    "vault_locked": {
+      "type": "room_office",
+      "door_sign": "Vault store (locked)",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "vault"
+      },
+      "doorStyle": "lth_secure",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "1234",
+      "objects": [],
+      "npcs": []
     }
   }
 }

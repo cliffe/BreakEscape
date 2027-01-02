@@ -140,9 +140,9 @@
       <tr><th>Optional tasks</th><td class="val">0 / 0</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
-      <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
-      <tr><th>Rooms</th><td class="val">23</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">23 / 22</td></tr>
+      <tr><th>Physical locks (puzzle)</th><td class="val">1</td></tr>
+      <tr><th>Rooms</th><td class="val">24</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">25 / 23</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">0 / 0</td></tr>
     </table>
   </div>
@@ -171,6 +171,8 @@
   node_start(("▶"))
   node_start --> link_0
 
+  door_vault_locked["Vault store (locked)<br/>PIN lock"]
+  vault_locked("Vault store (locked)")
   link_0("Link 1")
   ops("Operations office (m04)")
   link_1("Link 2")
@@ -195,6 +197,7 @@
   s_wood_north("Sloped side, wood, north")
   s_secure_north("Sloped side, secure, north")
 
+  door_vault_locked --> vault_locked
   link_0 --> ops
   link_1 --> ops_control
   link_1 --> office
@@ -218,7 +221,8 @@
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
-  class link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
+  class door_vault_locked lock
+  class vault_locked,link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
   class node_start start`,
       story:      `flowchart TD
 
@@ -259,6 +263,8 @@
   node_start(("▶"))
   node_start --> link_0
 
+  door_vault_locked["Vault store (locked)<br/>PIN lock"]
+  vault_locked("Vault store (locked)")
   link_0("Link 1")
   ops("Operations office (m04)")
   link_1("Link 2")
@@ -283,6 +289,7 @@
   s_wood_north("Sloped side, wood, north")
   s_secure_north("Sloped side, secure, north")
 
+  door_vault_locked --> vault_locked
   link_0 --> ops
   link_1 --> ops_control
   link_1 --> office
@@ -306,7 +313,8 @@
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
-  class link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
+  class door_vault_locked lock
+  class vault_locked,link_0,ops,link_1,ops_control,office,link_2,exec,link_3,vault,link_4,s_office,link_5,s_wood,link_6,s_secure,link_7,ops_north,office_north,exec_north,vault_north,s_office_north,s_wood_north,s_secure_north room
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -351,6 +359,7 @@
   s_secure("Sloped side, secure")
   s_secure_north("Sloped side, secure, north")
   ops_control("Control room (m04)")
+  vault_locked["Vault store (locked)<br/>(locked)"]
 
   link_0 --> ops
   link_1 --> ops_control
@@ -371,11 +380,13 @@
   office --> office_north
   exec --> exec_north
   vault --> vault_north
+  vault --> vault_locked
   s_office --> s_office_north
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
   class link_0,link_1,link_2,link_3,link_4,link_5,link_6,link_7,ops,ops_north,office,office_north,exec,exec_north,vault,vault_north,s_office,s_office_north,s_wood,s_wood_north,s_secure,s_secure_north,ops_control room
+  class vault_locked lock
   class node_start start`,
       contents:   `flowchart TD
 
@@ -420,6 +431,7 @@
   s_secure("Sloped side, secure")
   s_secure_north("Sloped side, secure, north")
   ops_control("Control room (m04)")
+  vault_locked["Vault store (locked)<br/>(locked)"]
 
   link_0 --> ops
   link_1 --> ops_control
@@ -440,11 +452,13 @@
   office --> office_north
   exec --> exec_north
   vault --> vault_north
+  vault --> vault_locked
   s_office --> s_office_north
   s_wood --> s_wood_north
   s_secure --> s_secure_north
 
   class link_0,link_1,link_2,link_3,link_4,link_5,link_6,link_7,ops,ops_north,office,office_north,exec,exec_north,vault,vault_north,s_office,s_office_north,s_wood,s_wood_north,s_secure,s_secure_north,ops_control room
+  class vault_locked lock
   class node_start start`
     };
     const rendered = {};

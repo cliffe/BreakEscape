@@ -3,6 +3,18 @@
   "start_room": "link_0",
   "nodes": [
     {
+      "id": "door_vault_locked",
+      "label": "Vault store (locked)<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "vault_locked",
+      "label": "Vault store (locked)",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "link_0",
       "label": "Link 1",
       "kind": "room",
@@ -142,6 +154,11 @@
     }
   ],
   "edges": [
+    {
+      "from": "door_vault_locked",
+      "to": "vault_locked",
+      "soft": false
+    },
     {
       "from": "link_0",
       "to": "ops",
