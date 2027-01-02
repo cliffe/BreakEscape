@@ -1784,9 +1784,9 @@ export class NPCBehavior {
      * A deduction suspect accused (by a fight) while away from their usual place (a needs break, an errand, on the
      * way back) fights where they stand: that spot and room become their home for the fight, so the leash, a walk
      * back after giving up and the home push all point here rather than at the desk in another room. Decided once,
-     * on the first hostile frame; the home they had comes back once they are calm and standing. A knocked-out one
-     * keeps the post (they stay where they fell). Only deductionRuntime.accusedFight says who: a quests case's open
-     * accusation. Anyone else (guards, campaign hostiles, the lodge, one accused at home) is untouched.
+     * on the first hostile frame with the accusation open; the home they had comes back once they are calm and
+     * standing. A knocked-out one keeps the post (they stay where they fell). Only deductionRuntime.accusedFight says who: a quests case's open
+     * accusation. Anyone else (guards, campaign hostiles, a last fight, one accused at home) is untouched.
      */
     _stepAccusedPost() {
         const hs = window.npcHostileSystem;
@@ -1799,8 +1799,11 @@ export class NPCBehavior {
         if (this._accusedPostDecided) return;
         const accused = window.deductionRuntime?.accusedFight;
         if (typeof accused !== 'function') return;
+        // After a reload they are hostile again before the open accusation is back (deduction-runtime.js fills it once
+        // the game has loaded), so a "no" is asked again and only a "yes" decides.
+        if (accused(this.npcId) !== true) return;
         this._accusedPostDecided = true;
-        if (this._isStaticSprite() || accused(this.npcId) !== true) return;
+        if (this._isStaticSprite()) return;
         // A patrol of its own (not a walk somewhere) keeps its route as its post
         if (this.config.patrol.enabled && !this._stopOnArrival && !this.returningHome) return;
         // npc-walk.js sets its own walker's home when he turns hostile mid walk

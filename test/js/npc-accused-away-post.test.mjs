@@ -182,6 +182,17 @@ test('an accused with a patrol of its own keeps its route as its post', () => {
     assert.equal(b.homePosition, home);
 });
 
+test('a reload mid-fight: hostile again before the open accusation is back, so a "no" is asked again', () => {
+    setWorld({ accused: new Set() });
+    const b = npc({ at: onDeck, roomId: 'deck' });
+    for (let i = 0; i < 3; i++) b._stepAccusedPost();
+    assert.ok(!b._accusedPostDecided, 'not decided while the accusation is missing');
+    world.accused.add('jun');
+    assert.equal(tick(b, 'deck', { x: 450, y: 160 }), 'chase');
+    assert.deepEqual(b.homePosition, { x: 420, y: 160, roomId: 'deck' });
+    assert.equal(b.returningHome, false);
+});
+
 test('the case runtime not installed yet (a reload): decided later, once it answers', () => {
     setWorld({ runtime: false });
     const b = npc({ at: onDeck, roomId: 'deck' });
