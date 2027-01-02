@@ -2,7 +2,7 @@
 
 # eh03_dead_reckoning — Scenario Graph Reference
 
-A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.
+A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. The night ends when the log on the bridge is signed.
 
 ## Scenario Statistics
 
