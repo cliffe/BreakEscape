@@ -253,7 +253,7 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 - pq_brooks_handed:
     -> speech
 - pq_brooks_refused == "kept":
-    Aaliyah Brooks: Hang on to it for now.
+    Aaliyah Brooks: Keeping it? Fine. Show me again if you change your mind.
 - else:
     Narrator: The hand-over didn't go through. Try again in a moment.
 }
