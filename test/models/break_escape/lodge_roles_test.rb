@@ -90,7 +90,7 @@ module BreakEscape
     test 'the laptop has its apps in order and holds catches' do
       laptop = held(new_game).find { |i| i['id'] == 'lodge_attack_laptop' }
       assert_equal true, laptop.dig('holds', 'captures')
-      assert_equal %w[networks notebook capture-log osint-browser cracker blank-card],
+      assert_equal %w[networks notebook capture-log osint-browser cracker blank-card mail],
                    laptop['contents'].map { |app| app.dig('laptopApp', 'kind') }
     end
 
