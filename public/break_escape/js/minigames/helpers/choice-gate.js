@@ -136,6 +136,7 @@ export function influenceShort(ctx, about = null) {
     if (!people.length) return '';
     const cost = Math.min(...people.map((s) => costOf(inf, ctx.speaker, s)));
     if (inf.have >= cost) return '';
+    if (ctx.closed) return (ctx.strings || deductionStrings()).askClosed; // nothing raises it once the case is over
     return shortLine(inf, cost, ctx.names?.[ctx.speaker] || ctx.speaker, ctx.strings || deductionStrings());
 }
 
@@ -243,6 +244,7 @@ export function gateContextFor(npcId, win) {
     });
     return {
         heardOnly,
+        closed: w.deductionRuntime?.case?.closed === true,
         speaker,
         view,
         asked,
