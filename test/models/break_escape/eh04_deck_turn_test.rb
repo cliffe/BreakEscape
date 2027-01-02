@@ -23,9 +23,17 @@ module BreakEscape
       end
     end
 
-    def rooms = self.class.mission['rooms']
-    def npcs = rooms.values.flat_map { |r| r['npcs'] || [] }.index_by { |n| n['id'] }
-    def ingrid = npcs['solheim']
+    def rooms
+      self.class.mission['rooms']
+    end
+
+    def npcs
+      rooms.values.flat_map { |r| r['npcs'] || [] }.index_by { |n| n['id'] }
+    end
+
+    def ingrid
+      npcs['solheim']
+    end
 
     def cue_rows
       (ingrid['eventMappings'] || []).select { |m| m['eventPattern'] == 'npc_left_post:solheim' }
@@ -111,7 +119,7 @@ module BreakEscape
     # Her other trips (the mess benches for rest) must not set the deck line off
     test 'no source of her deck needs outside the deck has deck in its id' do
       stray = rooms.reject { |id, _| id == 'open_deck' }.flat_map do |_, r|
-        (r['objects'] || []).select { |o| (o.dig('affordance', 'satisfies') || []).intersect?(DECK_NEEDS) }
+        (r['objects'] || []).select { |o| ((o.dig('affordance', 'satisfies') || []) & DECK_NEEDS).any? }
       end.map { |o| o['id'].to_s }.select { |id| id.include?('deck') }
       assert stray.empty?, "deck-named sources elsewhere: #{stray.join(', ')}"
     end
