@@ -343,6 +343,97 @@ export const ART_SETS = {
         ],
     },
     // ---------------------------------------------------------------------------------------------------------------
+    // Missions 7 and 8 rooms painted ahead of their use. One set per room type, `sprites: []` as above.
+    // ---------------------------------------------------------------------------------------------------------------
+    // m07 uses the painting under its own map name: room_pnw_scada.json (registered in game.js) now draws this
+    // set's floor sheet and props, so a scenario with a room_pnw_scada room loads the set by `when`, as m04 does.
+    // The gallery's room_m07_scada_art map and the pipe cabinet only it draws are m07_scada_gallery.
+    m07_scada: {
+        note: 'm07 grid control room, drawn by room_pnw_scada; gallery scenarios/test_art_carry_m07_m08',
+        sprites: [],
+        when: (s) => Object.values(s.rooms || {}).some(r => r?.type === 'room_pnw_scada'),
+        files: [
+            image('camp_d_scada_floor', 'art_holding/camp_d/room/room_m07_scada_art.png'),
+            image('camp_d_can', 'art_holding/camp_d/objects/camp_d_can.png'),
+            image('camp_d_clipboard', 'art_holding/camp_d/objects/camp_d_clipboard.png'),
+            image('camp_d_foil', 'art_holding/camp_d/objects/camp_d_foil.png'),
+            image('camp_d_master_desk', 'art_holding/camp_d/objects/camp_d_master_desk.png'),
+            image('camp_d_mug', 'art_holding/camp_d/objects/camp_d_mug.png'),
+            image('camp_d_noodles', 'art_holding/camp_d/objects/camp_d_noodles.png'),
+            image('pnw_desk_return9', 'art_holding/camp_d/objects/pnw_desk_return9.png'),
+        ],
+    },
+    m07_scada_gallery: {
+        note: 'the first painting of the m07 control room, with its pipe cabinet; gallery only',
+        sprites: [],
+        requires: ['m07_scada'],
+        files: [
+            tilemapTiledJSON('room_m07_scada_art', 'rooms/room_m07_scada_art.json'),
+            image('camp_d_pipe_cabinet', 'art_holding/camp_d/objects/camp_d_pipe_cabinet.png'),
+        ],
+    },
+    m07_hq_ops: {
+        note: 'SAFETYNET operations floor at night; gallery scenarios/test_art_carry_m07_m08',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_hq_ops_art', 'rooms/room_hq_ops_art.json'),
+            image('camp_e_ops_floor', 'art_holding/camp_e/rooms/room_hq_ops_art.png'),
+            image('camp_e_bin', 'art_holding/camp_e/objects/camp_e_bin.png'),
+            image('camp_e_cables', 'art_holding/camp_e/objects/camp_e_cables.png'),
+            image('camp_e_chair_jacket', 'art_holding/camp_e/objects/camp_e_chair_jacket.png'),
+            image('camp_e_cup_a', 'art_holding/camp_e/objects/camp_e_cup_a.png'),
+            image('camp_e_cup_b', 'art_holding/camp_e/objects/camp_e_cup_b.png'),
+            image('camp_e_desk_long', 'art_holding/camp_e/objects/camp_e_desk_long.png'),
+            image('camp_e_desk_short', 'art_holding/camp_e/objects/camp_e_desk_short.png'),
+            image('camp_e_doughnuts', 'art_holding/camp_e/objects/camp_e_doughnuts.png'),
+            image('camp_e_headphones', 'art_holding/camp_e/objects/camp_e_headphones.png'),
+            image('camp_e_lit12', 'art_holding/camp_e/objects/camp_e_lit12.png'),
+            image('camp_e_lit8', 'art_holding/camp_e/objects/camp_e_lit8.png'),
+            image('camp_e_mug_blue', 'art_holding/camp_e/objects/camp_e_mug_blue.png'),
+            image('camp_e_mug_red', 'art_holding/camp_e/objects/camp_e_mug_red.png'),
+            image('camp_e_mug_white', 'art_holding/camp_e/objects/camp_e_mug_white.png'),
+            image('camp_e_plant', 'art_holding/camp_e/objects/camp_e_plant.png'),
+            image('camp_e_printout_a', 'art_holding/camp_e/objects/camp_e_printout_a.png'),
+            image('camp_e_printout_b', 'art_holding/camp_e/objects/camp_e_printout_b.png'),
+            image('camp_e_screen2', 'art_holding/camp_e/objects/camp_e_screen2.png'),
+            image('camp_e_stickies_a', 'art_holding/camp_e/objects/camp_e_stickies_a.png'),
+            image('camp_e_stickies_b', 'art_holding/camp_e/objects/camp_e_stickies_b.png'),
+        ],
+    },
+    m08_intel: {
+        note: 'm08 intelligence analysis room; gallery scenarios/test_art_carry_m07_m08',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m08_intel_art', 'rooms/room_m08_intel_art.json'),
+            image('camp_g_intel_floor', 'art_holding/camp_g/intel/room_m08_intel_art.png'),
+            image('camp_g_box_stack', 'art_holding/camp_g/objects/camp_g_box_stack.png'),
+            image('camp_g_boxes_low', 'art_holding/camp_g/objects/camp_g_boxes_low.png'),
+            image('camp_g_cardigan_seat', 'art_holding/camp_g/objects/camp_g_cardigan_seat.png'),
+            image('camp_g_chart_table', 'art_holding/camp_g/objects/camp_g_chart_table.png'),
+            image('camp_g_map_rolls', 'art_holding/camp_g/objects/camp_g_map_rolls.png'),
+            image('camp_g_photo_string', 'art_holding/camp_g/objects/camp_g_photo_string.png'),
+            image('camp_g_projector', 'art_holding/camp_g/objects/camp_g_projector.png'),
+            image('hq_console9', 'art_holding/camp_g/objects/hq_console9.png'),
+            image('hq_intel_chair_n9', 'art_holding/camp_g/objects/hq_intel_chair_n9.png'),
+            image('qdc_filing_steel9', 'art_holding/camp_g/objects/qdc_filing_steel9.png'),
+            image('smalldesk9', 'art_holding/camp_g/objects/smalldesk9.png'),
+        ],
+    },
+    m08_interview: {
+        note: 'm08 interview room; gallery scenarios/test_art_carry_m07_m08',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_hq_interview_art', 'rooms/room_hq_interview_art.json'),
+            image('camp_l_interview_floor', 'art_holding/camp_l/interview/room_hq_interview_art.png'),
+            image('camp_l_bench_blanket', 'art_holding/camp_l/objects/camp_l_bench_blanket.png'),
+            image('camp_l_bucket', 'art_holding/camp_l/objects/camp_l_bucket.png'),
+            image('camp_l_paper_cup', 'art_holding/camp_l/objects/camp_l_paper_cup.png'),
+            image('camp_l_paper_cup_tipped', 'art_holding/camp_l/objects/camp_l_paper_cup_tipped.png'),
+            image('camp_l_tapes', 'art_holding/camp_l/objects/camp_l_tapes.png'),
+            image('camp_l_tissue', 'art_holding/camp_l/objects/camp_l_tissue.png'),
+        ],
+    },
+    // ---------------------------------------------------------------------------------------------------------------
     // Mission 4 angled side walls: the sheets of the room_aes_* maps (scripts/room_gen/aes_side_walls.py).
     // Chosen by `when`, not roomTypes: those are the types whose maps a set registers, and game.js registers these.
     // The bootstrap has each room's type, so the sheets load in the preload pass, for a saved game too.
