@@ -39,8 +39,8 @@ test('the finish sheets have the stock sizes and alpha', () => {
         const a = readPng(join(tiles, mine)), b = readPng(join(tiles, stock));
         assert.equal(a.width, b.width, mine);
         assert.equal(a.height, b.height, mine);
-        for (let i = 3; i < a.data.length; i += 4) {
-            if (a.data[i] !== b.data[i]) assert.fail(`${mine}: alpha differs from ${stock} at byte ${i}`);
+        for (let i = 3; i < a.rgba.length; i += 4) {
+            if (a.rgba[i] !== b.rgba[i]) assert.fail(`${mine}: alpha differs from ${stock} at byte ${i}`);
         }
     }
 });

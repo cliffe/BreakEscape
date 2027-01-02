@@ -1,0 +1,336 @@
+{
+  "scenario_brief": "Door gallery: the four Licence to Hack door finishes (office, steel, wood, secure). Nothing to solve.",
+  "endGoal": "Look at each finish's north and side doors, shut and open.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "link_0",
+  "startItemsInInventory": [],
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 10
+    }
+  },
+  "rooms": {
+    "link_0": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Link 1",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_1": {
+      "type": "room_office",
+      "door_sign": "Link 2",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "ops_control",
+        "east": "office"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_steel"
+    },
+    "link_2": {
+      "type": "room_office",
+      "door_sign": "Link 3",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "office",
+        "east": "exec"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_office"
+    },
+    "link_3": {
+      "type": "room_office",
+      "door_sign": "Link 4",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "exec",
+        "east": "vault"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_wood"
+    },
+    "link_4": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Link 5",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "vault",
+        "east": "s_office"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_secure"
+    },
+    "link_5": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Link 6",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "s_office",
+        "east": "s_wood"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_office"
+    },
+    "link_6": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Link 7",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "s_wood",
+        "east": "s_secure"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_wood"
+    },
+    "link_7": {
+      "type": "room_office",
+      "door_sign": "Link 8",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "s_secure"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_secure"
+    },
+    "ops": {
+      "type": "room_aes_ops",
+      "door_sign": "Operations office (m04)",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_0",
+        "east": "ops_control",
+        "north": "ops_north"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_steel"
+    },
+    "ops_north": {
+      "type": "room_aes_reception",
+      "door_sign": "Operations office (m04), north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "office": {
+      "type": "room_m01_office",
+      "door_sign": "Plain office",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_1",
+        "east": "link_2",
+        "north": "office_north"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_office"
+    },
+    "office_north": {
+      "type": "room_office",
+      "door_sign": "Plain office, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "office"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "exec": {
+      "type": "room_zds_ceo",
+      "door_sign": "Executive office",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_2",
+        "east": "link_3",
+        "north": "exec_north"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_wood"
+    },
+    "exec_north": {
+      "type": "room_office",
+      "door_sign": "Executive office, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "exec"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "vault": {
+      "type": "room_pnw_vault",
+      "door_sign": "Vault",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_3",
+        "east": "link_4",
+        "north": "vault_north"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_secure"
+    },
+    "vault_north": {
+      "type": "room_office",
+      "door_sign": "Vault, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "vault"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "s_office": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Sloped side, office",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_4",
+        "east": "link_5",
+        "north": "s_office_north"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_office"
+    },
+    "s_office_north": {
+      "type": "room_office",
+      "door_sign": "Sloped side, office, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "s_office"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "s_wood": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Sloped side, wood",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_5",
+        "east": "link_6",
+        "north": "s_wood_north"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_wood"
+    },
+    "s_wood_north": {
+      "type": "room_office",
+      "door_sign": "Sloped side, wood, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "s_wood"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "s_secure": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Sloped side, secure",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_6",
+        "east": "link_7",
+        "north": "s_secure_north"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_secure"
+    },
+    "s_secure_north": {
+      "type": "room_office",
+      "door_sign": "Sloped side, secure, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "s_secure"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "ops_control": {
+      "type": "room_aes_control",
+      "door_sign": "Control room (m04)",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "ops",
+        "east": "link_1"
+      },
+      "objects": [],
+      "npcs": [],
+      "doorStyle": "lth_steel"
+    }
+  }
+}

@@ -42,10 +42,12 @@ FINISHES = {
                    mid='#b0aeab', hole='#2e2e2e'),
     'steel': dict(outline='#10121a', frame='#a2b2c8', face='#324464', step='#24314b', seam='#161e30',
                   mid='#687894', hole='#0a0c12'),
-    'wood': dict(outline='#1c130e', frame='#b6926c', face='#6a4a34', step='#503826', seam='#2c1e15',
-                 mid='#8e6c4e', hole='#0a0705'),
-    'secure': dict(outline='#111316', frame='#d4d9df', face='#4b5058', step='#3a3e45', seam='#8d949e',
-                   mid='#9aa1aa', hole='#08090b', band='#aeb5be'),
+    # Dark frame ring, as the old sd2 oak (door_sd2_leaf): the light walnut face reads inside it.
+    'wood': dict(outline='#0e0906', frame='#33231a', face='#7a5538', step='#5c3f2a', seam='#2a1c14',
+                 mid='#9a7452', hole='#0a0705'),
+    # Safe green plate (vault doors), not steel's navy: a different hue at game size. Bright steel frame and bands.
+    'secure': dict(outline='#0d1410', frame='#cfd5d9', face='#3e5c47', step='#2f4737', seam='#a9b3b8',
+                   mid='#8fa096', hole='#070a08', band='#b4bec3'),
 }
 
 # Which sheets each finish makes (office keeps the stock N/S and flat side; steel keeps the navy sd2 leaf).

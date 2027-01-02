@@ -134,7 +134,7 @@ export const DOOR_STYLES = {
         lazy: true,
         side: { kind: 'flat', sheet: 'door_lth_steel_side', closedFrame: 0, openAnim: 'door_lth_steel_side_open', openFrame: 4 }
     },
-    // Executive: walnut with a light oak frame.
+    // Executive: walnut inside a dark frame ring (as the old sd2 oak).
     lth_wood: {
         lazy: true,
         flatFallback: 'lth_wood_flat',
@@ -145,7 +145,7 @@ export const DOOR_STYLES = {
         lazy: true,
         side: { kind: 'flat', sheet: 'door_lth_wood_side', closedFrame: 0, openAnim: 'door_lth_wood_side_open', openFrame: 4 }
     },
-    // Secure (vaults, labs, server halls): graphite plate with bright steel bands and frame.
+    // Secure (vaults, labs, server halls): safe-green plate with bright steel bands and frame (a different hue from steel).
     lth_secure: {
         lazy: true,
         flatFallback: 'lth_secure_flat',
