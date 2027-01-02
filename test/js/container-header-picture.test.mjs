@@ -8,11 +8,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const objects = join(js, '../assets/objects');
-const { containerImageChain, containerImageUrl, onContainerImageError, objectFileFor, SHARE_ICON } =
+const { containerImageChain, containerImageUrl, onContainerImageError, objectFileFor, SHARE_ICON, objectIconChain, onIconError, desktopNames, NOT_PRELOADED, DOCUMENT_ICON } =
     await import(join(js, 'minigames/container/container-item-image.js'));
 
 const url = (f) => `/break_escape/assets/objects/${f}.png`;
@@ -111,4 +111,88 @@ test('container-minigame binds the header fallback once the UI is built, header 
     assert.match(src, /this\.createStandardUI\(\);\n\s*\}\n\s*this\.bindHeaderImage\(\);/);
     assert.match(src, /onContainerImageError\(img, containerImageChain\(this\.containerItem, inventoryImageKey\)\)/);
     assert.match(src, /\.container-image-section img\.container-image/);
+});
+
+// ---- the texture's own file (art held outside assets/objects) ------------------------------------------------------
+
+const held = '/break_escape/assets/art_holding/x/zz_box.png';
+const sprite = (src, over = {}) => ({
+    texture: { key: 'zz_box', frameTotal: 1, source: [{ image: src === undefined ? {} : { src } }], ...over },
+    frame: { name: '__BASE' },
+    scenarioData: { type: 'briefcase' }
+});
+const usual = [url('zz_box'), url('briefcase'), url('briefcase1')];
+
+test('a picture loaded from a file is tried at its own address first, then the chain', () => {
+    assert.deepEqual(containerImageChain(sprite(held), imageKey), [held, ...usual]);
+});
+
+test('a revoked blob: address gives way to the file address recorded at load', () => {
+    globalThis.window = { textureFileUrls: new Map([['zz_box', held]]) };
+    try {
+        assert.deepEqual(containerImageChain(sprite('blob:http://x/1'), imageKey), [held, ...usual]);
+        window.textureFileUrls.clear();
+        assert.deepEqual(containerImageChain(sprite('blob:http://x/1'), imageKey), usual);
+    } finally { delete globalThis.window; }
+});
+
+test('no texture, canvas, atlas frame or data: address: the chain as before', () => {
+    assert.deepEqual(containerImageChain({ scenarioData: { type: 'briefcase' } }, imageKey), [url('briefcase'), url('briefcase1')]);
+    assert.deepEqual(containerImageChain(sprite(undefined), imageKey), usual, 'canvas: no src');
+    assert.deepEqual(containerImageChain(sprite(held, { source: [] }), imageKey), usual, 'no source');
+    assert.deepEqual(containerImageChain(sprite(held, { frameTotal: 4 }), imageKey), usual, 'atlas');
+    assert.deepEqual(containerImageChain({ ...sprite(held), frame: { name: 'walk_1' } }, imageKey), usual, 'frame');
+    assert.deepEqual(containerImageChain(sprite('data:image/png;base64,AA'), imageKey), usual, 'data:');
+    assert.deepEqual(containerImageChain(sprite(held, { key: '__MISSING' }), imageKey), [url('briefcase'), url('briefcase1')]);
+});
+
+// ---- a picture the game never loaded is not asked for ---------------------------------------------------------------
+
+test('a name with no picture goes straight to the loaded stand-in; loaded and tray pictures are kept', () => {
+    const loaded = ['briefcase1', 'briefcase11', 'safe1'].map(k => [k, url(k)]);
+    globalThis.window = { textureFileUrls: new Map(loaded) };
+    try {
+        const missing = { texture: { key: '__MISSING' }, scenarioData: { type: 'briefcase' } };
+        assert.deepEqual(containerImageChain(missing, imageKey), [url('briefcase1')]);
+        const real = { texture: { key: 'briefcase11' }, scenarioData: { type: 'briefcase' } };
+        assert.equal(containerImageUrl(real, imageKey), url('briefcase11'));
+        // A tray picture is a real address even if the game did not load it
+        const tray = { scenarioData: { type: 'briefcase' }, getAttribute: () => url('zip_archive') };
+        assert.equal(containerImageUrl(tray, imageKey), url('zip_archive'));
+        // Nothing loaded to stand in: the chain is left whole
+        assert.deepEqual(containerImageChain({ scenarioData: { type: 'no_such_type' } }, imageKey),
+            [url('no_such_type'), url('no_such_type1')]);
+    } finally { delete globalThis.window; }
+});
+
+test('a grid icon with no picture asks for the document glyph only; real pictures are still asked for', () => {
+    globalThis.window = { textureFileUrls: new Map(['text_file', 'safe2'].map(k => [k, url(k)])) };
+    try {
+        assert.deepEqual(objectIconChain({ type: 'briefcase' }, imageKey), [DOCUMENT_ICON]);
+        assert.equal(objectIconChain({ type: 'safe', sprite: 'safe2' }, imageKey)[0], url('safe2'));
+        // There on disk but not preloaded
+        assert.equal(objectIconChain({ type: 'usb', sprite: 'zip_archive' }, imageKey)[0], url('zip_archive'));
+        assert.equal(objectIconChain({ type: 'notes' }, imageKey)[0], url('notes'));
+        // An iconImage that fails still falls back
+        const img = fakeImg('/x/none.png');
+        onIconError(img, { type: 'briefcase' }, imageKey);
+        img.fail();
+        assert.equal(img.src, DOCUMENT_ICON);
+    } finally { delete globalThis.window; }
+});
+
+test('every object picture is named in game.js preload or listed as not preloaded', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const unknown = readdirSync(dirname(fileOf(url('safe1'))))
+        .filter(f => f.endsWith('.png')).map(f => f.slice(0, -4))
+        .filter(n => !game.includes(`objects/${n}.png`) && !NOT_PRELOADED.has(n) && !/-(rotate|ani)\d+$/.test(n));
+    assert.deepEqual(unknown, [], 'add these to NOT_PRELOADED in container-item-image.js, or preload them');
+});
+
+test('desktop names: only a share whose name is repeated says which machine', () => {
+    const share = (name, host) => ({ type: 'network_share', name: `${name} (\\\\${host}\\${name})` });
+    assert.deepEqual(desktopNames([share('Scanned-Inbox', 'A1'), share('Ledger', 'B2'), share('Scanned-Inbox', 'C3')]),
+        ['Scanned-Inbox on A1', 'Ledger', 'Scanned-Inbox on C3']);
+    assert.deepEqual(desktopNames([share('Scans', 'A1'), { type: 'folder', name: 'Scans' }]), ['Scans on A1', 'Scans']);
+    assert.deepEqual(desktopNames([{ type: 'text_file', name: 'a' }, { type: 'text_file', name: 'a' }]), ['a', 'a']);
 });

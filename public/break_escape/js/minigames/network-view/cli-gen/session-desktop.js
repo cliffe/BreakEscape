@@ -20,6 +20,7 @@
  * and a locked folder's contents are never asked for or named.
  */
 import { cleanText } from './clean-text.js';
+import { desktopNames } from '../../container/container-item-image.js';
 
 export const DESKTOP_DIR = 'Desktop';
 /** A NAS and a door controller have no screen: the same list is `~/files` there (`fs.screenless`). */
@@ -115,9 +116,13 @@ export function fileLines(text) {
 function nodesFor(items, ctx) {
     const taken = new Set();
     const nodes = [];
-    for (const item of Array.isArray(items) ? items.slice(0, 500) : []) {
-        if (!isObj(item)) continue;
-        const name = distinct(safeName(item.name, ctx.windows), taken, ctx.windows);
+    const list = (Array.isArray(items) ? items.slice(0, 500) : []).filter(isObj);
+    // A share's label carries its UNC path, "STATION (\\host\STATION)": the file is named for the share,
+    // and "on <machine>" when another name here is the same (as on the graphical desktop)
+    const shown = desktopNames(list, ctx.windows ? (n) => n.toLowerCase() : undefined);
+    for (const [i, item] of list.entries()) {
+        const raw = shown[i];
+        const name = distinct(safeName(raw, ctx.windows), taken, ctx.windows);
         const key = itemKey(item);
         if (isFolderItem(item)) nodes.push(folderNode(name, item, ctx));
         else if (isTextItem(item) && !ctx.asks(item)) {

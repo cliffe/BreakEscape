@@ -1,7 +1,7 @@
 // Container Minigame
 import { MinigameScene } from '../framework/base-minigame.js';
 import { addToInventory, removeFromInventory, inventoryImageKey } from '../../systems/inventory.js';
-import { containerImageUrl, containerImageChain, onContainerImageError, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
+import { containerImageUrl, containerImageChain, onContainerImageError, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, desktopNames, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
 import { makeDraggable } from '../../utils/helpers.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
@@ -2606,6 +2606,7 @@ export class ContainerMinigame extends MinigameScene {
             return;
         }
         
+        const names = desktopNames(shown);
         shown.forEach((item, index) => {
             const icon = document.createElement('div');
             icon.className = 'desktop-icon';
@@ -2641,8 +2642,8 @@ export class ContainerMinigame extends MinigameScene {
                 if (!item.iconImage) iconImg.src = SHARE_ICON;
                 // The share's name under the icon; its UNC path in the tooltip, as the full
                 // path wrapped into a block of tiny text (UX feedback slice 2a, main3-05)
-                const { name, unc } = shareLabelParts(item.name);
-                iconLabel.textContent = displayDashes(name);
+                const { unc } = shareLabelParts(item.name);
+                iconLabel.textContent = displayDashes(names[index]);
                 if (unc) icon.title = unc;
                 icon.dataset.resourceId = item.id || '';
                 icon.addEventListener('click', () => this.openMappedShare(item));
