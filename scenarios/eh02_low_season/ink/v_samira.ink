@@ -40,6 +40,8 @@ VAR samira_lost_seen =false
 VAR samira_reward_got = false
 // An older save cut between the two gift lines: the box is had, the log is still owed.
 VAR samira_box_got = false
+// Her favour's thanks has been said (it ticks the favour's task).
+VAR samira_fav_ticked = false
 // The hand-in speech: thanked is set with the thanks, told with its last line. Until told, the next talk brings the
 // rest back.
 VAR samira_thanked = false
@@ -135,6 +137,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {speech_owed(): -> handed_over}
 {pq_v_samira_revealed: -> found_out}
+{fav_v_samira_done and not samira_fav_ticked: -> favour_thanks}
 {pq_v_samira_lost and not samira_lost_seen: -> after_lost}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
 // Return line after a goodbye or a reopen.
@@ -192,11 +195,11 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     -> mark_talk
 * {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could you check your email for tomorrow's coach times? #kind:ask]
     -> check_mail
-// Held back while the mark and the email check are both showing, to keep the menu at six.
-* {not (tc_mark_v_samira and not mark_talk and v_samira_mail_bugged and not v_samira_mail_captured)} [You run a tour? Here, this time of year? #kind:ask]
+// Held back while the email check is showing, to keep the menu at six.
+* {not (v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost)} [You run a tour? Here, this time of year? #kind:ask]
     -> job
 // Harbour Life: after the job question, in its place, with its guards. Same words every game.
-* {job and se_intel_hl_samira_coach and not pq_v_samira_lost and not (tc_mark_v_samira and not mark_talk and v_samira_mail_bugged and not v_samira_mail_captured)} [I saw your coach page. Whitby on Thursday? #kind:say]
+* {job and se_intel_hl_samira_coach and not pq_v_samira_lost and not (v_samira_mail_bugged and not v_samira_mail_captured)} [I saw your coach page. Whitby on Thursday? #kind:say]
     -> coach_talk
 * {con_v_samira} [My gran swears by your coach trips. Sent me to say hi. #kind:con]
     -> samira_con
@@ -284,12 +287,19 @@ Samira Haddad: There's a couple of oat biscuits in it for you. #unlock_task:v_ke
 Samira Haddad: You found it? Oh, let's see. #favour:v_samira
 {
 - fav_v_samira_done:
-    Samira Haddad: Oh, that's lovely. Thank you, love, and here are your biscuits. #complete_task:v_keepsake_samira
+    -> favour_thanks
 - fav_v_samira_refused == "accused":
     -> keep_it
 - else:
     -> quest_refused.try_again
 }
+-> hub.checks(false)
+
+// The thanks ticks the favour's task, so a chat cut before it brings it back on the next talk.
+=== favour_thanks ===
+~ back = 0
+~ samira_fav_ticked = true
+Samira Haddad: Oh, that's lovely. Thank you, love, and here are your biscuits. #complete_task:v_keepsake_samira
 -> hub.checks(false)
 
 // Her quest: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut

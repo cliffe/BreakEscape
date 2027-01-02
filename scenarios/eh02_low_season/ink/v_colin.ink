@@ -52,6 +52,8 @@ VAR colin_reward_got = false
 VAR colin_reward_told = false
 // The good moment has happened (he is warmer after it).
 VAR moment_done = false
+// His favour's thanks has been said (it ticks the favour's task).
+VAR colin_fav_ticked = false
 // The hand-in speech: thanked is set with the thanks, told with its last line. Until told, the next talk brings the
 // rest back.
 VAR colin_thanked = false
@@ -125,6 +127,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { speech_owed() and not pq_v_colin_beaten and not pq_v_colin_wronged: -> handed_over }
 { pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
+{ fav_v_colin_done and not colin_fav_ticked and not colin_done(): -> favour_thanks }
 { pq_v_colin_handed and not colin_done() and not colin_reward_got and not colin_reward_told: -> reward_again }
 { pq_v_colin_handed and not colin_done() and colin_reward_got and not colin_cleared_seen: -> after_cleared }
 { v_sq_colin_fixed and not colin_fixed_said and not colin_done(): -> later_fixed }
@@ -265,6 +268,12 @@ Colin Thwaite: Bring it me and there's a cheese sandwich in it. #unlock_task:v_k
 === favour_give ===
 Colin Thwaite: Is that the one? Well, I never. #favour:v_colin
 {not fav_v_colin_done: -> favour_refused}
+-> favour_thanks
+
+// Also reached from the hub when the chat closed before these words.
+=== favour_thanks ===
+~ back = 0
+~ colin_fav_ticked = true
 Colin Thwaite: You've made my week. Here, have my cheese sandwich. #complete_task:v_keepsake_colin
 -> hub.topics
 

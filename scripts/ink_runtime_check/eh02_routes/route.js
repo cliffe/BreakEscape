@@ -10,6 +10,8 @@
 //   {"note": "..."}                    a heading in the output
 //   {"set": {...}}                     globals the engine or server would set
 //   {"answer": {...}}                  what the server writes back at the next #quest:<id> tag (refused defaults to "")
+//   {"favour": {...}}                  what the server writes back at the next #favour_ask:<id> or #favour:<id> tag
+//                                      (fav_<id>_refused defaults to ""); with none set, the server stays silent
 //   {"talk": "samira", "knot": "x", "picks": ["substr", 0], "reload": "page"|"wipe", "cutAfter": n}
 //       "page" keeps synced globals and ink locals, "wipe" keeps synced globals only.
 //       cutAfter stops the talk n lines after the last pick (a reload part-way through).
@@ -39,7 +41,7 @@ let G = Object.assign({}, scenario.globalVariables);
 G.hearsay_dealt = true; // the engine sets it before the first line of every talk with a met character
 Object.assign(G, route.globals || {});
 
-let fails = 0; let answer = null;
+let fails = 0; let answer = null; let favour = null;
 const tagCounts = {}; const stories = {}; const carried = {}; const seenFirstLines = new Set();
 let last = null; // { name, story, lines: [] }
 
@@ -77,6 +79,8 @@ function run(s, onLine, limit) {
       tagCounts[tg] = (tagCounts[tg] || 0) + 1;
       if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); G[k] = v === 'true' ? true : v === 'false' ? false : v; syncIn(s); }
       if (tg === 'exit_conversation') exited = true;
+      const fav = tg.match(/^favour(_ask)?:(.+)$/);
+      if (fav && favour) { Object.assign(G, { [`fav_${fav[2]}_refused`]: '' }, favour(fav[2], !!fav[1])); syncIn(s); }
       if (tg.startsWith('quest:')) {
         const id = tg.slice(6);
         if (!answer) check(false, `${tg} with no {"answer"} before it`);
@@ -127,8 +131,9 @@ function talk(step) {
 
 // Breadth-first over every choice, a reopen, and every event, from a fresh start.
 function explore({ talk: name, events = [], never = [], reaches = [], maxChoices }) {
-  const s = load(name); const start = Object.assign({}, G); const startAnswer = answer;
+  const s = load(name); const start = Object.assign({}, G); const startAnswer = answer; const startFavour = favour;
   answer = (id) => ({ [`pq_${id}_handed`]: true });
+  favour = (id, ask) => (ask ? { [`fav_${id}_taken`]: true, [`fav_${id}_wants`]: 'int_charts' } : { [`fav_${id}_done`]: true });
   const reached = new Set(); const broken = new Set(); const seen = new Set(); const queue = [];
   const varNames = [...s.variablesState._globalVariables.keys()];
   let most = { n: 0, path: [], choices: [] };
@@ -162,7 +167,7 @@ function explore({ talk: name, events = [], never = [], reaches = [], maxChoices
       syncIn(s); if (!midTunnel(s)) { s.ChoosePathString(knot); run(s, onLine); } visit([...node.path, `reopen ${JSON.stringify(event)}`]);
     }
   }
-  G = start; answer = startAnswer;
+  G = start; answer = startAnswer; favour = startFavour;
   check(seen.size < LIMIT, `${name}: explored ${seen.size} states, all of them`);
   if (maxChoices !== undefined) {
     check(most.n <= maxChoices, `${name}: longest menu ${most.n} choice(s) (at most ${maxChoices}): ${JSON.stringify(most.choices)} by ${most.path.slice(-4).join(' > ')}`);
@@ -197,6 +202,7 @@ for (const step of route.steps) {
   if (step.note) console.log(`\n## ${step.note}`);
   else if (step.set) { console.log(`   {set ${JSON.stringify(step.set)}}`); Object.assign(G, step.set); }
   else if (step.answer) { const a = step.answer; answer = () => a; }
+  else if (step.favour) { const f = step.favour; favour = () => f; }
   else if (step.talk) talk(step);
   else if (step.expect) {
     for (const [k, v] of Object.entries(step.expect)) {

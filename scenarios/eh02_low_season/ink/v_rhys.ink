@@ -43,6 +43,8 @@ VAR rhys_lost_seen =false
 // rest back.
 VAR rhys_thanked = false
 VAR rhys_told = false
+// His favour's thanks has been said (it ticks the favour's task).
+VAR rhys_fav_ticked = false
 // His quest (scenario globals, so a reload keeps them): asked, yes or no, done (fire door unbarred and wedged),
 // put right (barred again after the hand-in), open (the door stands wedged right now). The bar object on the
 // back stairs sets done, open and fixed. His payment is the Mythos tokens.
@@ -116,6 +118,7 @@ Rhys Morgan: And that's my phone on charge by the lounge window. Leave it be, wo
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {speech_owed(): -> handed_over}
 {pq_v_rhys_revealed: -> found_out}
+{fav_v_rhys_done and not rhys_fav_ticked: -> favour_thanks}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
 {pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got and not rhys_reward_told: -> reward_again}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
@@ -249,12 +252,19 @@ Rhys Morgan: I just want a few pictures of it. There's a mug of tea in it for yo
 Rhys Morgan: No way, is that it? #favour:v_rhys
 {
 - fav_v_rhys_done:
-    Rhys Morgan: Ha, brilliant, thank you. Here's your tea, still hot. #complete_task:v_keepsake_rhys
+    -> favour_thanks
 - fav_v_rhys_refused == "accused":
     -> keep_it
 - else:
     -> quest_refused.try_again
 }
+-> hub.checks(false)
+
+// The thanks ticks the favour's task, so a chat cut before it brings it back on the next talk.
+=== favour_thanks ===
+~ back = 0
+~ rhys_fav_ticked = true
+Rhys Morgan: Ha, brilliant, thank you. Here's your tea, still hot. #complete_task:v_keepsake_rhys
 -> hub.checks(false)
 
 // His quest: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
