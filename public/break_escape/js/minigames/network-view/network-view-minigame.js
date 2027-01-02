@@ -101,10 +101,10 @@ import { NONE_FIT_TEXT } from './attack-words.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings, roleTokens, worksOnMachines, fillLine } from './mythos.js';
-import { TerminalRenderer } from './network-view-terminal.js';
+import { TerminalRenderer, keptPrompt } from './network-view-terminal.js';
 import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
-import { commandFor } from './terminal-grammar.js';
+import { commandFor, sessionNowNeeded } from './terminal-grammar.js';
 import { startDay } from './terminal-addresses.js';
 import { cleanLookPaths } from './cli-gen/local-look.js';
 import { systemFor } from './cli-gen/session-fs.js';
@@ -1023,7 +1023,12 @@ export class NetworkViewMinigame extends MinigameScene {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.logView(offer), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
+        recordResult(log, offer, said, this.logView(offer), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode ?? this.leftAtMsf() });
+    }
+
+    /** Panels have no prompt of their own: the log's lines are worded for a console left at msf. */
+    leftAtMsf() {
+        return keptPrompt(this.footholdId || this.view?.id) === 'msf' ? { prompt: 'msf' } : null;
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -1578,9 +1583,10 @@ export class NetworkViewMinigame extends MinigameScene {
             // While set, Panels keep the Use button busy through the check this press sends
             this.running = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding ?? null;
             // `halted`: a Hail Mary stopped while the check was out sends no attack after it
-            const send = (o, i) => (i > 0 && halted?.()
-                ? Promise.resolve({ sent: false, halted: true })
-                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode }));
+            const send = (o, i) => {
+                if (i > 0 && (halted?.() || this.sayNeedsSession(offer, mode))) return Promise.resolve({ sent: false, halted: true });
+                return this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode });
+            };
             return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
@@ -1725,6 +1731,19 @@ export class NetworkViewMinigame extends MinigameScene {
         window.networkLinks?.open?.(footholdId);
         queueCast(null);
         this.handedOver();
+    }
+
+    /**
+     * A Console `run` whose check has just shown that the attack runs inside a session, with no SESSION set: says so as
+     * `run` does when that is known beforehand, and the attack is not sent. `mode` is the Console's own (none in Panels).
+     */
+    sayNeedsSession(offer, mode) {
+        const said = sessionNowNeeded(this.terminalView(), mode, offer);
+        const log = said ? this.opsLog(true) : null;
+        if (!log) return false;
+        said.forEach((text, i) => appendLine(log, [{ text, cls: i ? 'note' : 'bad' }]));
+        this.resyncTerminal();
+        return true;
     }
 
     /** A Run the guard turned away (no request for the attack went out): said in the log and on the screen, with what to do. */

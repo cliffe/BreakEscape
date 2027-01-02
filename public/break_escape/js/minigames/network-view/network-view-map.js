@@ -29,7 +29,7 @@ import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-pane
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
-    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick
+    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick, accessTag
 } from './ops-model.js';
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
@@ -38,7 +38,7 @@ import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
 import { allHeldTried } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
-import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt, machineName } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -102,6 +102,9 @@ export const BADGES = Object.freeze({
     signin: 'Sign-in found',
     off: 'Off'
 });
+
+/** The word on a compromised machine's badge once the session held there is an administrator's. */
+export const ADMIN_BADGE = 'Admin';
 
 /** How long the bolts flicker when a machine is first compromised (the CSS animation's length). */
 export const ZAP_MS = 500;
@@ -169,8 +172,10 @@ export function badgeOf(row, block, workedBy = null, view = null) {
  */
 export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
     if (!settings || !row) return { offer: true, left: null };
-    if (row.session) return { offer: false, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    // Held: offered only for a mistake the player has found there (mythos-step-up.js)
+    // A find with no attack held for it: no offer, and `noAttack` for the words that say why
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null, ...(now.noAttack ? { noAttack: true } : {}) };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -183,6 +188,7 @@ const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', unte
 /** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
 export function offerLeftLine(left) {
     if (!left) return '';
+    if (left.stepUp) return fillLine('stepUp', { machine: left.stepUp });
     if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
     return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
 }
@@ -610,15 +616,17 @@ export class MapRenderer extends PanelsRenderer {
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        // Held, with a mistake found there and no attack for it: why there is no button, where it would be
+        const noAttack = offer?.noAttack === true ? fillLine('alreadyNoAttack', { machine: machineName(row) }) : '';
         if (offer && !offer.offer) offered = false;
-        const owes = owesLooking(a, row.id, seen?.row || row);
+        const owes = owesLooking(a, row.id, seen?.row || row, seen?.view || this.view, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown });
         const paid = canStart(a.tokens, { looking: owes });
         // The figure is the question's own (runPrice), shown only when it is below the balance
         const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
         const most = price && price.most < price.left ? price.most : '';
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
+        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : noAttack));
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
@@ -1049,7 +1057,9 @@ export class MapRenderer extends PanelsRenderer {
         const sub = row.kind === 'pc' ? (row.name || '') : (row.host ? `on ${row.host}` : (this.kindLabels[row.kind] || ''));
         const badge = m.down ? 'off' : badgeOf(row, m.block, this.scene?.workedBy, this.view);
         const ds = downState(row, { inDownBlock: m.down });
-        const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${BADGES[badge]}</span>` : '';
+        // Compromised as admin says so where the assistant can step up: other missions' maps keep their word
+        const word = badge === 'in' && this.scene?.assistant && accessTag(row.session) ? ADMIN_BADGE : BADGES[badge];
+        const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${word}</span>` : '';
         const busy = this.isPending('scan', row.id);
         const picture = badge === 'in' ? this.ownedPictureHtml(row, 'aria-hidden="true"')
             : `<span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span>`;
