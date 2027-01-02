@@ -448,7 +448,16 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "<%= s %>_doing_yes": false,
     "<%= s %>_doing_no": false,
     "<%= s %>_doing_done": false,
+<%# Quests and favours: the influence number and the favour's own state, written by the server. %>
+    "inf_<%= s %>": 1,
+    "fav_<%= s %>_taken": false,
+    "fav_<%= s %>_wants": "",
+    "fav_<%= s %>_ready": false,
+    "fav_<%= s %>_done": false,
+    "fav_<%= s %>_refused": "",
 <% end %>
+    "brooks_key_yes": false,
+    "brooks_key_found": false,
     "mythos_tokens": 3200,
     "r_favour_mythos":<%= v_favour_mythos.to_json %>,
     "r_log_given": false,
@@ -731,9 +740,19 @@ v_tc = {
   'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'mess' => 'the mess',
                 'engine_room' => 'the engine room', 'brig' => 'the brig', 'open_deck' => 'the open deck',
                 'basin' => 'the basin', 'square' => 'the square', 'lab_hut' => 'the lab hut', 'door_steps' => 'the Door steps' },
-  'askCap' => { 'perSpeaker' => 3 },
+  # Influence: what a suspect will answer is paid for in influence, not in the Door. The same for either role.
+  'influence' => {
+    'start' => 1, 'startByRole' => { 'con_artist' => 2 }, 'cost' => { 'other' => 1, 'self' => 2 },
+    'find' => 1, 'favour' => 2, 'falseAccusation' => -1,
+    'events' => v_s.to_h do |s|
+      rows = [{ 'id' => "#{s}_moment", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } },
+              { 'id' => "#{s}_lapse", 'kind' => 'lapse', 'by' => -1, 'when' => { 'talk' => true } }]
+      caught = { 'brooks' => 'r_ap_caught_brooks', 'bell' => 'lap_bell_laptop_warned', 'ito' => 'lap_ito_tablet_warned' }[s]
+      rows << { 'id' => "#{s}_caught", 'kind' => 'caught', 'by' => -1, 'when' => { 'global' => caught } } if caught
+      [s, rows]
+    end
+  },
   # The Door (METER_PLAN_eh04_V3 s2): server-run threat sources. Repeats in doom.sources cover every charge (TC11).
-  'askCost' => { 'doomSource' => 'ask_noticed' },
   'breakInCost' => { 'doomSource' => 'break_in' },
   'earlyCatch' => { 'doomSource' => 'early_catch' },
   # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
@@ -991,10 +1010,6 @@ v_case = {
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
       'logPickFound' => 'Where <name> was: <found>.',
       # The defaults read badly with "The Door" in them (METER_PLAN_eh04_V3 s2).
-      'askCostLine' => 'Each question opens the Door a little further.',
-      # "Ask about" opens on a Certain interest or belonging, or a finished search of their things. A place clue alone does not.
-      'askNoOpener' => "You need a Certain interest or belonging of <name>'s first, or a search of their things.",
-      'askHeardOnly' => 'Find something on <name> yourself first.',
       'stayedNoProof' => 'You were right about <name>, but had no proof, so the Door stays as it is.',
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
       'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
@@ -1006,16 +1021,44 @@ v_case = {
     'nudge' => false,
     'gate' => 0,
     'quests' => v_s.to_h do |s|
-      title, want, room = {
-        'solheim' => ["Ingrid's keepsake", "Ingrid's errand: find what she asks for and bring it to her.", 'bridge'],
-        'brooks' => ["Aaliyah's keepsake", "Aaliyah's errand: find what she asks for and bring it to her.", 'mess'],
-        'bell' => ["Marcus's keepsake", "Marcus's errand: find what he asks for and bring it to him.", 'mess'],
-        'ito' => ["Jun's keepsake", "Jun's errand: find what he asks for and bring it to him.", 'bridge'],
-        'karimi' => ["Hamid's keepsake", "Hamid's errand: find what he asks for and bring it to him.", 'open_deck']
+      step = ->(id, label) { { 'kind' => 'global', 'id' => id, 'label' => label } }
+      title, want, room, steps, fx = {
+        'solheim' => ['Let the captain sleep', 'Ingrid wants the watch alone tonight. Talk the captain into sleeping, then tell Ingrid.', 'bridge',
+                      [step.call('solheim_doing_yes', 'Say you will ask the captain'), step.call('solheim_doing_done', 'Talk the captain into sleeping')],
+                      [{ 'type' => 'screen_shake', 'strength' => 3, 'durationMs' => 700 }]],
+        'brooks' => ['The spare start key', "Aaliyah wants the spare engine start key from the captain's cabin.", 'mess',
+                     [step.call('brooks_key_yes', 'Say you will fetch it'), { 'kind' => 'held', 'id' => 'spare_start_key', 'label' => 'Take the spare start key' }],
+                     [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 2000 }]],
+        'bell' => ['Up the Door steps', "Marcus wants the expedition's old book, from the lab hut, held up at the top of the Door steps.", 'mess',
+                   [step.call('bell_doing_yes', 'Say you will hold it up'), step.call('bell_doing_done', 'Hold the old book up at the top step')],
+                   [{ 'type' => 'screen_shake', 'strength' => 3, 'durationMs' => 1500 }, { 'type' => 'lighting_dip', 'level' => 0.8, 'ms' => 1500 }]],
+        'ito' => ['Stand the Skerry off', 'Jun wants the rescue ship Skerry told to stand off. Radio her from the bridge, then tell Jun.', 'bridge',
+                  [step.call('ito_doing_yes', 'Say you will radio her'), step.call('ito_doing_done', 'Tell the Skerry to stand off')],
+                  [{ 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 1500 }]],
+        'karimi' => ['A light on the rail', 'Hamid wants the water watched from the rail while his lamp is lit. Do it, then tell him.', 'open_deck',
+                     [step.call('karimi_doing_yes', 'Say you will watch'), step.call('karimi_doing_done', 'Watch the water while the lamp is lit')],
+                     [{ 'type' => 'play_sound', 'sound' => 'body_fall' }]]
       }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room,'relic' => true, 'reward' => [],
-            'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
+      quest = { 'kind' => 'quest', 'title' => title, 'want' => want, 'room' => room, 'steps' => steps,
+                'reward' => [{ 'type' => 'doom_add', 'source' => 'quest_honest' }],
+                'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] + fx + [{ 'type' => 'doom_add', 'source' => 'quest_cultist' }] }
+      quest['item'] = { 'brooks' => 'spare_start_key', 'bell' => 'hut_book' }[s] if %w[brooks bell].include?(s)
+      [s, quest]
     end,
+    # Favours: optional, no clue and no tide; they only raise influence and give something small. The same for everybody.
+    'favours' => {
+      'solheim' => { 'kind' => 'favour', 'title' => "Ingrid's keepsake", 'want' => "Bring Ingrid her keepsake. She'll make you a hot cocoa.", 'room' => 'bridge', 'relic' => true,
+                     'reward' => [{ 'type' => 'give_item', 'item' => { 'type' => 'solheim_cocoa', 'id' => 'solheim_cocoa', 'sprite' => 'coffee_cups1', 'name' => 'Mug of cocoa',
+                                                                      'healAmount' => 20, 'takeable' => true, 'observations' => 'Hot cocoa. Drink it if you get hurt.' } }] },
+      'brooks' => { 'kind' => 'favour', 'title' => 'The engine fuse', 'want' => "Reset the engine fuse for Aaliyah. She'll give you her first aid kit.", 'room' => 'mess',
+                    'steps' => [{ 'kind' => 'global', 'id' => 'brooks_doing_done', 'label' => 'Reset the engine fuse' }],
+                    'reward' => [{ 'type' => 'give_item', 'item' => { 'type' => 'first_aid_kit', 'id' => 'brooks_first_aid', 'sprite' => 'first_aid_kit1',
+                                                                     'name' => 'Engine room first aid kit', 'takeable' => true, 'healAmount' => 40,
+                                                                     'observations' => 'A small first aid kit from the engine room.' } }] },
+      'karimi' => { 'kind' => 'favour', 'title' => "Hamid's keepsake", 'want' => "Bring Hamid his keepsake. He'll give you a tin of ship's biscuits.", 'room' => 'open_deck', 'relic' => true,
+                    'reward' => [{ 'type' => 'give_item', 'item' => { 'type' => 'karimi_biscuits', 'id' => 'karimi_biscuits', 'sprite' => 'biscuit_tin1', 'name' => "Tin of ship's biscuits",
+                                                                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." } }] }
+    },
     'accusation' => {
       'reportIn' => false,
       'fedAt' => 5,
@@ -1987,6 +2030,8 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     (origin 0,0), so while she sleeps eh_captain_asleep1 (32x61) lies exactly over the map's bunk; spriteVariants also
     applies at load, so a reload finds her asleep, and it swaps back when cap_awake is set. Otherwise it is just her bunk. %>
       "objects": <%= (v_objs["captain_cabin"] + [
+        { 'type' => 'spare_start_key', 'id' => 'spare_start_key', 'sprite' => 'key', 'name' => 'Spare start key', 'takeable' => true,
+          'observations' => 'A key on a float tag: ENGINE START, SPARE.', 'onPickup' => { 'setVariable' => { 'brooks_key_found' => true } } },
         { 'type' => 'empty_spot1', 'id' => 'captain_bunk', 'name' => "Captain's bunk", 'takeable' => false,
           'position' => { 'x' => 7.96875, 'y' => 2.9375, 'elevation' => 46 }, # drawn above the map's bunk, or she's hidden
           'spriteVariants' => [{ 'condition' => 'globalVars.solheim_doing_done && !globalVars.cap_awake && !globalVars.pq_finale',
@@ -2012,15 +2057,15 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
 <%# RA3d: Aaliyah goes online at her charger socket in the mess (the engine room is card-locked and off her routine),
     about three tiles from where she starts. She holds no account, so her catch carries the engine login as its secret. %>
         <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks','Aaliyah Brooks', 'aaliyah_brooks', 13.5, 3.8,
-              # FB4 favour: her PIN cracker, or for the Examiner, who starts with one, the engine room first-aid kit.
+              # Quest gift: her PIN cracker, or for the Examiner, who starts with one, her sandwich.
               # Her engine room card is no longer a gift. The cracker works on the chart-table locker, Ingrid's watch
               # locker, the captain's safe and the hut key box, on one person's things only; no role depends on it.
               [{ 'type' => 'pin-cracker', 'id' => 'brooks_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true, 'koDrop' => true,
                  'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.',
                  'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } },
-               { 'type' => 'first_aid_kit', 'id' => 'brooks_first_aid', 'name' => 'First-aid kit', 'sprite' => 'first_aid_kit1',
-                 'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
-                 'observations' => 'The engine room first-aid kit. Use it if you get hurt.',
+               { 'type' => 'brooks_sandwich', 'id' => 'brooks_sandwich', 'name' => 'Wrapped sandwich', 'sprite' => 'eh_lodge_sandwich',
+                 'takeable' => true, 'healAmount' => 15, 'koDrop' => true,
+                 'observations' => "Aaliyah's sandwich. Eat it if you get hurt." ,
                  'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
               'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80, 'online' => 73 }, { 'fresh_air' => 6 }),
               'brooks_charger', 'Aaliyah', 'Aaliyah Brooks', 'engine',
@@ -2246,7 +2291,9 @@ end
       "lockedHint": "The lab hut is locked. Its key is in the key box beside the door.",
       "connections": { "west": "square" },
       "npcs": [],
-      "objects": <%= v_objs["lab_hut"].to_json %>
+      "objects": <%= (v_objs["lab_hut"] + [
+        { 'type' => 'hut_book', 'id' => 'hut_book', 'sprite' => 'book1', 'name' => "Expedition's old book", 'takeable' => true,
+          'observations' => "An old book the expedition found on the island. Pencil notes in the margins say it was read aloud on the steps." } ]).to_json %>
     },
     "door_steps": {
       "type": "room_eh04m_door_steps", "door_sign": "Door Steps", "doorStyle": "eh_gap",
@@ -2277,15 +2324,15 @@ end
         <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 11, 10) %>,
         <%= v_steps.call('karimi', 'Hamid Karimi', 'hamid_karimi', 13.5, 10) %>
       ],
-<%# FB4 favour (Marcus's doing): hold the keepsake up at the top step. Any keepsake in the bag will do (the engine
-    can't tell which one he asked for); it stays in the bag. Clear marker, placed as the basin's gangway markers. %>
+<%# Marcus's quest: hold the expedition's old book up at the top step. The book stays in the bag until he gets it.
+    Clear marker, placed as the basin's gangway markers. %>
       "objects": [
         { "type": "empty_spot1", "id": "door_top_step", "name": "Top step", "takeable": false, "wallMounted": true,
           "position": { "x": 8.5, "y": 7.25 },
           "observations": "The top step. The Door is right above you, and the hum comes up through the stone.",
           "triggerOnInteractWhen": "globalVars.bell_doing_yes && !globalVars.bell_doing_done",
-          "requiresItem": <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].to_json %>,
-          "requiresItemHint": "Marcus wants his keepsake held up here. You need it in your bag.",
+          "requiresItem": ["hut_book"],
+          "requiresItemHint": "Marcus wants the old book from the lab hut held up here. You need it in your bag.",
           "triggerOnInteract": [
             { "type": "confirm_action", "text": "Hold it up to the Door?", "confirmLabel": "Hold it up", "cancelLabel": "Not here",
               "onConfirm": [
@@ -2471,7 +2518,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <%# showWhen is set when the opening chat closes (B4). hideWhen: from Go below on the Door is open, so the bar goes. %>
   "doom": {
     "label": "The Door",
-    "description": "How far the Door up the steps has opened. Questions, break-ins and noise open it further.",
+    "description": "How far the Door up the steps has opened. Break-ins, noise and some of the jobs you do open it further.",
     "style": "tide",
     "max": 100,
     "start": 20,
@@ -2488,7 +2535,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
                      "go": "GO BELOW", "below": "Any cultist you haven't caught is still free.",
                      "early": "Too much noise opened the Door all the way, so the captain is sailing now." },
     "sources": {
-      "ask_noticed": { "amount": 2, "repeat": 15, "reason": "The crew noticed your questions.", "toast": false },
+      "quest_cultist": { "amount": 20, "repeat": 5, "reason": "Something you did for the crew fed the Door." },
+      "quest_honest": { "amount": -8, "repeat": 5, "reason": "A job done properly." },
       "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
       "seen_fight": { "amount": 3, "repeat": 3, "reason": "The crew saw you fight.", "toast": false },
       "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried to the Door." },
@@ -2515,57 +2563,34 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     brought the next tide event forward, so nothing here touches either. An innocent's (handed, not helped) shows
     what the help changed, by whether the favour was done. Nothing before the hand-in differs between the two. %>
 <% v_world_cult = {
-     'solheim' => ['The wheel', "The wheel locks hard. The Orme can't leave the basin. Ingrid has left the bridge for the Door steps.",
-                   [{ 'type' => 'screen_shake', 'strength' => 3, 'durationMs' => 700 }]],
-     'brooks' => ['Engine room', 'The lights dip across the ship. The engine stops. Aaliyah has gone to the Door steps.',
-                  [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 2000 }]],
-     'bell' => ['The Door', 'A low hum rolls across the basin from the Door. Marcus has left the mess for the Door steps.',
-                [{ 'type' => 'lighting_dip', 'level' => 0.8, 'ms' => 1500 }, { 'type' => 'screen_shake', 'strength' => 2, 'durationMs' => 600 }]],
-     'ito' => ['Foghorn', 'One long blast from the foghorn. Something moves in the basin. Jun has gone to the Door steps.',
-               [{ 'type' => 'screen_shake', 'strength' => 4, 'durationMs' => 900 }]],
-     'karimi' => ['Lookout rail', 'A splash below the lookout rail. Hamid has left the open deck for the Door steps.',
-                  [{ 'type' => 'play_sound', 'sound' => 'body_fall' }]]
+     'solheim' => ['The wheel', 'The ship swings on her lines. The captain shouts from her cabin, "Who is on my wheel?" Ingrid has left the bridge for the Door steps.'],
+     'brooks' => ['Engine room', 'The hum from the engine room drops away. Aaliyah has gone to the Door steps.'],
+     'bell' => ['The Door', 'A long shake runs up from the basin, and the Door hums louder. Marcus has left the mess for the Door steps.'],
+     'ito' => ['The deck', 'Somebody on deck shouts, "The rescue ship\'s lights are going!" Jun has gone to the Door steps.'],
+     'karimi' => ['Lookout rail', 'A dark shape sinks past the rail, then something thuds against the side. Hamid has left the open deck for the Door steps.']
    }
    v_world_inn = {
-     'solheim' => ['The wheel', 'Nothing hangs on the wheel, and the Orme can still sail. The captain sleeps till four.',
-                   'Nothing hangs on the wheel, and the Orme can still sail.'],
-     'brooks' => ['Engine room', 'The engine runs on. The fuse box label has a new line: "Checked, A.B."',
-                  "The engine runs on. Nothing of Aaliyah's is near the controller."],
-     'bell' => ['The Door', "The Door stays quiet. Marcus's keepsake is locked in his kit bag.",
-                "The Door stays quiet. Marcus's keepsake is locked in his kit bag."],
-     'ito' => ['Radio', %(The radio log has a new line: "Skerry recalled by J. Ito. Standing by a mile off." Her lights are back on the water.),
-               "The foghorn stays quiet. The Skerry's lights are still out there, a mile off."],
-     'karimi' => ['Lookout rail', 'The lookout rail is bare, and the captain knows what came up out of the water.',
-                  'The lookout rail is bare. Nothing of Hamid\'s hangs there.']
+     'solheim' => ['The wheel', 'The Orme sits quiet on her lines. The captain sleeps till four.'],
+     'brooks' => ['Engine room', "The spare key is back in the engine crew's hands, and nobody can start her by mistake."],
+     'bell' => ['The Door', "Marcus writes down the readings. The Door stays quiet."],
+     'ito' => ['Radio', %(The radio log has a new line: "Skerry standing off. Swell too big." Her lights are still out there.)],
+     'karimi' => ['Lookout rail', 'The rail lamp burns steadily. The water below it is clear.']
    }
    v_timers = v_s.flat_map do |s|
-     title, msg, fx = v_world_cult.fetch(s)
-     i_title, i_done, i_not = v_world_inn.fetch(s)
+     title, msg = v_world_cult.fetch(s)
+     i_title, i_msg = v_world_inn.fetch(s)
      [{ 'id' => "fb4_world_cult_#{s}", 'startOnGlobal' => "pq_#{s}_helped", 'delayMs' => 1500, 'waitUntilIdle' => true,
-        'actions' => fx + [{ 'type' => 'hint', 'title' => title, 'message' => msg, 'tone' => 'warning' }] },
+        'actions' => [{ 'type' => 'hint', 'title' => title, 'message' => msg, 'tone' => 'warning' }] },
       { 'id' => "fb4_world_inn_#{s}", 'startOnGlobal' => "pq_#{s}_handed", 'delayMs' => 1500, 'waitUntilIdle' => true,
         'condition' => "globalVars.pq_#{s}_helped !== true",
-        'actions' => [{ 'type' => 'hint', 'title' => i_title, 'message' => i_done, 'condition' => "globalVars.#{s}_doing_done === true" },
-                      { 'type' => 'hint', 'title' => i_title, 'message' => i_not, 'condition' => "globalVars.#{s}_doing_done !== true" }] }]
+        'actions' => [{ 'type' => 'hint', 'title' => i_title, 'message' => i_msg }] }]
    end
-   # FB4 C2 (settled call 5): one hint per person the first time their keepsake is ready to hand in. Favour done,
-   # refused or never asked: the first sentence alone. Said yes and not done yet: what is still to do, from the ask.
-   v_ready_todo = {
-     'solheim' => ['her', 'She also asked you to tell the captain she can keep the watch alone. The captain is in her cabin.'],
-     'brooks' => ['her', 'She also asked you to reset the fuse in the engine room.'],
-     'bell' => ['him', 'He also asked you to hold it up at the top of the Door steps first.'],
-     'ito' => ['him', 'He also asked you to radio the Skerry from the bridge and tell her to stand off.'],
-     'karimi' => ['him', 'He also asked you to watch the water from the rail on the open deck while he trims his lamp.']
-   }
-   v_timers += v_s.map do |s|
-     pron, todo = v_ready_todo.fetch(s)
-     first = "That's what #{v_first[s]} asked for. Take it back to #{pron}."
-     pending = "globalVars.#{s}_doing_yes === true && globalVars.#{s}_doing_done !== true"
-     { 'id' => "fb4_ready_#{s}", 'startOnGlobal' => "pq_#{s}_ready", 'delayMs' => 1000, 'waitUntilIdle' => true,
-       'cancelOnGlobal' => 'pq_finale', 'condition' => "globalVars.pq_#{s}_handed !== true && globalVars.pq_#{s}_lost !== true",
-       'actions' => [{ 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_done === true" },
-                     { 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_yes !== true && globalVars.#{s}_doing_done !== true" },
-                     { 'type' => 'hint', 'title' => 'Keepsake', 'message' => "#{first} #{todo}", 'condition' => pending }] }
+   # One hint per favour keepsake, the first time it is in the bag.
+   v_timers += %w[solheim karimi].map do |s|
+     pron = s == 'solheim' ? 'her' : 'him'
+     { 'id' => "fb4_ready_#{s}", 'startOnGlobal' => "fav_#{s}_ready", 'delayMs' => 1000, 'waitUntilIdle' => true,
+       'cancelOnGlobal' => 'pq_finale', 'condition' => "globalVars.fav_#{s}_done !== true",
+       'actions' => [{ 'type' => 'hint', 'title' => 'Keepsake', 'message' => "That's what #{v_first[s]} asked for. Take it back to #{pron}." }] }
    end %>
   "timers": <%= v_timers.to_json %>,
 
@@ -2601,21 +2626,24 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "aimId": "r_camp", "title": "Ashore (optional)", "description": "The island's research camp. Optional.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "r_camp_told" },
       "tasks": [ { "taskId": "r_reach_camp", "title": "Visit the camp (west over the basin, then south)", "type": "enter_room", "targetRoom": "square", "status": "active", "optional": true, "scored": false, "endingCheck": false } ] },
-    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 7, "optional": true, "scored": false,
+    { "aimId": "r_favours", "title": "Jobs for the crew", "description": "Jobs you agreed to do.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "tasks": <%=
-        v_favour_tasks = {
-          'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one', 'Ingrid: captain asleep, now the keepsake'],
-          'brooks' => ['Aaliyah: reset the fuse, then keepsake', 'PIN cracker, or a first aid kit if you have one', 'Aaliyah: fuse reset, now the keepsake'],
-          'bell' => ['Marcus: Door job, then his keepsake', 'Brush and powder, or brandy if you have a print kit', 'Marcus: Door job done, now the keepsake'],
-          'ito' => ['Jun: call the Skerry, then his keepsake', 'Keylogger, or a first aid kit if you have one', 'Jun: Skerry called, now the keepsake'],
-          'karimi' => ['Hamid: light the lamp, then his keepsake', '1,400 Mythos tokens', 'Hamid: lamp lit, now the keepsake']
-        }
-        # Once the job half is done the row names only what is left. Handed over, it goes back to its usual words.
-        JSON.generate(v_favour_tasks.map { |s, (title, reward, half_title)|
-          { 'taskId' => "r_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
-            'titleWhenGlobal' => { "pq_#{s}_handed" => title, "#{s}_doing_done" => half_title },
-            'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
-            'lostWhenGlobal' => { "#{s}_doing_no" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } } }) %> }
+        v_row = lambda do |kind, s, title, reward, lost|
+          { 'taskId' => "r_#{kind}_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
+            'kind' => kind, 'suspect' => s, 'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
+            'lostWhenGlobal' => lost.merge('pq_finale' => 'Too late') }
+        end
+        JSON.generate(
+          { 'solheim' => ['Ingrid: let the captain sleep', 'Wi-Fi point, or a coffee if you have one'],
+            'brooks' => ['Aaliyah: the spare start key', 'PIN cracker, or a sandwich if you have one'],
+            'bell' => ['Marcus: the book at the Door', 'Brush and powder, or brandy if you have a print kit'],
+            'ito' => ['Jun: stand the Skerry off', 'Keylogger, or a first aid kit if you have one'],
+            'karimi' => ['Hamid: a light on the rail', '1,400 Mythos tokens'] }.map { |s, (title, reward)|
+            v_row.call('quest', s, title, reward, { "#{s}_doing_no" => 'You said no', "pq_#{s}_lost" => 'Too late' }) } +
+          { 'solheim' => ["Ingrid: her keepsake", 'A mug of cocoa'],
+            'brooks' => ['Aaliyah: reset the engine fuse', 'A first aid kit'],
+            'karimi' => ["Hamid: his keepsake", "A tin of ship's biscuits"] }.map { |s, (title, reward)|
+            v_row.call('favour', s, title, reward, {}) }) %> }
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 and eh03 do. The muster counts at the stamp (pq_finale), not at the alarm: the rite can be closed and sounded again. %>
