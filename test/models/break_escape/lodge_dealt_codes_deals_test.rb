@@ -483,6 +483,13 @@ module BreakEscape
       end
       plain = ->(paths) { paths.to_h { |path| [path, ['plain']] } }
       open_clue = {}
+      # The desk PC's sign-in card lies in Gwen's drawer beside it. The drawer has no lock, so the card is as open as
+      # the post-it. Only this card: the desk administrator's password (the PC's settings file) has no allowance.
+      _path, gwen_drawer = node_by_id(data, 'lodge_gwen_drawer')
+      unless gwen_drawer['locked'] || gwen_drawer['lockType']
+        open_clue['account:lodge_frontdesk.password'] =
+          plain.call(['room/lodge_foyer:room.objects[lodge_gwen_drawer].contents[lodge_desk_signin_card].text'])
+      end
       # The store cupboard and robing chest codes lie in the open in the foyer (printer job list, front desk memo); Gwen's
       # two cards say the same, so they add nothing while the open copy is there
       { 'lock:lodge_av_cupboard' => %w[lodge_raffle_printer lodge_printer_jobs lodge_note_store_code],
