@@ -364,6 +364,42 @@
      "width": 16,
      "x": 14.0,
      "y": 150.0
+    },
+    {
+     "gid": 1302,
+     "height": 12,
+     "id": 17,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 10,
+     "x": 16,
+     "y": 96
+    },
+    {
+     "gid": 1303,
+     "height": 10,
+     "id": 18,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 246,
+     "y": 178
+    },
+    {
+     "gid": 1031,
+     "height": 19,
+     "id": 19,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 24,
+     "x": 268,
+     "y": 178
     }
    ],
    "opacity": 1,
@@ -491,7 +527,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 17,
+ "nextobjectid": 20,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -2924,7 +2960,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 491,
+   "tilecount": 493,
    "tileheight": 60,
    "tiles": [
     {
@@ -5872,6 +5908,18 @@
      "image": "../objects/hq_rack1.png",
      "imageheight": 60,
      "imagewidth": 32
+    },
+    {
+     "id": 501,
+     "image": "../objects/m10_caged_lamp1.png",
+     "imageheight": 12,
+     "imagewidth": 10
+    },
+    {
+     "id": 502,
+     "image": "../objects/aw_hard_hat1.png",
+     "imageheight": 10,
+     "imagewidth": 14
     }
    ],
    "tilewidth": 60
