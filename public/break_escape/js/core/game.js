@@ -1946,7 +1946,11 @@ export function preload() {
     this.load.image('chair-exec-rotate6', 'objects/chair-exec-rotate6.png');
     this.load.image('chair-exec-rotate7', 'objects/chair-exec-rotate7.png');
     this.load.image('chair-exec-rotate8', 'objects/chair-exec-rotate8.png');
-    
+    // Grey duty chair: the exec chair recoloured (tools/recolour_exec_chair.py), same frames.
+    for (let i = 1; i <= 8; i++) {
+        this.load.image(`chair-duty-rotate${i}`, `objects/chair-duty-rotate${i}.png`);
+    }
+
     // Oak banker's swivel chair rotation images (lodge office), frame 1 south, clockwise
     this.load.image('chair-oak-rotate1', 'objects/chair-oak-rotate1.png');
     this.load.image('chair-oak-rotate2', 'objects/chair-oak-rotate2.png');

@@ -141,6 +141,8 @@ const FAMILIES = {
 // test/js/seating.test.mjs pins every table.
 const SWIVEL_SEATS = {
     'chair-exec-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
+    // recoloured from the exec frames (tools/recolour_exec_chair.py)
+    'chair-duty-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
     'chair-oak-rotate':        { family: 'oak32',    order: 'cw',  start: 'south' },
     'chair-darkgray-1-rotate': { family: 'office40', order: 'ccw', start: 'south' },
     'chair-grey-1-rotate':     { family: 'office40', order: 'ccw', start: 'south' },
