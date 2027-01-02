@@ -3255,6 +3255,7 @@ def room_zds_office():
     return r.build("room_zds_office")
 
 
+# DO NOT REBUILD: the committed map is right and this builder has drifted (pc11 would move); clutter added by hand with room_edit.py (Jan 2027: cup, fig, bin).
 def room_zds_ceo():
     """
     2×2 GU CEO's office (Victoria Sterling's): walnut parquet with a navy and gold
@@ -3292,6 +3293,7 @@ def room_zds_ceo():
     return r.build("room_zds_ceo")
 
 
+# DO NOT REBUILD: the committed map is right and this builder has drifted (pc10 and the drop-site terminal would move); clutter added by hand with room_edit.py (Jan 2027).
 def room_zds_servers():
     """
     2×2 GU server room, the real business: slate walls, raised floor with two
