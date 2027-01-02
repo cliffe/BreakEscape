@@ -49,6 +49,34 @@ test('the finish sheets have the stock sizes and alpha', () => {
     }
 });
 
+test('the flat side sheets keep the stock cap strip near-white, so DoorCaps paints the wall band over it', async () => {
+    const { isCapPixel } = await import(join(root, 'public/break_escape/js/systems/door-caps.js'));
+    const stock = readPng(join(tiles, 'door_side_sheet_32.png'));
+    for (const f of ['office', 'steel', 'wood', 'secure']) {
+        const a = readPng(join(tiles, `door_lth_${f}_side.png`));
+        let caps = 0;
+        for (let i = 0; i < a.rgba.length; i += 4) {
+            const want = isCapPixel(stock.rgba, i);
+            if (isCapPixel(a.rgba, i) !== want) assert.fail(`${f}: cap pixel ${want ? 'lost' : 'added'} at byte ${i}`);
+            if (want) caps++;
+        }
+        assert.ok(caps >= 6 * 8 * 28, `${f}: ${caps} cap pixels`);
+    }
+});
+
+test('the shut flat leaf has no vent slats: the stock line columns show the face, and a knob sits on the latch side', () => {
+    for (const f of ['office', 'steel', 'wood', 'secure']) {
+        const a = readPng(join(tiles, `door_lth_${f}_side.png`));
+        const px = (x, y) => Array.from(a.rgba.slice((y * a.width + x) * 4, (y * a.width + x) * 4 + 3));
+        const light = (c) => (c[0] + c[1] + c[2]) / 3;
+        const face = light(px(20, 10));
+        for (const x of [18, 22, 26, 29]) {
+            assert.ok(Math.abs(light(px(x, 10)) - face) < face * 0.15, `${f}: slat left at column ${x}`);
+        }
+        assert.ok(light(px(29, 15)) < face * 0.7, `${f}: no knob`);
+    }
+});
+
 test('the finishes are lazy and all load with art set lth_door_finishes', async () => {
     const { ART_SETS } = await import(join(root, 'public/break_escape/js/systems/art-sets.js'));
     const set = ART_SETS.lth_door_finishes;

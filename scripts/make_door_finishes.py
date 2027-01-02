@@ -63,9 +63,16 @@ def lightness(c):
     return (c[0] + c[1] + c[2]) / 3.0
 
 
-def recolour_stock(img, f, face_box):
-    """Class map of a pale stock sheet. face_box(x, y) is True inside a frame's face (for the secure bands)."""
+def recolour_stock(img, f, face_box, keep_white=False, prep=None):
+    """Class map of a pale stock sheet. face_box(x, y) is True inside a frame's face (for the secure bands).
+
+    keep_white leaves the near-white pixels white instead of mapping them to the frame colour. The flat side sheet's
+    only near-white pixels are its cap strip (columns 2-9 of each frame), which systems/door-caps.js repaints with
+    the room's wall-top band; in the frame colour DoorCaps found no cap and the strip stayed a finish-coloured bar
+    across the wall, shut and open. prep(a, f) may redraw the stock pixels (same alpha) before the map."""
     a = np.array(img.convert('RGBA'))
+    if prep:
+        a = prep(a, f)
     out = a.copy()
     outline, frame, face = rgb(f['outline']), rgb(f['frame']), rgb(f['face'])
     band = rgb(f['band']) if 'band' in f else None
@@ -79,7 +86,7 @@ def recolour_stock(img, f, face_box):
             if c == STOCK_OUTLINE:
                 col = band if (band and face_box(x, y)) else outline
             elif lightness(c) >= 249:
-                col = frame
+                col = c if keep_white else frame
             elif lightness(c) >= 150:
                 k = lightness(c) / FACE_REF
                 col = tuple(max(0, min(255, round(v * k))) for v in face)
@@ -99,6 +106,91 @@ def flat_face(x, y):
     """Inside the leaf face of a door_side_sheet_32 frame: x 14-29 of the frame, rows 4-27."""
     fx = x % 32
     return 14 <= fx <= 29 and 4 <= y <= 27
+
+
+# The flat leaf's face in frame 0 (shut): columns 14-31 of the frame, rows 4-27. The stock face has four 1 px
+# vertical lines in the outline grey, which at game size read as the slats of a vent. FLAT_DOOR is drawn in their
+# place: two recessed panels (shadow on the top and hinge edges, light on the bottom and latch edges) and a knob on
+# the latch side, away from the wall. It is given in frame 0's face and warped onto the swing frames 1-3 by each
+# column's own top and bottom, so the panels follow the leaf as it turns. Frames 4-5 (open) have no leaf.
+FLAT_X0, FLAT_X1, FLAT_Y0, FLAT_Y1 = 14, 31, 4, 27
+FLAT_PANELS = ((17, 6, 27, 14), (17, 17, 27, 25))   # x0, y0, x1, y1 of each panel's outer edge
+FLAT_KNOB = ((29, 15), (30, 15), (29, 16), (30, 16))
+STOCK_SHADOW = (180, 180, 180)    # in the face ramp: face x 0.82 after the map
+STOCK_LIGHT = (240, 240, 240)     # face x 1.09, under the 249 frame class; no finish face x 1.09 reaches
+                                  # DoorCaps' near-white (240 in every channel), so it is never painted as cap
+
+
+def flat_door_pattern():
+    p = {}
+    for x0, y0, x1, y1 in FLAT_PANELS:
+        for x in range(x0, x1 + 1):
+            p[(x, y0)] = 'shadow'
+            p[(x, y1)] = 'light'
+        for y in range(y0 + 1, y1):
+            p[(x0, y)] = 'shadow'
+            p[(x1, y)] = 'light'
+    for xy in FLAT_KNOB:
+        p[xy] = 'knob'
+    return p
+
+
+def redraw_flat_leaf(a, f):
+    """Replace the stock slats with FLAT_DOOR on frames 0-3 of a door_side_sheet_32 array."""
+    a = a.copy()
+    h, w = a.shape[:2]
+    opaque = a[..., 3] > 0
+    light = a[..., :3].astype(int).sum(axis=-1) / 3.0
+    is_outline = opaque & np.all(a[..., :3] == STOCK_OUTLINE, axis=-1)
+    is_face = opaque & ~is_outline & (light >= 150) & (light < 249)
+    # Banded finishes (secure) keep their band colour in the panel shadows: the outline grey inside the face is
+    # mapped to the band.
+    shadow = np.array(STOCK_OUTLINE if 'band' in f else STOCK_SHADOW)
+    pattern = flat_door_pattern()
+    for fr in range(4):
+        ox = fr * 32
+        # Slats: runs of at most 2 outline pixels with face on both sides, right of the leaf's hinge outline.
+        for y in range(h):
+            x = ox + 15
+            while x < ox + 32:
+                if not is_outline[y, x]:
+                    x += 1
+                    continue
+                e = x
+                while e + 1 < ox + 32 and is_outline[y, e + 1]:
+                    e += 1
+                if e - x <= 1 and is_face[y, x - 1] and e + 1 < w and e + 1 < ox + 32 and is_face[y, e + 1]:
+                    a[y, x:e + 1, :3] = a[y, x - 1, :3]
+                    is_outline[y, x:e + 1] = False
+                    is_face[y, x:e + 1] = True
+                x = e + 1
+        # Each column's leaf face: the face run below the first outline row under the top edge.
+        cols = {}
+        for x in range(ox + FLAT_X0, ox + 32):
+            y = 2
+            while y < h and not is_outline[y, x]:
+                y += 1
+            top = y + 1
+            bot = top
+            while bot < h and is_face[bot, x]:
+                bot += 1
+            if bot - top >= 4:
+                cols[x] = (top, bot - 1)
+        if not cols:
+            continue
+        x1 = max(cols)
+        for x, (top, bot) in cols.items():
+            u = (x - ox - FLAT_X0) / max(1, x1 - ox - FLAT_X0)
+            for y in range(top, bot + 1):
+                v = (y - top) / max(1, bot - top)
+                k = pattern.get((round(FLAT_X0 + u * (FLAT_X1 - FLAT_X0)), round(FLAT_Y0 + v * (FLAT_Y1 - FLAT_Y0))))
+                if k == 'shadow':
+                    a[y, x, :3] = shadow
+                elif k == 'light':
+                    a[y, x, :3] = STOCK_LIGHT
+                elif k == 'knob':
+                    a[y, x, :3] = STOCK_OUTLINE
+    return a
 
 
 # The grey sd2 palette (scripts/make_grey_sd2_door.py) and the role of each colour.
@@ -132,7 +224,8 @@ def build(tiles=TILES):
         if 'ns' in MAKE[name]:
             jobs.append(('door_sheet_32.png', f'door_lth_{name}_ns.png', lambda im: recolour_stock(im, f, ns_face)))
         if 'flat' in MAKE[name]:
-            jobs.append(('door_side_sheet_32.png', f'door_lth_{name}_side.png', lambda im: recolour_stock(im, f, flat_face)))
+            jobs.append(('door_side_sheet_32.png', f'door_lth_{name}_side.png', lambda im: recolour_stock(im, f, flat_face, keep_white=True,
+                                                                                              prep=redraw_flat_leaf)))
         if 'sloped' in MAKE[name]:
             jobs.append(('door_sd2_leaf_grey.png', f'door_sd2_leaf_{name}.png', lambda im: recolour_sd2(im, f)))
             jobs.append(('door_sd2_square_grey.png', f'door_sd2_square_{name}.png', lambda im: recolour_sd2(im, f)))
