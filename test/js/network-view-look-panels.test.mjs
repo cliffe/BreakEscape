@@ -202,7 +202,7 @@ test('items: one per line entry with Test, drawn alike; a tested harmless one sa
     draw(viewWith({ looks: { ...done(), items } }));
     const el = (k) => li().querySelector(`[data-look-item="${k}"]`);
     assert.deepEqual(lines().map(p => p.textContent), ['Admin rules for this account: none', 'Timed jobs run as admin:', 'Programs run as admin:', 'Settings files: none with a password']);
-    assert.equal(el('cron:0').querySelector('[data-action="look-test"]').textContent, 'Confirm');
+    assert.equal(el('cron:0').querySelector('[data-action="look-test"]').textContent, 'Test');
     assert.equal(el('cron:1').querySelector('[data-action]'), null);
     assert.equal(el('cron:1').querySelector('.network-look-fine').textContent, 'Only admin can change this script, so you can\'t use the job.');
     assert.equal(el('cron:1').querySelector('.network-look-text').textContent, HOSTILE);

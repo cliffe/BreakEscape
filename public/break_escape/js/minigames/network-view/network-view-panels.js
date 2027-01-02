@@ -643,7 +643,7 @@ export class PanelsRenderer {
         const config = i.line === 'config';
         const busy = state === 'busy';
         const button = busy || state === 'open'
-            ? `<button type="button" class="minigame-button network-row-action network-look-test" data-action="look-test"${busy ? ' disabled' : ''}>${busy ? (config ? READING_TEXT : CONFIRMING_TEXT) : (config ? READ_BUTTON_TEXT : CONTROLS.confirm.label)}</button>` : '';
+            ? `<button type="button" class="minigame-button network-row-action network-look-test" data-action="look-test"${busy ? ' disabled' : ''}>${busy ? (config ? READING_TEXT : CONFIRMING_TEXT) : (config ? READ_BUTTON_TEXT : this.controlText('confirm', null).text)}</button>` : '';
         const shown = state === 'read' ? '<div class="network-look-file"></div>' : '';
         const fine = state === 'fine' || state === 'read' ? '<p class="network-look-fine" role="status"></p>' : '';
         return `<li class="network-look-item" data-look-item="${key}" data-state="${state}"${busy ? ' aria-busy="true"' : ''}><span class="network-look-text"></span>${button}${shown}${fine}</li>`;
