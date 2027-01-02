@@ -108,6 +108,13 @@ test('a refusal from the server reads the same as the greyed choice', () => {
     assert.equal(G.refusalText('influence', { ...ctx, about: 'joan' }), G.influenceShort(ctx, 'joan'));
 });
 
+test('a refusal from the server when this page thought they had enough: the server\'s numbers, never "No answer"', () => {
+    const ctx = ctxOf(2, { find: false });
+    assert.equal(G.influenceShort(ctx, 'colin'), '');
+    assert.equal(G.refusalText('influence', { ...ctx, about: 'colin' }, { ok: false, reason: 'influence', need: 1, have: 0 }),
+        'Needs 1 influence. You have 0. Find something out about Joan.');
+});
+
 test('regate: a drawn menu is greyed or opened again in place', () => {
     const doc = new JSDOM('<div><button data-index="0"></button><button data-index="1"></button></div>').window.document;
     const box = doc.querySelector('div');
@@ -132,7 +139,7 @@ test('con and rapport: the choice says what it gives, and its text stays its own
         const b = draw(kind);
         assert.equal(b.textContent, 'Hello');
         assert.equal(b.querySelector('.choice-kind-text').dataset.gain, gain);
-        assert.equal(b.getAttribute('aria-description') ?? undefined, gain);
+        assert.ok(!b.hasAttribute('aria-description')); // the drawn words are in the accessible name already: heard once
     }
 });
 
@@ -190,6 +197,37 @@ test('mood: a fall says so in words, a rise and a person without the number say 
     n.mood({ character: 'joan', delta: -5 });
     n.pass(N.SAME_ACT_MS);
     assert.deepEqual(n.shown, [['Joan', 'decreased', null, 'Joan is less friendly now']]);
+});
+
+test('mood: a call starting again is not a fall, and the character may go by another id', () => {
+    const n = notices();
+    n.mood({ character: 'joan', delta: -5, reason: 'new_call' });
+    n.pass(5000);
+    assert.equal(n.shown.length, 0);
+    n.mood({ character: 'joan_social', npcId: 'joan', delta: -5 });
+    n.pass(N.SAME_ACT_MS);
+    assert.equal(n.shown.length, 1);
+});
+
+test('messages: a scene that starts again leaves one set of handlers', () => {
+    const on = new Map(), shown = [];
+    const dispatcher = {
+        on: (n, f) => on.set(n, [...(on.get(n) || []), f]),
+        off: (n, f) => on.set(n, (on.get(n) || []).filter((x) => x !== f))
+    };
+    const { win } = world(2);
+    for (let i = 0; i < 2; i++) N.installInfluenceNotice({ dispatcher, win, popup: (...a) => shown.push(a) });
+    for (const f of on.get('clue_influence_changed')) f({ suspect: 'joan', delta: 1, why: 'find' });
+    assert.equal(shown.length, 1);
+    assert.equal(on.get('npc_influence_changed').length, 1);
+});
+
+test('messages: an open Ask about menu is drawn again', () => {
+    const n = notices();
+    let drawn = 0;
+    n.win.MinigameFramework = { currentMinigame: { _askMenu: { refresh: () => drawn++ } } };
+    n.influence({ suspect: 'joan', delta: 1, why: 'moment' });
+    assert.equal(drawn, 1);
 });
 
 test('mood: one act that lowers both shows only the influence message, whichever comes first', () => {

@@ -42,9 +42,12 @@ function prefersReducedMotion() {
     try { return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; }
 }
 
+/** A topicClues suspect with an influence number of their own (shown by the chats). */
+const hasNumber = (id) => !!(id && globalThis.window?.deductionRuntime?.influenceOf?.(id));
+
 /**
  * Who should show a pip right now. Pure: the caller says whether each NPC
- * has a live sprite and whether they are combat-hostile.
+ * has a live sprite, whether they are combat-hostile and whether they have a topicClues influence number.
  *
  * @returns {Array<{ characterId, npcId, value, min, max, start }>}
  */
@@ -54,6 +57,7 @@ export function planPips(scenario, globals, probe = {}) {
     const g = globals || {};
     const hasSprite = typeof probe.hasSprite === 'function' ? probe.hasSprite : () => false;
     const isHostile = typeof probe.isHostile === 'function' ? probe.isHostile : () => false;
+    const hasNumber = typeof probe.hasNumber === 'function' ? probe.hasNumber : () => false;
     const out = [];
     for (const [id, raw] of Object.entries(characters)) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
@@ -65,6 +69,7 @@ export function planPips(scenario, globals, probe = {}) {
         if (person && hasSprite(person)) npcId = person;
         else if (hasSprite(id)) npcId = id;
         if (!npcId || isHostile(npcId)) continue;
+        if (hasNumber(id) || hasNumber(npcId)) continue; // one influence on screen: the number they spend, never this bar too
         const rawValue = g[config.global];
         const value = typeof rawValue === 'number' && Number.isFinite(rawValue) ? rawValue : config.start;
         if (value === config.start) continue;
@@ -123,7 +128,7 @@ export class NPCInfluencePips {
     _noteMark(data) {
         const label = catchMarkLabel(data);
         // a topicClues suspect has an influence number, and a second one beside it would mislead (ui/influence-notice.js speaks)
-        if (!label || typeof data.character !== 'string' || globalThis.window?.deductionRuntime?.influenceOf?.(data.character)) return;
+        if (!label || typeof data.character !== 'string' || hasNumber(data.character) || hasNumber(data.npcId)) return;
         this._dropMark(data.character);
         this.marks.set(data.character, { label, start: null, npcId: data.npcId || data.character, text: null });
     }
@@ -204,6 +209,7 @@ export class NPCInfluencePips {
                 const sprite = this._spriteFor(id);
                 return !!(sprite && sprite.active !== false && sprite.visible !== false);
             },
+            hasNumber,
             isHostile: (id) => (typeof this.hooks.isHostile === 'function' ? this.hooks.isHostile(id) : this._hostile(id))
         });
         const wanted = new Set(planned.map((p) => p.characterId));

@@ -304,6 +304,8 @@ test('the pip is absent with no sprite, with pip: false, at the start value, and
     const back = planPips(world.scenario, { quinn_influence: 0, dev_influence: -10, hidden_influence: 0 }, world.probe);
     assert.deepEqual(back, []);
 
+    const numbered = planPips(world.scenario, moved, { ...world.probe, hasNumber: () => true });
+    assert.deepEqual(numbered, [], 'a suspect with an influence number has no second bar over their head');
     const hostile = planPips(world.scenario, moved, { ...world.probe, isHostile: () => true });
     assert.deepEqual(hostile, []);
 });

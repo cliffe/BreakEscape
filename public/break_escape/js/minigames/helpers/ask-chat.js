@@ -171,6 +171,15 @@ export class ChatAskMenu {
         else win.MinigameFramework?.currentMinigame?.ui?.showNoted?.(row);
     }
 
+    /** Influence changed while a level is up (ui/influence-notice.js): the same level again, greyed or opened. */
+    refresh() {
+        if (this.busy || !this.active) return; // an answer on its way draws the next level itself
+        const items = this.menu.items();
+        if (!items.length) return;
+        this._render(items);
+        this._showLeft();
+    }
+
     /** A pick on the current level, by the index of the button. */
     async choose(i) {
         if (this.busy) return;
@@ -212,6 +221,6 @@ export class ChatAskMenu {
         const ctx = askContextFor(this.npcId, this._w());
         this._render(this.menu.items());
         this._showLeft();
-        this.io.nudge(refusalText(res?.reason, ctx?.gateCtx && { ...ctx.gateCtx, about: r.about }) || refusalText('request', ctx?.gateCtx));
+        this.io.nudge(refusalText(res?.reason, ctx?.gateCtx && { ...ctx.gateCtx, about: r.about }, res) || refusalText('request', ctx?.gateCtx));
     }
 }

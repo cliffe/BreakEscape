@@ -147,12 +147,21 @@ function noOpenerLine(ctx) {
     return fillString(ctx.heardOnly ? S.askHeardOnly : S.askNoOpener, { name });
 }
 
-/** The player-facing line for a server refusal reason, or '' for an unknown one. */
-export function refusalText(reason, ctx) {
+/** The server said what it costs and what they have: said even when this page thought they had enough. */
+function serverShort(ctx, { need, have } = {}) {
+    const inf = Number.isInteger(need) && Number.isInteger(have) && !ctx.closed ? influenceFor(ctx.view, ctx.speaker) : null;
+    return inf ? shortLine({ ...inf, have }, need, ctx.names?.[ctx.speaker] || ctx.speaker, ctx.strings) : '';
+}
+
+/**
+ * The player-facing line for a server refusal reason, or '' for an unknown one. `answer` is the refusal itself
+ * (`{ need, have }` with reason 'influence').
+ */
+export function refusalText(reason, ctx, answer) {
     const S = ctx?.strings || deductionStrings();
     const key = REFUSAL_KEYS[reason];
     if (!key) return '';
-    if (reason === 'influence') return influenceShort({ ...ctx, strings: S }, ctx?.about || null) || S.askFailed;
+    if (reason === 'influence') return serverShort({ ...ctx, strings: S }, answer) || influenceShort({ ...ctx, strings: S }, ctx?.about || null) || S.askFailed;
     if (reason === 'no_opener' && ctx?.speaker) return noOpenerLine({ ...ctx, strings: S });
     return fillString(S[key], { name: ctx?.speaker ? (ctx.names?.[ctx.speaker] || ctx.speaker) : 'them' });
 }

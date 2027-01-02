@@ -27,20 +27,27 @@ export function noticeFor(event, names = {}) {
     return { name: names[event.suspect] || event.suspect, direction: delta > 0 ? 'increased' : spent ? 'spent' : 'decreased', amount: Math.abs(delta) };
 }
 
+let stop = null; // the scene can start again in one page: one set of handlers, or every message shows twice
+
 /** Start listening. `popup`, `later` and `now` are for tests. */
 export function installInfluenceNotice({ dispatcher, win = window, popup = showInfluencePopup, later = (fn, ms) => setTimeout(fn, ms), now = () => Date.now() }) {
+    stop?.();
+    stop = null;
     if (!dispatcher?.on) return;
     const lostAt = new Map(); // suspect -> when their influence last fell
     const waiting = new Set(); // suspects whose mood message is about to show
-    dispatcher.on('clue_influence_changed', (event) => {
+    const onInfluence = (event) => {
         const notice = noticeFor(event, gateContextFor(event?.suspect, win)?.names);
         if (notice?.direction === 'decreased') lostAt.set(event.suspect, now());
         if (notice) popup(notice.name, notice.direction, notice.amount);
-        win.MinigameFramework?.currentMinigame?.ui?.refreshInfluence?.();
-    });
-    dispatcher.on('npc_influence_changed', (event) => {
-        if (!(Number(event?.delta) < 0) || event.silent === true) return;
-        const ctx = gateContextFor(event.character, win);
+        const chat = win.MinigameFramework?.currentMinigame;
+        chat?.ui?.refreshInfluence?.();
+        chat?._askMenu?.refresh?.();
+    };
+    const onMood = (event) => {
+        // 'new_call': a call starts again from the beginning, nobody was offended
+        if (!(Number(event?.delta) < 0) || event.silent === true || event.reason === 'new_call') return;
+        const ctx = [event.character, event.npcId].map((id) => gateContextFor(id, win)).find((c) => c?.speaker);
         const who = ctx?.speaker;
         if (!who || waiting.has(who) || !influenceFor(ctx.view, who)) return;
         const from = now();
@@ -51,5 +58,11 @@ export function installInfluenceNotice({ dispatcher, win = window, popup = showI
             const name = ctx.names?.[who] || who;
             popup(name, 'decreased', null, fillString(ctx.strings.moodLower, { name }));
         }, SAME_ACT_MS);
-    });
+    };
+    dispatcher.on('clue_influence_changed', onInfluence);
+    dispatcher.on('npc_influence_changed', onMood);
+    stop = () => {
+        dispatcher.off?.('clue_influence_changed', onInfluence);
+        dispatcher.off?.('npc_influence_changed', onMood);
+    };
 }

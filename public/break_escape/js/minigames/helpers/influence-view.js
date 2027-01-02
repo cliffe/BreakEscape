@@ -103,14 +103,14 @@ export function shortLine(inf, cost, name, S) {
 
 /**
  * Draw a question's cost on its button. CSS draws it from a data attribute on the label, so the button's
- * textContent (test bridge, history, voice) stays the question alone; the full words go to assistive tech.
+ * textContent (test bridge, history, voice) stays the question alone. Drawn text is part of the button's accessible
+ * name, so a screen reader hears the cost once.
  */
 export function applyCost(button, text) {
     const label = button?.querySelector?.('.choice-kind-text');
     if (!label) return;
     if (!text) { delete label.dataset.cost; return; }
     label.dataset.cost = text;
-    button.setAttribute('aria-description', text);
 }
 
 /** Put "Influence 2" on a name element, CSS-drawn as the cost is. '' takes it off. */

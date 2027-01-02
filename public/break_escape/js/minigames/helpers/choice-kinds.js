@@ -127,9 +127,6 @@ export function fillKindButton(button, text, tags, doc = button.ownerDocument) {
     label.className = 'choice-kind-text';
     label.textContent = text;
     const gain = kind && CHOICE_KINDS[kind].gain;
-    if (gain) {
-        label.dataset.gain = gain; // drawn by CSS, as the word is
-        button.setAttribute('aria-description', gain);
-    }
+    if (gain) label.dataset.gain = gain; // drawn by CSS, which also puts it in the button's accessible name
     button.append(slot, label);
 }

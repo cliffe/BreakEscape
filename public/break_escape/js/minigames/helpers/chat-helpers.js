@@ -1423,7 +1423,12 @@ let _influenceContainer = null;
 
 /** A topicClues suspect with an influence number of their own: ui/influence-notice.js says what changed, so the older tags stay quiet. */
 function hasInfluenceNumber(npcId) {
-    return !!window.deductionRuntime?.influenceOf?.(npcId);
+    const rt = window.deductionRuntime;
+    if (!npcId || !rt?.influenceOf) return false;
+    // A phone contact stands for their suspect
+    const contacts = rt.topicClues?.()?.contacts || window.gameScenario?.social?.deduction?.topicClues?.contacts || {};
+    const who = Object.keys(contacts).find((s) => contacts[s]?.phone === npcId);
+    return !!(rt.influenceOf(npcId) || (who && rt.influenceOf(who)));
 }
 
 export function showInfluencePopup(npcName, direction, amount = null, text = '') {
