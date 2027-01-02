@@ -56,6 +56,9 @@ Usage:
   python3 scripts/generate_rooms.py [room ...]      # regenerate (all, or named rooms)
   python3 scripts/generate_rooms.py --check [room ...]  # validate existing .json only
 
+A map that already exists and differs from what would be written (a hand edit, say) is
+left alone, and the script exits non-zero; --overwrite-hand-edits replaces it.
+
 Review what a room looks like without launching the game:
   python3 scripts/render_room_preview.py 'room_hospital_*' --sheet [--grid]
   (writes PNGs + contact_sheet.png to scripts/room_gen/previews/)
@@ -558,12 +561,56 @@ def with_map_property(room: dict, name: str, value: str) -> dict:
     return dict(items)
 
 
-def write_room(room: dict, stem: str):
-    """Write .tmj, then export game-ready .json with Tiled --embed-tilesets."""
+def _map_differs(path: Path, wanted) -> bool:
+    """Whether a map file exists and holds something other than wanted (parsed JSON; unreadable counts)."""
+    if not path.exists():
+        return False
+    try:
+        with open(path) as f:
+            return json.load(f) != wanted
+    except (OSError, ValueError):
+        return True
+
+
+def has_hand_edits(room: dict, stem: str) -> bool:
+    """Whether writing this room would change an existing .tmj or .json map."""
+    wanted = json.loads(json.dumps(room))
+    if _map_differs(ROOMS_DIR / f"{stem}.tmj", wanted):
+        return True
+    json_path = ROOMS_DIR / f"{stem}.json"
+    if not json_path.exists():
+        return False
+    # The .json is Tiled's export of the .tmj, so export to scratch files to see what it would be.
+    # They sit beside the maps because Tiled rewrites image paths relative to the file.
+    scratch_tmj = ROOMS_DIR / f".{stem}.{os.getpid()}.check.tmj"
+    scratch_json = scratch_tmj.with_suffix(".json")
+    try:
+        with open(scratch_tmj, "w") as f:
+            json.dump(room, f, indent=1)
+        if export_json_with_tiled(scratch_tmj, scratch_json):
+            with open(scratch_json) as f:
+                wanted = json.load(f)
+        return _map_differs(json_path, wanted)
+    finally:
+        scratch_tmj.unlink(missing_ok=True)
+        scratch_json.unlink(missing_ok=True)
+
+
+def write_room(room: dict, stem: str, overwrite: bool = False) -> bool:
+    """Write .tmj, then export game-ready .json with Tiled --embed-tilesets.
+
+    Returns False, writing neither file, when an existing map differs from what
+    would be written (a hand edit) and overwrite is not set.
+    """
     if stem in DESK_BOX_FOOTPRINT_ROOMS:
         room = with_map_property(room, "deskBoxes", "footprint")
     tmj_path = ROOMS_DIR / f"{stem}.tmj"
     json_path = ROOMS_DIR / f"{stem}.json"
+
+    if not overwrite and has_hand_edits(room, stem):
+        print(f"{stem}: left alone, the existing map differs from what would be written "
+              f"(--overwrite-hand-edits replaces it)")
+        return False
 
     with open(tmj_path, "w") as f:
         json.dump(room, f, indent=1)
@@ -577,6 +624,20 @@ def write_room(room: dict, stem: str):
         print(f"Wrote {tmj_path.name} and {json_path.name} (fallback copy)")
     else:
         print(f"Wrote {tmj_path.name}")
+    return True
+
+
+def generate(rooms: dict, overwrite: bool = False):
+    """Build and write each room; exit non-zero at the end if any map was left alone."""
+    left = []
+    for stem, builder in rooms.items():
+        print(f"\nGenerating {stem}...")
+        room = builder()
+        validate_room(room, stem)
+        if not write_room(room, stem, overwrite):
+            left.append(stem)
+    if left:
+        raise SystemExit(f"\n{len(left)} map(s) left alone: {', '.join(left)}")
 
 
 # ---------------------------------------------------------------------------
@@ -5031,6 +5092,8 @@ def main():
     # Optionally restrict to specific rooms (argv) so already-updated rooms are
     # not clobbered, e.g.  python3 scripts/generate_rooms.py room_hospital_hall
     requested = sys.argv[1:]
+    overwrite = "--overwrite-hand-edits" in requested
+    requested = [r for r in requested if r != "--overwrite-hand-edits"]
     # --check: validate the existing .json maps (incl. hand-maintained ones)
     # without regenerating, e.g.  python3 scripts/generate_rooms.py --check room_hospital_office
     if requested and requested[0] == "--check":
@@ -5046,11 +5109,7 @@ def main():
     else:
         rooms = builders
 
-    for stem, builder in rooms.items():
-        print(f"\nGenerating {stem}...")
-        room = builder()
-        validate_room(room, stem)
-        write_room(room, stem)
+    generate(rooms, overwrite)
 
 
 if __name__ == "__main__":
