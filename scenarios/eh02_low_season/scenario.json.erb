@@ -1535,7 +1535,14 @@ v_objs = {
       'observations' => "Lorna's phone, on charge behind the desk. She checks the bookings and the weather on it between guests, over the hotel Wi-Fi.",
       'private' => true, 'owner' => 'v_lorna',
       'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } },
-      'position' => { 'x' => 4.6, 'y' => 3.6 } }
+      'position' => { 'x' => 4.6, 'y' => 3.6 } },
+    # Laptop slice: a second box of the same open hotel Wi-Fi (landing_1 has the other, hotel_ap), so the laptop finds
+    # the network in the start room. Same network, so joining at either box is the same foothold. On the back wall right
+    # of the reception counter's plant, clear of the lamp, the pictures and the corner.
+    { 'type' => 'pc', 'id' => 'lobby_ap', 'name' => 'Hotel Wi-Fi box', 'sprite' => 'lw_guest_ap', 'position' => { 'x' => 8.2, 'y' => 1.0 },
+      'wallMounted' => true, 'takeable' => false, 'wifiAp' => true, 'network' => 'hotel_wifi', 'ssid' => 'GuestHouse-Free',
+      'wifiOpen' => true, 'wifiSignal' => 4,
+      'observations' => "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it." }
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc6', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
@@ -1551,10 +1558,11 @@ v_objs = {
     # over the desk (desk depth 122.5, laptop 123.6), as a table drop would: desk bottom minus laptop bottom, plus a little.
     v_box.call('pc', 'booking_pc', 'Bookings laptop', 'laptop6', 2.19, 2.78,
                "The hotel bookings laptop. Relief staff share one sign-in, kept on file here.",
-               # Points a player who came in over the Wi-Fi to the card on the desk here.
+               # Points a player who came in over the Wi-Fi to the card by the laptop here (past tense, so still true once
+               # it is taken), and says where the hotel's two Wi-Fi boxes are.
                [{ 'type' => 'notes', 'id' => 'relief_note', 'name' => 'Note for relief staff', 'takeable' => false, 'readable' => true,
                   'observations' => 'A note left on the desktop. Now you are signed in, your laptop can look round the rest of this machine over the hotel Wi-Fi.',
-                  'text' => "RELIEF STAFF\nI've left my page from the security course on the desk in the Back Office, next to this laptop. Please read it before you change any settings on here." }],
+                  'text' => "RELIEF STAFF\nI left a page from my security course by this laptop. Please read it before you change any settings on here.\nGuest Wi-Fi: boxes in reception and on the landing." }],
                { 'lockType' => 'login', 'loginPicker' => 'accounts', 'sharedTile' => 'v_frontdesk', 'access' => { 'people' => ['v_frontdesk', 'v_booking_admin'] },
                  'policy' => 'laptop_target', 'network' => 'hotel_wifi', 'host' => 'office-bookings-01', 'system' => 'linux',
                  'codeFoundIn' => ['relief_login'],

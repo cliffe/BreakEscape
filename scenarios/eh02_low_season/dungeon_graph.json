@@ -267,6 +267,12 @@
       "optional": false
     },
     {
+      "id": "wifiap_lobby_ap",
+      "label": "Hotel Wi-Fi box<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "wifiap_hotel_ap",
       "label": "Hotel Wi-Fi box<br/>Wi-Fi access point",
       "kind": "lock",
@@ -671,6 +677,16 @@
       "to": "weak_samira_mail_remote_support_support_login",
       "soft": false,
       "label": "remote_support"
+    },
+    {
+      "from": "lobby",
+      "to": "wifiap_lobby_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_lobby_ap",
+      "to": "net_hotel_wifi",
+      "soft": false
     },
     {
       "from": "landing_1",
