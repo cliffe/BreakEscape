@@ -224,12 +224,19 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
                 more.hidden = partsBox.hidden || partsBox.scrollHeight - partsBox.clientHeight - partsBox.scrollTop <= 4;
                 return;
             }
+            // Taking --cut off to measure shortens the strip, which pulls the scroll back: put it where it was
+            const at = root.scrollTop;
             root.classList.remove('ob-mythos--cut');
             const cut = root.scrollHeight - root.clientHeight > 4;
             root.classList.toggle('ob-mythos--cut', cut);
+            root.scrollTop = at;
             more.hidden = !cut || root.scrollHeight - root.clientHeight - root.scrollTop <= 4;
         };
-        const onScroll = () => syncMore();
+        // A scroll changes only whether the mark shows; measuring again here would move the strip under the finger
+        const onScroll = () => {
+            if (!root.classList.contains('ob-mythos--cut') || folded) return syncMore();
+            more.hidden = root.scrollHeight - root.clientHeight - root.scrollTop <= 4;
+        };
         partsBox.addEventListener('scroll', onScroll, { passive: true });
         root.addEventListener('scroll', onScroll, { passive: true });
         const Watch = doc.defaultView?.ResizeObserver;

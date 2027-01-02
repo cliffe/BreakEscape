@@ -219,6 +219,10 @@ for (const [w, h] of [...SHORT, [390, 844]]) {
         await page.evaluate(() => window.run);
         await page.evaluate((info) => window.mg()._showChecklist(info), VERDICT);
         await page.waitForTimeout(400);
+        // A short screen folds the finished strip at the first press elsewhere; Details opens it again
+        const folded = await page.evaluate(() => window.mg().root.querySelector('[data-mythos-strip]').classList.contains('ob-mythos--folded'));
+        if (folded) await page.click('[data-mythos-strip] .ob-mythos-details');
+        await page.waitForTimeout(200);
         const read = () => page.evaluate(() => {
             const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
             const strip = window.mg().root.querySelector('[data-mythos-strip]');
@@ -249,7 +253,7 @@ for (const [w, h] of [...SHORT, [390, 844]]) {
         await shot(page, `finished-${w}x${h}-foot`);
         const foot = await read();
         check(foot, 'foot');
-        assert.equal(foot.more, null);
+        assert.equal(foot.more, null, JSON.stringify(foot));
         assert.ok(foot.rows.length && foot.rows.at(-1).bottom <= foot.strip.bottom, `last part in view ${JSON.stringify(foot)}`);
         assert.deepEqual(page.errors, []);
         await page.close();
