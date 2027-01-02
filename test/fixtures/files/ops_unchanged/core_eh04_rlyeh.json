@@ -1728,10 +1728,10 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Ingrid: Anything about my log comes from the captain, to my face. Not by email."
+              "fail": "Anything about my log comes from the captain, to my face. Not by email."
             },
             "pretextRelevant": {
-              "fail": "Ingrid: My log is between me and the captain. She asks me in person."
+              "fail": "My log is between me and the captain. She asks me in person."
             }
           },
           "outcome": {
@@ -1805,7 +1805,7 @@
             }
           },
           "replies": {
-            "landed": "Aaliyah: Filter's on it, cheers. If you want the lifejacket locker, the captain has the key. Not me."
+            "landed": "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
           }
         },
         {
@@ -1872,7 +1872,7 @@
             }
           },
           "replies": {
-            "landed": "Marcus: Found the cable run, thanks. Can I borrow your pick set some time? You said you lend it out."
+            "landed": "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?"
           }
         },
         {
@@ -2006,7 +2006,7 @@
             }
           },
           "replies": {
-            "landed": "Hamid: That's her. Took me a winter. The kit bags in the brig are locked. You've the key ring for those, haven't you?"
+            "landed": "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
           }
         }
       ],
@@ -3388,7 +3388,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: tideway70",
+                "text": "Bridge PC login: swell21",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -3454,7 +3454,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "tideway70"
+              "password": "swell21"
             },
             "staff": false,
             "eventMappings": [
@@ -3807,7 +3807,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "5cc79e59efddf731"
+              "password": "635328d2790e5626"
             }
           },
           {
@@ -3819,7 +3819,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "8d30a242eca9cee4"
+              "password": "d7b90b0617c5c755"
             }
           },
           {
@@ -5042,7 +5042,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "tideway70",
+            "requires": "swell21",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5707,7 +5707,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: tideway70"
+                "text": "Bridge PC login: swell21"
               }
             ]
           }
@@ -5843,7 +5843,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: tideway70\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: swell21\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -6175,7 +6175,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: swell09"
+                "text": "Survey laptop: ballast73"
               },
               {
                 "type": "notes",
@@ -6217,7 +6217,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "swell09"
+              "password": "ballast73"
             },
             "staff": false,
             "eventMappings": [
@@ -7487,7 +7487,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: swell09",
+                "text": "Survey laptop: ballast73",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -15424,7 +15424,7 @@
       "params": {
         "pc_id": "bridge_pc",
         "username": "bridge",
-        "password": "tideway70",
+        "password": "swell21",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15443,7 +15443,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "5cc79e59efddf731",
+        "password": "635328d2790e5626",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15462,7 +15462,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "8d30a242eca9cee4",
+        "password": "d7b90b0617c5c755",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -15481,7 +15481,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "swell09",
+        "password": "ballast73",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -22452,10 +22452,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Ingrid: Anything about my log comes from the captain, to my face. Not by email."
+                    "fail": "Anything about my log comes from the captain, to my face. Not by email."
                   },
                   "pretextRelevant": {
-                    "fail": "Ingrid: My log is between me and the captain. She asks me in person."
+                    "fail": "My log is between me and the captain. She asks me in person."
                   }
                 },
                 "requiredFactors": [
@@ -22472,7 +22472,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Aaliyah: Filter's on it, cheers. If you want the lifejacket locker, the captain has the key. Not me."
+                  "landed": "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
                 },
                 "subjects": [
                   {
@@ -22539,7 +22539,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Marcus: Found the cable run, thanks. Can I borrow your pick set some time? You said you lend it out."
+                  "landed": "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?"
                 },
                 "subjects": [
                   {
@@ -22673,7 +22673,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Hamid: That's her. Took me a winter. The kit bags in the brig are locked. You've the key ring for those, haven't you?"
+                  "landed": "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
                 },
                 "subjects": [
                   {
@@ -42168,10 +42168,10 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Ingrid: Anything about my log comes from the captain, to my face. Not by email."
+                    "fail": "Anything about my log comes from the captain, to my face. Not by email."
                   },
                   "pretextRelevant": {
-                    "fail": "Ingrid: My log is between me and the captain. She asks me in person."
+                    "fail": "My log is between me and the captain. She asks me in person."
                   }
                 },
                 "requiredFactors": [
@@ -42188,7 +42188,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Aaliyah: Filter's on it, cheers. If you want the lifejacket locker, the captain has the key. Not me."
+                  "landed": "Aaliyah: Filter's on it, cheers. By the way, the captain has the lifejacket locker key now."
                 },
                 "subjects": [
                   {
@@ -42255,7 +42255,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Marcus: Found the cable run, thanks. Can I borrow your pick set some time? You said you lend it out."
+                  "landed": "Marcus: Found the cable run, thanks. Could I borrow your pick set some time?"
                 },
                 "subjects": [
                   {
@@ -42389,7 +42389,7 @@
                   }
                 },
                 "replies": {
-                  "landed": "Hamid: That's her. Took me a winter. The kit bags in the brig are locked. You've the key ring for those, haven't you?"
+                  "landed": "Hamid: That's her. Took me a winter. The brig kit bags stay locked till you're back from the Skerry."
                 },
                 "subjects": [
                   {
