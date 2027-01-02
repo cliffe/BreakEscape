@@ -200,7 +200,7 @@ const USAGE = Object.freeze({
     ]),
     vulns: page('vulns [options]', 'List the vulnerabilities your checks found.', STORE_ROWS),
     creds: page('creds [options]', 'List the passwords you hold.', STORE_ROWS),
-    exit: page('exit [options]', 'Leave the console. quit is the same.', [['-y', 'Leave even with sessions open']]),
+    exit: page('exit [options]', 'Leave the console. quit is the same.', [idle('-y', 'Do not ask first')]),
     msfconsole: page('msfconsole [options]', 'Start the framework console.', [
         idle('-a', 'Ask before leaving'), idle('-L', 'Use the system line editor'), ['-q, --quiet', 'Do not print the banner on startup'],
         idle('--module-count', 'Count the modules'), idle('--readline', 'Line editing on'),

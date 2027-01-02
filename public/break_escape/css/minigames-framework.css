@@ -990,11 +990,6 @@ html .minigame-container .console-window > .console-body > * {
     }
 }
 
-/* The network console on a phone sideways with its keyboard up: the frame thins to 2px (network-console.css has the rest). */
-@media (max-height: 300px) and (pointer: coarse) {
-    .network-view-minigame:has(.network-term-input:focus) .console-window { border-width: 2px; border-image: none; border-color: #2d3a44; }
-}
-
 /* K4 B: form-like scenes wrap their content instead of spanning 1280px. The rule lives here, with the other
    .console-window rules (X8), keyed on the scene class the scene JS puts on its container. Phones, in either
    orientation, keep the full width: the condition only matches desktop-sized windows. Short windows under 1100px

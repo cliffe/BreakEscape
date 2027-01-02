@@ -468,6 +468,7 @@ export function installPhoneRinger(win = window) {
     }
 
     // ---- the adapter -------------------------------------------------------------
+    let endingBusy = false;   // the call ending now was refused as busy (onOutcome)
     const adapter = {
         // A non-conversation minigame or a popup does not block: the call rings over it
         // The player's own phone does not block either: the call rings inside it (row 10)
@@ -920,7 +921,7 @@ export function installPhoneRinger(win = window) {
                 || (kind === 'dropped' && extra && extra.missed)) {
                 mgr.addCallRow(offer.npcId, 'missed', { withheld, attempt: extra && extra.attempt });
             } else if (kind === 'no_answer') {
-                mgr.addCallRow(offer.npcId, 'no_answer');
+                mgr.addCallRow(offer.npcId, 'no_answer', { busy: endingBusy });
             } else if (kind === 'ended') {
                 mgr.addCallRow(offer.npcId, offer.direction === 'outgoing' ? 'outgoing' : 'incoming',
                     { seconds: extra && extra.seconds, withheld, attempt: extra && extra.attempt, fold: extra && extra.fold });
@@ -1080,14 +1081,19 @@ export function installPhoneRinger(win = window) {
             relayoutLanes();   // the ringing banner is hidden while a panel is open: show it again if still ringing
             const rc = ending?.params?.ringerCall;
             if (rc && rc.id) {
-                ringer.callEnded(ending.params.npcId, {
-                    id: rc.id,
-                    endedByCall: ending._endedByCall === true,
-                    callFinished: ending._callFinished === true,
-                    noAnswer: ending._noAnswer === true,
-                    noReopen: ending._noReopen === true,
-                    hungUpEarly: ending._hungUpEarly === true,
-                });
+                endingBusy = ending._busy === true;   // read by onOutcome, inside callEnded
+                try {
+                    ringer.callEnded(ending.params.npcId, {
+                        id: rc.id,
+                        endedByCall: ending._endedByCall === true,
+                        callFinished: ending._callFinished === true,
+                        noAnswer: ending._noAnswer === true,
+                        noReopen: ending._noReopen === true,
+                        hungUpEarly: ending._hungUpEarly === true,
+                    });
+                } finally {
+                    endingBusy = false;
+                }
             }
             // However a call closed (goodbye, Hang up, X, Esc, forced), the person called is let go
             if (rc) win.suspectCalls?.release?.(ending.params.npcId, 'callEnded');

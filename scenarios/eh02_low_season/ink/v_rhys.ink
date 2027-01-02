@@ -334,9 +334,9 @@ Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 === rhys_gift ===
 ~ rhys_reward_got = true
 {v_sq_rhys_asked:
-    Rhys Morgan: There you go: 1,400 Mythos tokens, like I said. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+    Rhys Morgan: There you go: 1,400 Mythos tokens, like I said. #give_item:mythos_token1:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 - else:
-    Rhys Morgan: There you go: 1,400 Mythos tokens. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
+    Rhys Morgan: There you go: 1,400 Mythos tokens. #give_item:mythos_token1:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 }
 ->->
 

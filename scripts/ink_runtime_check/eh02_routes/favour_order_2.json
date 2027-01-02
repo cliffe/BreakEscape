@@ -20,7 +20,7 @@
   {"answer":{"pq_v_rhys_handed":true}},
   {"talk":"rhys","picks":["I found your"]},
   {"talk":"rhys"},
-  {"tags":{"give_item:notes:v_reward_mythos":1,"unlock_task:v_favour_rhys":2,"complete_task:v_favour_rhys":1}},
+  {"tags":{"give_item:mythos_token1:v_reward_mythos":1,"unlock_task:v_favour_rhys":2,"complete_task:v_favour_rhys":1}},
 
   {"note":"Grace"},
   {"set":{"pq_v_grace_wants":"int_finds"}},

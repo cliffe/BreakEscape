@@ -96,11 +96,9 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
-import { allHeldTried } from './hail-mary.js';
-import { NONE_FIT_TEXT } from './attack-words.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
-import { assistantSettings, roleTokens, worksOnMachines } from './mythos.js';
+import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
@@ -757,8 +755,7 @@ export class NetworkViewMinigame extends MinigameScene {
             ...(this.learnHint ? { learnHint: this.learnHint } : {}),
             failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
-            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}),
-                ...(this.assistant.people ? { people: true, ...roleTokens(this.assistant, window.gameScenario, window.gameState?.globalVariables?.player_role) } : {}) }, hail: this.hail } : {}),
+            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}) }, hail: this.hail } : {}),
             footholdId: this.footholdId
         };
     }
@@ -819,7 +816,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.terminalView(), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
+        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -1028,12 +1025,6 @@ export class NetworkViewMinigame extends MinigameScene {
         this.failed.set(id, (this.failed.get(id) ?? new Set()).add(use.card));
     }
 
-    /** A wrong pick that leaves no matching attack held untried on its finding. */
-    noneFits(target, answer) {
-        const hit = isWrongPick(answer) ? findFinding(this.view, parseUseTarget(target)?.finding) : null;
-        return !!hit && allHeldTried(this.view, hit.row, hit.finding, this.failed, this.kindShown);
-    }
-
     /** A redraw or a result that throws is logged; the key is already gone and the move goes on. */
     _safely(name, fn) {
         try { fn(); } catch (e) { console.warn(`[network-view] ${name} threw`, e); }
@@ -1212,9 +1203,7 @@ export class NetworkViewMinigame extends MinigameScene {
         // The map's result box under a finding says a Run's refusal: the screen's notice does not say it again
         const boxed = this.renderer.layout === 'map' && (action === 'use' || action === 'confirm')
             && !!findFinding(this.view, action === 'use' ? parseUseTarget(target)?.finding : target);
-        // With every matching attack tried, the notice (the Terminal's `show` draws it) says none fits
-        const spent = action === 'use' && this.noneFits(target, answer);
-        this.showNotice(boxed ? null : spent ? `${refusalLine(answer, this.view, target, { next: false })} ${NONE_FIT_TEXT}` : refusalLine(answer, this.view, target),
+        this.showNotice(boxed ? null : refusalLine(answer, this.view, target),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
@@ -1365,7 +1354,6 @@ export class NetworkViewMinigame extends MinigameScene {
      * never spends more than the figure asked about, whatever the price has become since.
      */
     hailPress(rowId) {
-        if (!this.mayHailMachines()) return;
         if (this.hail?.running || !this.assistant) { this.startHailPress(rowId); return; }
         if (this._askingPrice) return;
         const price = scenePrice(this, rowId);
@@ -1398,13 +1386,7 @@ export class NetworkViewMinigame extends MinigameScene {
     hailClear() { hailClear(this); }
 
     /** Every matching attack on one machine, one at a time, through the Run button's own path. */
-    runHail(rowId, opts) { return this.mayHailMachines() ? runHail(this, rowId, opts) : Promise.resolve(null); }
-
-    /** False only for a role whose assistant works on people and not machines. */
-    mayHailMachines() {
-        const a = this.assistant;
-        return !a?.people || worksOnMachines({ ...a, ...roleTokens(a, window.gameScenario, window.gameState?.globalVariables?.player_role) });
-    }
+    runHail(rowId, opts) { return runHail(this, rowId, opts); }
 
     /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
     startCast() {

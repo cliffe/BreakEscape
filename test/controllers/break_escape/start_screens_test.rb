@@ -121,15 +121,6 @@ module BreakEscape
       assert_not_includes response.body, 'worksOn'
     end
 
-    test "the start role cards carry the assistant's line only where it works on people" do
-      get role_page_game_url(game = new_game)
-      assert_select '.ss-role-card .role-card-tokens', 0
-      shelve(game)
-      get role_page_game_url(new_game(scenario: data.merge('networkView' => { 'assistant' => { 'people' => true } })))
-      assert_select '.ss-role-card .role-card-tokens', 4
-      assert_select '.ss-role-card .role-card-tokens', '3,200 Mythos tokens, for machines or people.'
-    end
-
     test 'each of the three words is saved and shown to the game' do
       %w[easy normal tough].each do |word|
         game = new_game

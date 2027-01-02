@@ -132,8 +132,7 @@ test('demo_ops and test_ops machines: nothing but the session account, no secret
             for (const [displayName, username] of [...m.people].filter(p => p[1]).slice(0, 2)) {
                 for (const access of ['user', 'admin']) {
                     for (const scanned of [true, false]) {
-                        // one machine per account: an admin also finds the profiles of accounts signed in earlier
-                        const row = { ...machine, id: `${machine.id}-${username}`, scanned, session: { username, displayName, ...(access === 'admin' ? { access } : {}) } };
+                        const row = { ...machine, scanned, session: { username, displayName, ...(access === 'admin' ? { access } : {}) } };
                         const text = everything(row);
                         const where = `${machine.id} ${username} ${access} ${scanned ? 'scanned' : 'unscanned'}`;
                         machines += 1;
