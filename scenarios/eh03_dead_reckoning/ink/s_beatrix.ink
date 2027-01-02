@@ -62,6 +62,10 @@ VAR s_fav_beatrix_refused = false
 VAR s_fav_beatrix_done = false
 VAR s_fav_beatrix_fixed = false
 
+// Con and rapport (CONTRACT 12): server-written, true only while on offer and not yet used.
+VAR con_beatrix = false
+VAR rap_beatrix = false
+
 // She named a keepsake for the favour.
 === function beatrix_wants_known() ===
 ~ return fav_beatrix_wants != ""
@@ -203,6 +207,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 * {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix #needs_reason:needs_mark] -> mark_talk
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
 * {not beatrix_done() and not beatrix_job_heard} [Why take a cargo ship, of all things? #kind:ask] -> job
+// Con and rapport: once-only, gated on the server globals; the reaction just shows she warms to you.
+* {con_beatrix and not beatrix_done()} [The whole crew says you're the best company they've had aboard. #kind:con] -> beatrix_con
+* {rap_beatrix and not beatrix_done()} [Saw your post — has Ingrid sent those harbour photos yet? #kind:rapport] -> beatrix_rapport
 + [I'll see you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { beatrix_cold() and not beatrix_done():
@@ -353,6 +360,18 @@ Beatrix Lund: Let me see, dear. #favour:beatrix
 Beatrix Lund: It's quiet, the food is plentiful, and I can watch our little dot cross the map.
 Beatrix Lund: I'm not complaining about the food. Luis would hear. #set_global:s_phone_luis_beatrix:true
 Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my photos home. #moment:beatrix_job
+-> hub.topics
+
+// Con: a light flattery bluff. Same words and reaction whoever she is; it always wins her over.
+=== beatrix_con ===
+Beatrix Lund: Do they? How lovely of them.
+Beatrix Lund: Come and sit with me a while, dear. #moment:beatrix_con
+-> hub.topics
+
+// Rapport: built from her own feed post (ml_beatrix_waits). No new fact; she simply warms to you.
+=== beatrix_rapport ===
+Beatrix Lund: You read my little post? Not yet, bless her.
+Beatrix Lund: How nice that someone takes an interest, dear. #moment:beatrix_rapport
 -> hub.topics
 
 // The "gift given" mark is set directly before the give line, so the mark and the line run in one step and a chat
