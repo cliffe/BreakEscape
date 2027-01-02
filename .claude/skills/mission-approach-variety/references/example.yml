@@ -53,7 +53,7 @@ suspects:
     locks:   { result: "no", why: The bag never leaves them, tell: It's always on their shoulder, refusal: There's nothing here to open }
     hack:    { result: "yes", gives: [interests, belongings] }
     rfid:    { result: "yes", gives: [belongings] }
-# Side quests: optional. One per suspect; others where it suits them. See references/side-quests.md.
+# Quests: one per suspect; other people may ask for something too. See references/side-quests.md.
 # stake: minds (somebody does), danger, side (to take) or doubt. later: what it leads to.
 # With hidden_enemy, each suspect's quest also needs helps_enemy, risk_line and if_guilty.
 # kind: fetch, find_out, fix, message, cover or skill. reward: an approach id some role starts with, tokens, or food.
@@ -121,6 +121,30 @@ quests:
     told: "Fetch those and you can have the card copier from the pass office."
     has_it: "You've got one? Then I'll pay you in tokens."
     held_as: Issues the port's gate passes.
+favours:                    # two or three suspects; each gift different
+  - person: bram
+    want: A fuse for the radio in the sailing hut.
+    gift: A tin of biscuits
+  - person: dara
+    want: The scarf they left on the ferry.
+    gift: A paper bag of toffee
+influence:                  # each suspect's good moment, con and rapport line
+  ash:
+    moment: Says the night shift in the office is a long one.
+    con: Is drawing up the key list and needs to check theirs.
+    rapport: Asks about the allotment in their post.
+  bram:
+    moment: Backs up their story about the broken gate.
+    con: Is checking the watch rota and needs their hours.
+    rapport: Asks after the dog in their post.
+  cole:
+    moment: Brings them a hot drink on the wall.
+    con: Is collecting for the lifeboat and needs a name and a time.
+    rapport: Mentions the choir concert they posted about.
+  dara:
+    moment: Takes their side about the ferry timetable.
+    con: Found a lost wallet and needs them to say what theirs looks like.
+    rapport: Asks how the sea swim went.
 finds:                      # things taken from a place rather than given by a person
   - what: A file of tokens
     where: The harbour office PC, once the player is in

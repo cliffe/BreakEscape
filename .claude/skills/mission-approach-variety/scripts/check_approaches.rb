@@ -3,7 +3,8 @@
 
 # Checks an approaches.yml table against the rules in SKILL.md. It reads only that file, never a mission.
 # Usage: ruby check_approaches.rb <approaches.yml>      Exit 1 when there is an error.
-# With a quests: or finds: section it also checks the side quests (references/side-quests.md).
+# With a quests:, finds:, favours: or influence: section it also checks the quests, favours and talk lines
+# (references/side-quests.md).
 require 'yaml'
 require 'set'
 
@@ -18,6 +19,8 @@ GUILT = /\b(guilty|guilt|cultist|culprit|innocent)\b/i
 QUEST_KINDS = %w[fetch find_out fix message cover skill].freeze
 STAKES = %w[minds danger side doubt].freeze
 ENEMY_FIELDS = %w[helps_enemy risk_line if_guilty].freeze
+FAVOUR_FIELDS = %w[person want gift].freeze
+FAVOURS = (2..3).freeze
 TOKENS = 'tokens'
 FOOD = 'food' # something that restores health: every role can use it
 
@@ -115,7 +118,7 @@ warning "Without any special kit, these can't be decided: #{left.join(', ')}." i
 
 quests = data['quests']
 finds = data['finds']
-if quests || finds
+if quests || finds || data.key?('favours') || data.key?('influence')
   quests = Array(quests)
   finds = Array(finds)
   starting = kits.values.flatten.uniq
@@ -187,9 +190,29 @@ if quests || finds
   people = quests.map { |quest| quest.to_h['person'] }.compact
   suspects.each_key do |who|
     held = people.count(who)
-    error "#{who}: every suspect needs exactly one side quest (has #{held})." unless held == 1
+    error "#{who}: every suspect needs exactly one quest (has #{held})." unless held == 1
   end
-  people.tally.each { |who, held| error "#{who}: has #{held} side quests; give them one." if held > 1 && !suspects.key?(who) }
+  people.tally.each { |who, held| error "#{who}: has #{held} quests; give them one." if held > 1 && !suspects.key?(who) }
+  favours = Array(data['favours']).map { |favour| favour.is_a?(Hash) ? favour : {} }
+  favours.each_with_index do |favour, index|
+    who = favour['person'] || "favour #{index + 1}"
+    FAVOUR_FIELDS.each { |key| error "#{who}: the favour needs '#{key}'." if favour[key].to_s.strip.empty? }
+    error "#{who}: only a suspect has a favour." if favour['person'] && !suspects.key?(who)
+  end
+  favours.map { |favour| favour['person'] }.compact.tally.each do |who, held|
+    error "#{who}: has #{held} favours; one at most." if held > 1
+  end
+  favours.map { |favour| favour['gift'].to_s.strip.downcase }.reject(&:empty?).tally.each do |gift, held|
+    error "#{gift}: the gift of #{held} favours; each favour's gift is different." if held > 1
+  end
+  warning "#{favours.size} favours; two or three is about right." unless FAVOURS.cover?(favours.size)
+  lines = data['influence'].is_a?(Hash) ? data['influence'] : {}
+  (lines.keys - suspects.keys).each { |who| error "influence: #{who} is not a suspect." }
+  suspects.each_key do |who|
+    %w[con rapport].each do |kind|
+      warning "#{who}: no #{kind} line (influence)." if lines[who].to_h[kind].to_s.strip.empty?
+    end
+  end
   rewards = quests.map { |quest| quest.to_h['reward'].to_s }
   rewards.reject { |reward| reward == TOKENS }.tally.each do |tool, held|
     error "#{tool}: given by #{held} people; no reward is given by two people in one mission." if held > 1
@@ -197,7 +220,7 @@ if quests || finds
   kinds = quests.map { |quest| quest.to_h['kind'] }.compact
   kinds.tally.each { |kind, used| error "#{kind}: used by #{used} quests; use each kind at most twice." if used > 2 }
   if quests.size >= 5 && kinds.uniq.size < 4
-    error "Only #{kinds.uniq.size} kinds of errand across #{quests.size} quests; use at least 4."
+    error "Only #{kinds.uniq.size} kinds of quest across #{quests.size} quests; use at least 4."
   end
   quests.map { |quest| quest.to_h['errand'].to_s.downcase.gsub(/[^a-z0-9]+/, ' ').strip }.reject(&:empty?)
         .tally.each { |errand, used| error "Two quests are the same errand: #{errand}." if used > 1 }

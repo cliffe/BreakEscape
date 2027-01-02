@@ -45,6 +45,8 @@ class CheckApproachesTest < Minitest::Test
     data = example
     data.delete('quests')
     data.delete('finds')
+    data.delete('favours')
+    data.delete('influence')
     data.delete('features')
     out, code = run_checker(data)
     assert_equal 0, code, out
@@ -101,13 +103,13 @@ class CheckApproachesTest < Minitest::Test
   def test_a_suspect_without_a_quest
     data = example
     data['quests'].reject! { |entry| entry['person'] == 'cole' }
-    assert_refused data, 'cole: every suspect needs exactly one side quest (has 0)'
+    assert_refused data, 'cole: every suspect needs exactly one quest (has 0)'
   end
 
   def test_a_suspect_with_two_quests
     data = example
     data['quests'] << quest(data, 'ash').merge('kind' => 'skill', 'errand' => 'Tune the radio.')
-    assert_refused data, 'ash: every suspect needs exactly one side quest (has 2)'
+    assert_refused data, 'ash: every suspect needs exactly one quest (has 2)'
   end
 
   def test_a_reward_no_role_starts_with
@@ -185,7 +187,7 @@ class CheckApproachesTest < Minitest::Test
     data = example
     quest(data, 'ash')['kind'] = 'fetch'
     quest(data, 'bram')['kind'] = 'find_out'
-    assert_refused data, 'Only 3 kinds of errand across 5 quests'
+    assert_refused data, 'Only 3 kinds of quest across 5 quests'
   end
 
   def test_an_unknown_kind
@@ -271,5 +273,42 @@ class CheckApproachesTest < Minitest::Test
     data = example
     data['suspects']['bram']['locks'] = { 'result' => 'no', 'why' => 'None', 'tell' => 'None', 'refusal' => 'None' }
     assert_refused(data, 'ash: the reward locks works on 1 of the other suspects')
+  end
+
+  def test_fewer_than_two_or_more_than_three_favours_is_a_warning
+    data = example
+    data['favours'] = data['favours'].first(1)
+    out, code = run_checker(data)
+    assert_equal 0, code, out
+    assert_includes out, 'WARN   1 favours; two or three is about right.'
+
+    data['favours'] = %w[ash bram cole dara].map { |who| { 'person' => who, 'want' => 'x', 'gift' => "gift #{who}" } }
+    out, code = run_checker(data)
+    assert_equal 0, code, out
+    assert_includes out, 'WARN   4 favours'
+  end
+
+  def test_favour_mistakes
+    data = example
+    data['favours'][0].delete('want')
+    data['favours'][1]['gift'] = data['favours'][0]['gift']
+    data['favours'] << { 'person' => 'eryl', 'want' => 'x', 'gift' => 'y' }
+    out, code = run_checker(data)
+    assert_equal 1, code, out
+    assert_includes out, "the favour needs 'want'"
+    assert_includes out, 'the gift of 2 favours'
+    assert_includes out, 'eryl: only a suspect has a favour.'
+  end
+
+  def test_a_missing_con_or_rapport_line_is_a_warning
+    data = example
+    data['influence']['ash'].delete('con')
+    data['influence'].delete('bram')
+    out, code = run_checker(data)
+    assert_equal 0, code, out
+    assert_includes out, 'WARN   ash: no con line'
+    assert_includes out, 'WARN   bram: no con line'
+    assert_includes out, 'WARN   bram: no rapport line'
+    refute_includes out, 'ash: no rapport line'
   end
 end
