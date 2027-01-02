@@ -331,7 +331,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 === solheim_gift ===
 { r_role_technician:
     ~ solheim_gift_taken = true
-    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
+    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_thermos1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 - else:
     // FL6 A2: no second log. If nobody has given the player a log yet (r_log_given), the first line gives both and the
     // log line follows as words only; if Jun gave one first, the first line gives the box alone.

@@ -1129,10 +1129,16 @@ v_items = {
 v_mark_note = lambda do |id, name, text, obs, fact|
   v_item.call(id, name, 'notes1', text, obs).merge('revealsFacts' => [fact])
 end
-# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The same last line on all
-# eight, so none of them says whose it is.
+# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The last line names the
+# interest it suits (the errand cell's), never a person, and says "if": in some deals nobody aboard has that interest.
+v_relic_keen = {
+  'relic_bell' => 'old chapel bells', 'relic_village' => 'drowned towns', 'relic_helmet' => 'diving',
+  'relic_concertina' => 'old songs', 'relic_amphora' => 'finds off the seabed', 'relic_bottle_ship' => 'ships in bottles',
+  'relic_lighthouse' => 'lighthouses', 'relic_chart' => 'old charts'
+}
 v_relic = lambda do |id, name, obs|
-  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => "#{obs} Somebody aboard may want this." }
+  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true,
+    'observations' => "#{obs} If anyone aboard is keen on #{v_relic_keen.fetch(id)}, they may ask for it." }
 end
 # RA1: the in-sight objectTexts things (v_ot_rows), placed by each person's spot. Their own words show until the look.
 # Every position is a guess from the map's furniture boxes: needs a render check.
@@ -1552,7 +1558,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                # The same id as the Hacker's own, as the box has.
                v_capture_log.merge('koDrop' => true,
                                    'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
-               { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
+               { 'type' => 'coffee_thermos1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
                  'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))

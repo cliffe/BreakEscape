@@ -84,5 +84,21 @@ module BreakEscape
       end
       assert_equal totals.last, totals.first
     end
+
+    # Item 8: each keepsake names an interest, never a person, and never promises a taker.
+    test 'every keepsake says which interest might want it' do
+      tc = nil
+      each_hash { |h| tc ||= h if h.key?('relicIndex') && h['relics'].is_a?(Hash) }
+      relics = tc['relics'].values.flat_map { |r| r['items'] }
+      assert_equal 8, relics.size
+      relics.each do |id|
+        found = hashes_with_id(id)
+        assert found.any?, id
+        found.each do |h|
+          assert_match(/If anyone aboard is keen on .+, they may ask for it\.\z/, h['observations'], id)
+          refute_includes h['observations'], 'Somebody aboard', id
+        end
+      end
+    end
   end
 end
