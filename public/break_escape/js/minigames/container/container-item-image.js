@@ -74,12 +74,26 @@ function textureFileUrl(containerItem) {
 }
 
 /**
+ * Whether the game loaded the file behind an assets/objects address (window.textureFileUrls,
+ * recorded by game.js). False before anything is recorded.
+ */
+function gameKnowsPicture(url) {
+    const file = url.slice(url.indexOf('objects/'));
+    for (const src of globalThis.window?.textureFileUrls?.values() ?? []) {
+        if (src === file || src.endsWith(`/${file}`)) return true;
+    }
+    return false;
+}
+
+/**
  * The header pictures to try for an open container, in order: the file the tapped sprite's
  * texture was loaded from (textureFileUrl), the world picture the player
  * tapped (or, from the tray, the tray's own picture), the scenario's sprite or type through the
  * KEY_TO_FILE renames, then the type's numbered file (briefcase1). A container whose type has
  * no file of its own (briefcase.png, bin.png) showed a broken header image; onContainerImageError
- * walks this list and, at its end, drops the picture.
+ * walks this list and, at its end, drops the picture. An address made from a name, which the
+ * game did not load, is left out when a later one was loaded, so no request is made for a
+ * picture that does not exist.
  * @param {object} containerItem - a world sprite or an inventory tray <img>
  * @param {(itemData: object) => string} imageKey - inventory.js inventoryImageKey
  * @returns {string[]} empty when there is nothing to show
@@ -91,12 +105,13 @@ export function containerImageChain(containerItem, imageKey) {
     const rawKey = containerItem?.texture?.key;
     if ((data?.type === 'network_share' || data?.type === 'folder') && !rawKey) return [data.iconImage || SHARE_ICON];
     const chain = [];
+    const given = new Set();   // real addresses, as opposed to ones made from a name
     const own = textureFileUrl(containerItem);
-    if (own) chain.push(own);
+    if (own) { chain.push(own); given.add(own); }
     if (rawKey && !STAND_IN_KEYS.has(rawKey)) chain.push(objectUrl(objectFileFor(rawKey)));
     // Opened from the tray: show the picture the tray shows
     const traySrc = typeof containerItem?.getAttribute === 'function' ? containerItem.getAttribute('src') : null;
-    if (traySrc) chain.push(traySrc);
+    if (traySrc) { chain.push(traySrc); given.add(traySrc); }
     const named = typeof imageKey === 'function' ? imageKey(data) : data?.type;
     if (typeof named === 'string' && named) chain.push(objectUrl(objectFileFor(named)));
     const type = data?.type;
@@ -104,7 +119,9 @@ export function containerImageChain(containerItem, imageKey) {
         chain.push(objectUrl(objectFileFor(type)));
         chain.push(objectUrl(`${type}1`));
     }
-    return chain.filter((url, i) => chain.indexOf(url) === i);
+    const unique = chain.filter((url, i) => chain.indexOf(url) === i);
+    return unique.filter((url, i) => given.has(url) || gameKnowsPicture(url)
+        || !unique.slice(i + 1).some(gameKnowsPicture));
 }
 
 /**

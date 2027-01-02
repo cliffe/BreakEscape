@@ -145,3 +145,22 @@ test('no texture, canvas, atlas frame or data: address: the chain as before', ()
     assert.deepEqual(containerImageChain(sprite('data:image/png;base64,AA'), imageKey), usual, 'data:');
     assert.deepEqual(containerImageChain(sprite(held, { key: '__MISSING' }), imageKey), [url('briefcase'), url('briefcase1')]);
 });
+
+// ---- a picture the game never loaded is not asked for ---------------------------------------------------------------
+
+test('a name with no picture goes straight to the loaded stand-in; loaded and tray pictures are kept', () => {
+    const loaded = ['briefcase1', 'briefcase11', 'safe1'].map(k => [k, url(k)]);
+    globalThis.window = { textureFileUrls: new Map(loaded) };
+    try {
+        const missing = { texture: { key: '__MISSING' }, scenarioData: { type: 'briefcase' } };
+        assert.deepEqual(containerImageChain(missing, imageKey), [url('briefcase1')]);
+        const real = { texture: { key: 'briefcase11' }, scenarioData: { type: 'briefcase' } };
+        assert.equal(containerImageUrl(real, imageKey), url('briefcase11'));
+        // A tray picture is a real address even if the game did not load it
+        const tray = { scenarioData: { type: 'briefcase' }, getAttribute: () => url('zip_archive') };
+        assert.equal(containerImageUrl(tray, imageKey), url('zip_archive'));
+        // Nothing loaded to stand in: the chain is left whole
+        assert.deepEqual(containerImageChain({ scenarioData: { type: 'no_such_type' } }, imageKey),
+            [url('no_such_type'), url('no_such_type1')]);
+    } finally { delete globalThis.window; }
+});
