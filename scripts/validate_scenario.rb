@@ -1155,6 +1155,17 @@ def check_glancing_hits(json_data)
   issues
 end
 
+# combat.npcGuard: whether ordinary fighters cover up under quick punches and counter.
+def check_npc_guard(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('npcGuard')
+
+  v = combat['npcGuard']
+  return [] if %w[off light full].include?(v)
+
+  ["❌ ERROR: combat.npcGuard must be \"off\", \"light\" or \"full\" (got #{v.inspect})"]
+end
+
 def scenario_authors_hostile?(json_data)
   return false unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
 
@@ -14744,6 +14755,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }
+  run.call('check_npc_guard') { check_npc_guard(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
