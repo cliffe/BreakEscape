@@ -23,7 +23,10 @@
 
 const ICON_DIR = '/break_escape/assets/icons/';
 
-/** kind → { label: the one word shown beside the icon (and the icon's alt), icon: file under assets/icons } */
+/**
+ * kind → { label: the one word shown beside the icon (and the icon's alt), icon: file under assets/icons,
+ *          gain: what picking it always gives, shown after the text (con and rapport only) }
+ */
 export const CHOICE_KINDS = Object.freeze({
     ask:    Object.freeze({ label: 'Ask',    icon: 'mark-question.png' }),
     trick:  Object.freeze({ label: 'Trick',  icon: 'choice-trick.png' }),
@@ -33,20 +36,11 @@ export const CHOICE_KINDS = Object.freeze({
     tech:   Object.freeze({ label: 'Device', icon: 'pc-desktop.png' }),
     quest:  Object.freeze({ label: 'Quest',  icon: 'kind-quest.png' }),
     favour: Object.freeze({ label: 'Favour', icon: 'kind-favour.png' }),
+    con:    Object.freeze({ label: 'Con',    icon: 'kind-con.png', gain: '+1 influence' }),
+    rapport: Object.freeze({ label: 'Rapport', icon: 'kind-rapport.png', gain: 'From their post: +1 influence' }),
     say:    Object.freeze({ label: 'Say',    icon: 'choice-say.png' }),
     leave:  Object.freeze({ label: 'Leave',  icon: 'pc-sign-out.png' })
 });
-
-/** The two kinds of job a person can give, told apart by icon in the chats, the task list and the casebook. */
-export const JOB_KINDS = Object.freeze({
-    quest: Object.freeze({ icon: `${ICON_DIR}kind-quest.png`, label: 'Quest', hint: 'Quest: this could change things' }),
-    favour: Object.freeze({ icon: `${ICON_DIR}kind-favour.png`, label: 'Favour', hint: 'Favour: this raises their influence' })
-});
-
-/** The job a `kind` field names, or null for anything else (a task or quest with no kind draws no icon). */
-export function jobKind(kind) {
-    return typeof kind === 'string' && Object.prototype.hasOwnProperty.call(JOB_KINDS, kind) ? JOB_KINDS[kind] : null;
-}
 
 /** The kind names, in the order the guide lists them. */
 export const CHOICE_KIND_NAMES = Object.freeze(Object.keys(CHOICE_KINDS));
@@ -132,5 +126,10 @@ export function fillKindButton(button, text, tags, doc = button.ownerDocument) {
     const label = doc.createElement('span');
     label.className = 'choice-kind-text';
     label.textContent = text;
+    const gain = kind && CHOICE_KINDS[kind].gain;
+    if (gain) {
+        label.dataset.gain = gain; // drawn by CSS, as the word is
+        button.setAttribute('aria-description', gain);
+    }
     button.append(slot, label);
 }

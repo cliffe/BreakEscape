@@ -877,6 +877,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         return typeof authored === 'string' && authored.trim() ? authored : fillString(S.favourNoLine, { name: info[s].name });
     };
     const favoursBackfired = (Array.isArray(cv.favours) ? cv.favours : [])
+        .filter((s) => ded.favours?.[s]?.kind !== 'favour') // one that raises influence is no mistake
         .filter((s) => info[s] && truthAll[s] && truthAll[s].status === D.STATUS.GUILTY)
         .map((s) => ({ name: info[s].name, line: favourLine(s) }));
 
@@ -1092,6 +1093,13 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
     };
 }
 
+/** The favours (kind 'favour') done in a topicClues case: `{ <suspect>: influence it gave }`. Never an evidence case's errand. */
+function favoursDoneOf(ded, cv) {
+    const gave = Number(ded.topicClues?.influence?.favour) || 0;
+    const done = isObj(ded.favours) && Array.isArray(cv.favours) ? cv.favours : [];
+    return Object.fromEntries(done.filter((s) => ded.favours[s]?.kind === 'favour').map((s) => [s, gave]));
+}
+
 /**
  * The casebook legend (opt-in: a case whose strings set legendHeading). One row per slot with the icons the slot can hold and
  * their words, then the case's own one-line notes. It lists what each icon IS, from the authored clue labels, never whose.
@@ -1214,6 +1222,7 @@ function buildIconBoard(a) {
         quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, questItemIn: a.questItemIn, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
         legend: legendOf(S, heads),
         canSearch: cv.searchBody === true,
+        favoursDone: favoursDoneOf(ded, cv),
         earlyCaught: Array.isArray(cv.earlyCaught) ? cv.earlyCaught : [], // members stopped early on proof (the server's list, filled at the settle)
         heads,
         rows,

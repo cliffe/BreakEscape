@@ -122,7 +122,8 @@ export class NPCInfluencePips {
      */
     _noteMark(data) {
         const label = catchMarkLabel(data);
-        if (!label || typeof data.character !== 'string') return;
+        // a topicClues suspect has an influence number, and a second one beside it would mislead (ui/influence-notice.js speaks)
+        if (!label || typeof data.character !== 'string' || globalThis.window?.deductionRuntime?.influenceOf?.(data.character)) return;
         this._dropMark(data.character);
         this.marks.set(data.character, { label, start: null, npcId: data.npcId || data.character, text: null });
     }

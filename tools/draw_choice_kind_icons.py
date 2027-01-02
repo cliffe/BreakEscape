@@ -10,6 +10,8 @@ Kinds and their icons (js/minigames/helpers/choice-kinds.js):
   tech    pc-desktop.png      (existing; shown as "Device")
   quest   kind-quest.png      (drawn here: an hourglass; also the task list and the casebook)
   favour  kind-favour.png     (drawn here: an open hand, palm out; the same places)
+  con     kind-con.png        (drawn here: two playing cards, one behind the other)
+  rapport kind-rapport.png    (drawn here: a post with a picture and a like)
   say     choice-say.png      (drawn here: a speech bubble; talk.png is 21x18, not 16x16)
   leave   pc-sign-out.png     (existing)
 
@@ -201,6 +203,65 @@ ICONS = {
             '....oooooooo....',
             '....obbbbbbo....',
             '....oooooooo....',
+        ],
+    },
+    # two playing cards, a spade on the front one: a con
+    'kind-con': {
+        'palette': {
+            'o': OUTLINE,
+            'w': (245, 245, 240, 255),
+            's': (185, 190, 205, 255),
+            'b': (70, 110, 170, 255),
+            'l': (120, 160, 210, 255),
+            'k': (45, 45, 65, 255),
+        },
+        'rows': [
+            '.ooooooo........',
+            'obbbbbbbo.......',
+            'oblblblbo.......',
+            'obbloooooooooo..',
+            'oblowwwwwwwwwwo.',
+            'obbowwwwkkwwwwo.',
+            'oblowwwkkkkwwwo.',
+            'obbowwkkkkkkwwo.',
+            'oblowkkkkkkkkwo.',
+            'obbowkkkkkkkkwo.',
+            'oblowwkwkkwkwwo.',
+            'obbowwwwkkwwwwo.',
+            '.ooowwwkkkkwwwo.',
+            '...owwwwwwwwwso.',
+            '...osssssssssso.',
+            '....oooooooooo..',
+        ],
+    },
+    # a post: a picture, two lines of text and a like
+    'kind-rapport': {
+        'palette': {
+            'o': OUTLINE,
+            'w': (245, 245, 240, 255),
+            'g': (150, 160, 175, 255),
+            'c': (130, 195, 235, 255),
+            'n': (80, 165, 90, 255),
+            'y': (245, 200, 80, 255),
+            'r': (225, 60, 85, 255),
+        },
+        'rows': [
+            '.oooooooooooo...',
+            'owwwwwwwwwwwwo..',
+            'owccccccccyywo..',
+            'owccccccccyywo..',
+            'owccnnccccccwo..',
+            'owcnnnnccnncwo..',
+            'ownnnnnnnnnnwo..',
+            'owwwwwwwwwwwwo..',
+            'owggggggwoo.oo..',
+            'owwwwwwworrorro.',
+            'owggggworrrrrrro',
+            'owwwwwworrrrrrro',
+            '.oooooooorrrrro.',
+            '..........orro..',
+            '...........oo...',
+            '................',
         ],
     },
     # a speech bubble with three dots: plain talk

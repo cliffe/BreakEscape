@@ -25,7 +25,7 @@ for (const rel of [
     'systems/sprite-breath.js',
     'utils/display-dashes.js',
     'minigames/helpers/choice-kinds.js',
-    'minigames/helpers/choice-gate.js',
+    'minigames/helpers/choice-gate.js', 'minigames/helpers/influence-view.js',
     'systems/deduction-strings.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });

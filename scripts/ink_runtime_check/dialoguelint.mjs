@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 // The choice kinds public/break_escape/js/minigames/helpers/choice-kinds.js draws (CHOICE_KIND_NAMES there;
 // test/js/choice-kinds.test.mjs keeps the two lists equal). Not imported: public/ has no package type,
 // so Node would warn on every lint run.
-export const CHOICE_KIND_NAMES = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
+export const CHOICE_KIND_NAMES = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'quest', 'favour', 'con', 'rapport', 'say', 'leave'];
 
 export const CAPS = { person: 30, phone: 25, text: 30, choice: 15 };
 

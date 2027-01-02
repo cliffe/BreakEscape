@@ -18,7 +18,7 @@ const noop = () => {};
 const portraitFor = () => ({}), npcDmFields = () => ({}), onAccentColour = noop;
 class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
 const menuHasKinds = () => false, fillKindButton = () => {};
-const choicesNeedGate = () => false, gateContextFor = () => null, gateOf = () => null, applyGate = () => {}, showNudge = () => {};
+const choicesNeedGate = () => false, gateContextFor = () => null, gateOf = () => null, applyGate = () => {}, showNudge = () => {}, regate = () => null, labelFor = () => '', applyCost = () => {}, syncInfluenceLabel = () => {};
 const hasHiddenChoicesBelow = (el) => el.scrollTop + el.clientHeight < el.scrollHeight - 2,
   numberedChoiceText = (t, i) => (i + 1) + '. ' + t, createBottomPin = () => ({ destroy: noop, pin: noop }),
   isPhoneCallMode = () => false, callLabelFor = noop, formatCallDuration = noop, callSubtitle = noop,

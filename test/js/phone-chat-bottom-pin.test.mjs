@@ -293,7 +293,7 @@ test('the real addChoices settles the thread, so a hold survives the replies', (
     const log = [];
     const ui = (pin) => ({
         elements: { choicesContainer: { dataset: {}, contains: () => false, appendChild() {}, querySelector: () => null, setAttribute() {} } },
-        syncPanelButtons() {}, syncSkipHint() {}, updateChoicesScrollCue() {},
+        syncPanelButtons() {}, syncSkipHint() {}, updateChoicesScrollCue() {}, syncInfluence() {},
         scrollToBottom: () => log.push('bottom'), _bottomPin: pin
     });
     addChoices.call(ui({ settle: () => log.push('settle') }), [{ text: 'Hi' }]);

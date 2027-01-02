@@ -64,7 +64,7 @@ export const OVERRIDABLE_KEYS = [
     // the casebook as a book (casebook: "book"): the clue text's lead words and clauses, the tabs and the page words
     'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookToKey', 'bookKeyBack', 'bookKeyOnLine', 'bookKeyOnLines', 'bookKeyOnNone', 'bookKeySaysNo', 'bookTabQuests', 'bookTabPerson',
     'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookUsualPlace', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
-    'bookCopyOne', 'bookCopiesMany', 'bookHaveOne', 'bookHaveMany', 'bookAtLeastOf', 'bookNotAtLeastOf', 'bookCountsKeyOnly', 'bookKeyCopies', 'bookToldSame', 'questInOrder', 'questNotInOrder', 'threatStopped', 'stayedNoProof', 'askCostLine', 'errandKnew', 'callOpen', 'askLeftMany', 'askLeftOne', 'influenceHave', 'influenceCost', 'influenceNeeds', 'influenceWayFind', 'influenceWayFavour', 'influenceWayMoment', 'influenceWayNone', 'favourDone', 'questGateOutside', 'bookWrongShows', 'bookWrongShow',
+    'bookCopyOne', 'bookCopiesMany', 'bookHaveOne', 'bookHaveMany', 'bookAtLeastOf', 'bookNotAtLeastOf', 'bookCountsKeyOnly', 'bookKeyCopies', 'bookToldSame', 'questInOrder', 'questNotInOrder', 'threatStopped', 'stayedNoProof', 'askCostLine', 'errandKnew', 'callOpen', 'askLeftMany', 'askLeftOne', 'influenceHave', 'influenceCost', 'influenceNeeds', 'influenceWayFind', 'influenceWayFavour', 'influenceWayMoment', 'influenceWayRapport', 'influenceWayPosts', 'influenceWayCon', 'influenceWayConLater', 'influenceWayNone', 'moodLower', 'favourDone', 'questGateOutside', 'bookWrongShows', 'bookWrongShow',
     'bookCloseClue', 'bookNotYetAsk', 'bookMoreHeard', 'bookKeyGuilty', 'bookNotes',
     'bookTruthClear', 'bookSummaryNamed', 'bookSummaryWrong', 'bookSummaryClear',
     // the book's outcome page in a person's words: a why line that says no, a clue they did not have, and the heading over hearsay
@@ -351,7 +351,12 @@ const TABLE = {
     influenceWayFind: 'find something out about <name>',
     influenceWayFavour: 'do them a favour',
     influenceWayMoment: 'win them over as you talk',
+    influenceWayRapport: 'talk about what they posted',
+    influenceWayPosts: 'read their posts',
+    influenceWayCon: 'con them',
+    influenceWayConLater: 'get on better terms, then con them',
     influenceWayNone: 'search, or ask somebody else',
+    moodLower: '<name> is less friendly now',
     favourDone: 'You did <name> a favour.',
     questGateOutside: 'Helped someone outside the <noun>: <n> of <k>. That opens the final call.',
     bookWrongShows: '<who> was wrong: <source> shows otherwise.',

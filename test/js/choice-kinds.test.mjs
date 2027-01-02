@@ -34,8 +34,8 @@ const { default: PersonChatUI } = await imp('minigames/person-chat/person-chat-u
 const { default: PhoneChatUI } = await imp('minigames/phone-chat/phone-chat-ui.js');
 const lint = await import(pathToFileURL(join(root, 'scripts/ink_runtime_check/dialoguelint.mjs')).href);
 
-const KINDS = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
-const WORDS = ['Ask', 'Trick', 'Help', 'Show', 'Accuse', 'Device', 'Say', 'Leave'];
+const KINDS = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'quest', 'favour', 'con', 'rapport', 'say', 'leave'];
+const WORDS = ['Ask', 'Trick', 'Help', 'Show', 'Accuse', 'Device', 'Quest', 'Favour', 'Con', 'Rapport', 'Say', 'Leave'];
 // The test scenario's menus: the Clerk leaves "Nice weather." untagged, Dispatch tags its small talk `say`
 const CLERK = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', null, 'leave'];
 const DISPATCH = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
@@ -64,7 +64,7 @@ function phoneUI() {
     return ui;
 }
 
-test('kinds: the eight names and their words, the lint keeps the same list', () => {
+test('kinds: the names and their words, the lint keeps the same list', () => {
     assert.deepEqual([...K.CHOICE_KIND_NAMES], KINDS);
     assert.deepEqual(lint.CHOICE_KIND_NAMES, KINDS);
     assert.deepEqual(KINDS.map((k) => K.CHOICE_KINDS[k].label), WORDS);

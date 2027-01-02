@@ -376,8 +376,9 @@
     min-width: 0;
 }
 
-/* A question's cost in influence (influence-view.js): drawn from the attribute, so the choice's text stays the question */
-.person-chat-choice-button .choice-kind-text[data-cost]::after {
+/* A question's cost in influence (influence-view.js), or what a con or rapport gives (choice-kinds.js): drawn from the attribute, so the choice's text stays the question */
+.person-chat-choice-button .choice-kind-text[data-cost]::after,
+.person-chat-choice-button .choice-kind-text[data-gain]::after {
     content: attr(data-cost);
     display: inline-block;
     margin-left: 8px;
@@ -388,6 +389,7 @@
     line-height: 18px;
     white-space: nowrap;
 }
+.person-chat-choice-button .choice-kind-text[data-gain]::after { content: attr(data-gain); }
 
 /* Continue button */
 .person-chat-continue-button {

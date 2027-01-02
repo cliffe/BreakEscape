@@ -7,11 +7,17 @@
  * 
  * @module objectives-panel
  */
-import { jobKind } from '../minigames/helpers/choice-kinds.js';
 import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase, taskRewardText, aimNoLongerNeeded, KO_LOST_PHRASE } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
+
+// A person's quest and a favour for them (task.kind), as icon-art.js jobKind has them. Not imported: a score of tests load this
+// file alone. test/js/influence-view.test.mjs keeps the two the same.
+const TASK_KINDS = Object.freeze({
+  quest: { icon: '/break_escape/assets/icons/kind-quest.png', label: 'Quest', hint: 'Quest: this could change things' },
+  favour: { icon: '/break_escape/assets/icons/kind-favour.png', label: 'Favour', hint: 'Favour: this raises their influence' }
+});
 
 // Ids are scenario data: escaped for a quoted attribute (quotes included, no dash display),
 // and for a quoted attribute selector when looked up again.
@@ -805,8 +811,8 @@ export class ObjectivesPanel {
           ? '<span class="task-required-mark" aria-label="required">!</span>' : '';
         
         // task.kind (opt-in): a person's quest and a favour for them are told apart by icon
-        const job = jobKind(task.kind);
-        const jobIcon = job ? `<img class="task-kind-icon" src="${job.icon}" alt="${job.label}:" title="${job.hint}" width="16" height="16" draggable="false">` : '';
+        const job = Object.prototype.hasOwnProperty.call(TASK_KINDS, task.kind) ? TASK_KINDS[task.kind] : null;
+        const jobIcon = job ? `<img class="task-kind-icon" src="${job.icon}" alt="${job.label}:" title="${task.suspect ? job.hint : job.label}" width="16" height="16" draggable="false">` : '';
         const title = `<span class="task-title">${jobIcon}${this.escapeHtml(this._taskTitle(task))}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}${rewardLine ? `<span class="task-reward-line">${this.escapeHtml(rewardLine)}</span>` : ''}</span>`;
         // A tag shares a wrapping box with the title, so it drops under it rather than squeezing it
         const body = skippedLabel ? `<span class="task-body">${title}${skippedLabel}</span>` : title;

@@ -48,7 +48,7 @@ for (const rel of ['utils/display-dashes.js', 'utils/read-action.js', 'utils/esc
     'minigames/framework/base-minigame.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js',
     'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
     'systems/forced-minigame-guard.js', 'systems/consumables.js',
-    'minigames/helpers/breakin-picker.js', 'minigames/helpers/choice-kinds.js', 'minigames/helpers/choice-gate.js',
+    'minigames/helpers/breakin-picker.js', 'minigames/helpers/choice-kinds.js', 'minigames/helpers/choice-gate.js', 'minigames/helpers/influence-view.js',
     'systems/deduction-strings.js', 'systems/deduction-runtime.js', 'systems/body-search.js', 'systems/social-deduction.js',
     'systems/player-idle.js', 'systems/global-writer.js', 'systems/social-intel.js',
     'ui/casebook-peek.js', 'ui/modal-stack.js', 'ui/casebook-button.js']) copy(rel);

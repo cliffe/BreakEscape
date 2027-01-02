@@ -47,7 +47,10 @@ const { applyActions } = await import(moduleUrl('systems/apply-actions.js', {
 const { StateSync } = await import(moduleUrl('state-sync.js', { './api-client.js': apiUrl, './config.js': configUrl }));
 const { writeGlobal } = await import(writerUrl);
 const intel = await import(intelUrl);
-const G = await import(moduleUrl('minigames/helpers/choice-gate.js', { '../../systems/deduction-strings.js': stringsUrl }));
+const G = await import(moduleUrl('minigames/helpers/choice-gate.js', {
+    '../../systems/deduction-strings.js': stringsUrl,
+    './influence-view.js': moduleUrl('minigames/helpers/influence-view.js', { '../../systems/deduction-strings.js': stringsUrl })
+}));
 const { default: Dispatcher } = await import(moduleUrl('systems/npc-events.js'));
 
 const settle = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };

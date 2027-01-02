@@ -538,7 +538,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                             const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;
                             result.success = true;
                             result.message = `+ Influence: ${displayName}`;
-                            showInfluencePopup(displayName, 'increased');
+                            if (!hasInfluenceNumber(npcId)) showInfluencePopup(displayName, 'increased');
                             console.log(`✨ Influence increased with ${displayName}`);
                         }
                     }
@@ -553,7 +553,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                             const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;
                             result.success = true;
                             result.message = `- Influence: ${displayName}`;
-                            showInfluencePopup(displayName, 'decreased');
+                            if (!hasInfluenceNumber(npcId)) showInfluencePopup(displayName, 'decreased');
                             console.log(`⚠️ Influence decreased with ${displayName}`);
                         }
                     }
@@ -1380,10 +1380,16 @@ export function determineSpeaker(tags, defaultSpeaker = 'npc') {
  * @param {string} npcName - Display name of the NPC
  * @param {string} direction - 'increased', 'decreased' or 'spent' (paid for an answer: not a loss of goodwill)
  * @param {number} [amount] - how much it moved; left out, the message has no number
+ * @param {string} [text] - the whole message, in place of "+ Influence: <name>"
  */
 let _influenceContainer = null;
 
-export function showInfluencePopup(npcName, direction, amount = null) {
+/** A topicClues suspect with an influence number of their own: ui/influence-notice.js says what changed, so the older tags stay quiet. */
+function hasInfluenceNumber(npcId) {
+    return !!window.deductionRuntime?.influenceOf?.(npcId);
+}
+
+export function showInfluencePopup(npcName, direction, amount = null, text = '') {
     if (!_influenceContainer) {
         _influenceContainer = document.createElement('div');
         _influenceContainer.style.cssText = `
@@ -1407,8 +1413,8 @@ export function showInfluencePopup(npcName, direction, amount = null) {
 
     const popup = document.createElement('div');
     popup.className = `influence-popup influence-${direction}`;
-    popup.textContent = `${symbol}${size} Influence: ${npcName}`;
-    popup.setAttribute('role', 'status');
+    popup.textContent = text || `${symbol}${size} Influence: ${npcName}`;
+    popup.role = 'status';
     popup.style.cssText = `
         padding: 15px 30px;
         background: rgba(0, 0, 0, 0.9);

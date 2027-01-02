@@ -321,14 +321,20 @@ A long menu is easier to scan when each choice says what kind of move it is. Put
 |---|---|---|
 | `ask` | Ask | a question |
 | `trick` | Trick | a bluff or pretence |
-| `help` | Help | offering or doing a favour |
+| `help` | Help | offering or giving help there and then |
 | `show` | Show | showing or handing over something found |
 | `accuse` | Accuse | accusing someone |
 | `tech` | Device | using a device or tool |
+| `quest` | Quest | being told about, or finishing, a quest |
+| `favour` | Favour | agreeing to do a favour, or telling them it is done |
+| `con` | Con | a con that raises their influence; shows "+1 influence" |
+| `rapport` | Rapport | bringing up something they posted; shows "From their post: +1 influence" |
 | `say` | Say | plain talk and small replies ("Nice weather.") |
 | `leave` | Leave | ending the conversation |
 
 Tag every choice in a menu or none of them. A gap in a tagged menu keeps an empty column so the text lines up, and it tells the player that choice matters less. Use `say` for plain talk so it doesn't get that gap. A menu with no tagged choice looks as it always did.
+
+Use `con` and `rapport` only on a choice shown by `con_<suspect>` or `rap_<suspect>`, with the event's `#moment:<id>` tag: the badge promises influence, so it must be paid. `trick` stays the kind for any other bluff. Say what a favour gives before the player agrees.
 
 Give each choice one kind. If two fit, pick what the player is mainly doing. The kind describes the move, never the outcome: don't pick one to hint that a choice is right, risky or leads to a clue. A tag after the bracket is not on the choice, and dialoguelint (run by the validator) reports unknown kinds and misplaced tags. Icons don't make a long menu short: keep about six choices or fewer on show at once, retiring spent topics with `*` or conditions. `scenarios/test_choice_kinds` shows every kind.
 

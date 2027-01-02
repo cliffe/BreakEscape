@@ -549,7 +549,7 @@
 .ded-root .ded-qbody { flex: 1 1 120px; min-width: 0; }
 .ded-root .ded-qname { margin: 0; text-transform: none; }
 .ded-root .ded-qname:has(> .ded-jobicon), .ded-root .ded-book-errand:has(> .ded-jobicon) { display: flex; align-items: center; gap: 8px; }
-.ded-root .ded-jobicon { flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
+.ded-root .ded-jobicon { flex: none; width: var(--ded-badge-size); height: var(--ded-badge-size); image-rendering: pixelated; }
 .ded-root .ded-qticks { display: inline-flex; gap: 4px; }
 .ded-root .ded-qtick { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--ded-edge); background: var(--ded-paper); color: var(--ded-ink); line-height: 1; }
 .ded-root .ded-qtick.is-on { border-color: var(--ded-accent); background: var(--ded-paper) url('../assets/icons/mark-tick.png') center / 16px 16px no-repeat; image-rendering: pixelated; }

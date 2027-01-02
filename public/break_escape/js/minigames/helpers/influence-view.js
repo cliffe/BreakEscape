@@ -7,9 +7,10 @@
  *     cost: { other: 1, self: 2 },            a question about somebody else, about themselves
  *     people: { <suspect>: {
  *       have: 2,                              influence held now
- *       raised: { find: true, moment: false, favour: 'open' }   used up or not; moment null and favour 'none'
- *     } },                                    when this person has none
- *     favour: 2                               optional: what a finished favour gave
+ *       raised: { find: true, moment: false,  used up or not; moment null when this person has none
+ *                 favour: 'open', con: 'locked', rapport: 'none' }   'none' | 'locked' | 'open' | 'done'
+ *     } },
+ *     favour: 2                               what a favour gives (read by the casebook model)
  *   }
  * A view without it has no influence: every function answers null or '' and the chats draw as before.
  *
@@ -37,10 +38,22 @@ function personIn(view, speaker) {
     return isObj(p) && whole(p.have) !== null ? p : null;
 }
 
-/** The ways to raise it that are still open: never one that is used up, or that this person does not have. */
+/** As many ways as a greyed choice has room to name on a phone. */
+const MAX_WAYS = 3;
+
+/**
+ * The ways to raise it that are still open, the surest first: never one that is used up, or that this person does
+ * not have. A con that needs better terms first is named only beside another way, which is how to get there.
+ */
 function waysOpen(raised) {
     const r = isObj(raised) ? raised : {};
-    return [r.find === false && 'find', r.favour === 'open' && 'favour', r.moment === false && 'moment'].filter(Boolean);
+    const ways = [
+        r.rapport === 'open' && 'rapport', r.con === 'open' && 'con',
+        r.find === false && 'find', r.favour === 'open' && 'favour',
+        r.rapport === 'locked' && 'posts', r.moment === false && 'moment'
+    ].filter(Boolean);
+    if (ways.length && r.con === 'locked') ways.push('conLater');
+    return ways.slice(0, MAX_WAYS);
 }
 
 /** `{ have, costOther, costSelf, ways }` for one suspect, or null when the view has no influence for them. */
@@ -55,11 +68,6 @@ export function influenceFor(view, speaker) {
 export function costOf(inf, speaker, about) {
     if (!inf) return 0;
     return about === speaker ? inf.costSelf : inf.costOther;
-}
-
-/** The influence a finished favour gave (0 when the view does not say), or null when none is done for this person. */
-export function favourDone(view, suspect) {
-    return personIn(view, suspect)?.raised?.favour === 'done' ? (whole(influenceTable(view).favour) ?? 0) : null;
 }
 
 /** "Influence 2", beside the person's name. */
@@ -77,7 +85,10 @@ export function costLine(cost, S) {
     return cost > 0 ? fillString(S.influenceCost, { n: cost }) : '';
 }
 
-const WAY_KEYS = Object.freeze({ find: 'influenceWayFind', moment: 'influenceWayMoment', favour: 'influenceWayFavour' });
+const WAY_KEYS = Object.freeze({
+    find: 'influenceWayFind', moment: 'influenceWayMoment', favour: 'influenceWayFavour',
+    rapport: 'influenceWayRapport', posts: 'influenceWayPosts', con: 'influenceWayCon', conLater: 'influenceWayConLater'
+});
 
 /**
  * "Needs 2 influence. You have 1. Find something out about Colin, or do them a favour."

@@ -987,10 +987,10 @@ const PINNED = {
     'minigames/helpers/chat-helpers.js': [
         'const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;',
         'result.message = `+ Influence: ${displayName}`;',
-        'showInfluencePopup(displayName, \'increased\');',
+        'if (!hasInfluenceNumber(npcId)) showInfluencePopup(displayName, \'increased\');',
         'const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;',
         'result.message = `- Influence: ${displayName}`;',
-        'showInfluencePopup(displayName, \'decreased\');',
+        'if (!hasInfluenceNumber(npcId)) showInfluencePopup(displayName, \'decreased\');',
     ],
     'minigames/helpers/influence-message.js': [
         'const name = (npc?.shownName && globalThis.window?.npcManager?.contactShownName?.(npc)) || npc?.displayName;',

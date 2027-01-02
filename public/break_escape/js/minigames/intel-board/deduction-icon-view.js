@@ -14,7 +14,7 @@
 // deduction-view.js and this file import each other; both only use the other's exports at call time.
 
 import { ICON_ART_PX } from './icon-art.js';
-import { jobKind } from '../helpers/choice-kinds.js';
+import { jobKind } from './icon-art.js';
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow, deducedStamp, scrollBoxIntoView } from './deduction-view.js';
 
@@ -440,7 +440,7 @@ function liveForResult(name, res, S, outcomeWord) {
 }
 
 
-/** The quest or favour icon (choice-kinds.js JOB_KINDS), null with no kind: the same picture as the chats and the task list. */
+/** The quest or favour icon (icon-art.js), null with no kind: the same picture as the chats and the task list. */
 function jobIcon(kind) {
     const job = jobKind(kind);
     return job ? h('img', { class: 'ded-jobicon', src: job.icon, alt: `${job.label}:`, title: job.hint, width: '32', height: '32' }) : null;

@@ -25,6 +25,7 @@ mkdirSync(join(dir, 'systems'), { recursive: true });
 mkdirSync(join(dir, 'a', 'b'), { recursive: true });
 copy('systems/deduction-strings.js', 'systems/deduction-strings.js');
 copy('minigames/helpers/choice-gate.js', 'a/b/choice-gate.mjs');
+copy('minigames/helpers/influence-view.js', 'a/b/influence-view.js');
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 globalThis.window = { breakEscapeConfig: { gameId: 1, apiBasePath: '/games/1', csrfToken: 't' } };
