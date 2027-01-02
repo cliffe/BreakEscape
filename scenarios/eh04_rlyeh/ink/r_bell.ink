@@ -42,6 +42,9 @@ VAR bell_doing_no = false
 VAR bell_doing_done = false
 VAR r_role_examiner = false
 VAR r_role_private_eye = false
+// Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
+VAR con_bell = false
+VAR rap_bell = false
 
 === function bell_done() ===
 ~ return pq_bell_beaten or pq_bell_wronged or pq_bell_revealed
@@ -111,6 +114,8 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 * {not bell_pw_given} [Could I get into your laptop? #kind:ask] -> password
 * {not bell_done() and not bell_job_heard} [What are you surveying? #kind:ask] -> job
 * {r_role_con_artist and (bell_pw_given or bell_job_heard) and not bell_done() and not pq_bell_lost and not pq_finale} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
+* {con_bell and not bell_done() and not pq_bell_lost and not pq_finale} [I read your seabed survey papers back at college. Proper admirer, me. #kind:con] -> say_con
+* {rap_bell and not bell_done() and not pq_bell_lost and not pq_finale} [Saw your post — any luck finding where that sonar cable runs? #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - bell_done():
@@ -147,6 +152,19 @@ Dr Marcus Bell: Do lock it again afterwards, please.
 ~ bell_job_heard = true
 Dr Marcus Bell: The seabed round the island. It came up overnight, so no chart of these waters is right.
 Dr Marcus Bell: My laptop and phone just pick up whatever's going.
+-> hub.topics
+
+// Con (CONTRACT s12): a light bluff, an admirer of his published survey papers. Same words whatever his role;
+// it wins him over and tells nothing. Does not reuse the locker-code authority lie; never repeats his good moment.
+=== say_con ===
+Dr Marcus Bell: You read those? Goodness, how gratifying. #moment:bell_con
+Dr Marcus Bell: Well then, you've excellent taste. Do go on.
+-> hub.topics
+
+// Rapport (CONTRACT s12): common ground from his crew-page post about the deck plan. Same words whatever his role.
+=== say_rapport ===
+Dr Marcus Bell: You follow my posts? The deck plan should settle it. #moment:bell_rapport
+Dr Marcus Bell: How kind of you to take an interest.
 -> hub.topics
 
 // The story mark (data leak). True whatever his role. A fix goes down well; blame does not.
