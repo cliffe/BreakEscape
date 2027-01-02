@@ -1,5 +1,6 @@
 // IMPORTANT: version must match all other imports of rooms.js — mismatched ?v= strings
 // create separate module instances with separate rooms objects, causing state to diverge.
+import { installCallAway } from '../systems/call-away.js';
 import { initializeRooms, calculateWorldBounds, calculateRoomPositions, createRoom, revealRoom, updatePlayerRoom, rooms } from './rooms.js';
 import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, getMoveSerial, isWalkingTo, player, isMoving as playerIsMoving } from './player.js';
 import { resumeSpawnFor } from './resume-spawn.js';
@@ -2632,6 +2633,9 @@ export async function create() {
     window.npcWalkReady = new Promise(resolve => { settleNpcWalkReady = resolve; });
     if (!window.npcManager) settleNpcWalkReady();
     if (window.npcManager) {
+        // Calling someone away from their desk (call_away:<npcId>): listening before anything can raise
+        // it; a call before the needs system is up waits for it
+        installCallAway();
         // The phone moment (calls, messages, email reading): needs no needs system
         import('../systems/npc-phone-moment.js').then(m => m.installNpcPhoneMoment(this)).catch(e => console.warn('phone moment failed', e));
         import('../systems/npc-behavior.js')

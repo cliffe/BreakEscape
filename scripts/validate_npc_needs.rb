@@ -8,6 +8,8 @@
 # A scenario with no NPC `needs`/`interests` and no `droppable` item gets no output.
 require 'json'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork)
+require_relative '../lib/break_escape/access_identities' unless defined?(BreakEscape::AccessIdentities)
+require_relative '../lib/break_escape/npc_habits' unless defined?(BreakEscape::NpcHabits)
 require_relative '../lib/break_escape/server_evidence' unless defined?(BreakEscape::ServerEvidence)
 require_relative 'server_owned_globals'
 require_relative 'room_loader_art_sets'
@@ -69,6 +71,7 @@ module ValidateNpcNeeds
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
     check_depart_limit(json, npcs, issues)
+    check_call_away(json, npcs, objs, issues, screen_habits)
     issues
   end
 
@@ -338,6 +341,164 @@ module ValidateNpcNeeds
         hit = names.find { |nm| line.match?(/\b#{Regexp.escape(nm)}\b/i) }
         issues << "⚠️ WARNING: scenario chatter '#{topic}' line #{line.inspect} names #{hit}; scenario-level lines are said by every NPC, so put it on that NPC's own pool." if hit
       end
+    end
+  end
+
+  # ── call away (systems/call-away.js) ───────────────────────────────────────
+  # A person with needs.called_away is sent to a place at most one door from their desk when a
+  # mission emits call_away:<id>. These catch a person who would silently never go, or a player who
+  # would never be told. check_npc already errors when no object satisfies the need or every one is
+  # closed to them, and check_known_rooms holds the rules for a listed room.
+  CALL_NEED = 'called_away'
+  CALL_STAY_SECONDS = (60..90).freeze
+
+  def self.check_call_away(json, npcs, objs, issues, screen_habits = {})
+    stays = [] # [seconds, npc id]
+    npcs.each do |npc_room, npc|
+      needs = npc['needs']
+      next unless needs.is_a?(Hash) && needs.key?(CALL_NEED)
+
+      where = "NPC '#{npc['id']}'"
+      check_call_need(where, needs[CALL_NEED], issues)
+      if npc['needsHome'].nil?
+        issues << "❌ ERROR: #{where} has needs.called_away but no needsHome, so is never sent; add needsHome (their desk)."
+      else
+        check_call_sources(json, npc, npc_room, objs, issues, npcs).each { |sec| stays << [sec, npc['id']] }
+      end
+      check_call_screen(json, npc, objs, issues, screen_habits)
+      lead = npc.dig('awayTiming', 'warnLeadSeconds') if npc['awayTiming'].is_a?(Hash)
+      unless lead.is_a?(Numeric) && lead.positive?
+        issues << "⚠️ WARNING: #{where} can be called away but has no awayTiming.warnLeadSeconds, so the player gets no warning of their return; set it (10 is usual)."
+      end
+      check_call_lines(json, npc, issues)
+    end
+    check_call_magnets(objs, stays, issues)
+  end
+
+  # The need must sit full until the module empties it.
+  def self.check_call_need(where, need, issues)
+    return unless need.is_a?(Hash)
+    return if need['decayPerMin'] == 0.01 && need['urgentAt'] == 50 &&
+              need.fetch('initial', 100) == 100 && need.fetch('jitterPct', 0).to_f.zero?
+
+    issues << "⚠️ WARNING: #{where} need 'called_away' should be decayPerMin 0.01, urgentAt 50, initial 100 (or absent) and jitterPct 0 (or absent), or they wander off unasked."
+  end
+
+  # Returns the stay, in seconds, at each place this person can be sent to.
+  def self.check_call_sources(json, npc, npc_room, objs, issues, npcs)
+    where = "NPC '#{npc['id']}'"
+    home = npc['needsHome']
+    home_room = (home.is_a?(Hash) ? home['room'] : objs.find { |o| o.id == home }&.room) || npc_room
+    open = objs.select do |o|
+      o.data['affordance'].is_a?(Hash) && list(o.data['affordance']['satisfies']).include?(CALL_NEED) &&
+        !use_rule(json, npc, o, home_room, npcs)
+    end
+    return [] if open.empty? # check_npc has said so
+
+    places = open.reject { |o| home.is_a?(String) && o.id == home }
+    if places.empty?
+      issues << "❌ ERROR: #{where} can only satisfy 'called_away' at their own needsHome, so never leaves; add a source away from the desk."
+      return []
+    end
+
+    near = places.select { |o| o.room == home_room || connected?(json, home_room, o.room) }
+    good = near.select { |o| o.room == home_room || known_for?(npc, o.room, CALL_NEED) }
+    if near.empty?
+      # A listed room that is not one door from the home or start room is check_known_rooms' error
+      start = json['startRoom']
+      said = places.all? do |o|
+        known_for?(npc, o.room, CALL_NEED) && !(start.is_a?(String) && connected?(json, start, o.room))
+      end
+      unless said
+        issues << "❌ ERROR: #{where} has no 'called_away' source in the home room '#{home_room}' or one door from it (found in #{places.map(&:room).compact.uniq.join(', ')}), so never goes; move the source next to the desk's room."
+      end
+    elsif good.empty?
+      rooms = near.map(&:room).uniq.join(', ')
+      issues << "❌ ERROR: #{where} 'called_away' source is in room '#{rooms}', which is not in needsKnownRooms for that need, so never goes; add \"needsKnownRooms\": { \"#{near.first.room}\": [\"called_away\"] }."
+    end
+
+    good.map do |o|
+      sec = stay_seconds(o)
+      unless CALL_STAY_SECONDS.cover?(sec)
+        issues << "⚠️ WARNING: #{where} stays #{sec} s at '#{o.id}'; set its affordance.useSeconds to 60 to 90."
+      end
+      sec
+    end
+  end
+
+  def self.stay_seconds(obj)
+    v = obj.data.dig('affordance', 'useSeconds')
+    v.is_a?(Numeric) ? v : BreakEscape::AccessWork::NEEDS_DEFAULT_USE_SECONDS
+  end
+
+  # What a leave does to one of their screens, as workstation-state.js decideLocked reads it:
+  # :locks, :open, or :varies (a chance, or it depends how long the trip is).
+  def self.screen_on_leave(data, habit)
+    chance = data['lockChance']
+    return chance >= 1 ? :locks : (chance <= 0 ? :open : :varies) if chance.is_a?(Numeric)
+    return data['locksScreenOnLeave'] == false ? :open : :locks if data.key?('locksScreenOnLeave')
+    return :locks unless habit.is_a?(Hash)
+    return :varies if habit['lockIfAwayOverSeconds'].is_a?(Numeric)
+
+    c = habit['lockChance']
+    return :locks unless c.is_a?(Numeric) && c < 1
+
+    c <= 0 ? :open : :varies
+  end
+
+  # An authored habits.screen wins over habits.locksScreen (NpcHabits.fill_screen_habit!).
+  def self.call_screen_habit(npc, screen_habits)
+    return screen_habits[npc['id']] if screen_habits.key?(npc['id'])
+
+    h = npc['habits']
+    return nil unless h.is_a?(Hash)
+    return h['screen'] if h.key?('screen')
+
+    chance = BreakEscape::NpcHabits::LOCK_CHANCES[h['locksScreen']]
+    chance && { 'lockChance' => chance }
+  end
+
+  def self.check_call_screen(json, npc, objs, issues, screen_habits)
+    habit = call_screen_habit(npc, screen_habits)
+    objs.each do |o|
+      next unless BreakEscape::AccessIdentities.workstation?(o.data) && station_owner(o.data) == npc['id']
+
+      does = screen_on_leave(o.data, habit)
+      if BreakEscape::AccessWork.policy_of(json, o.data)&.dig('autoLockMin') == 0
+        if does == :open
+          issues << "⚠️ WARNING: NPC '#{npc['id']}' never locks, but the policy on '#{o.id}' has autoLockMin 0, so it always locks; give the PC a policy with autoLockMin null."
+        end
+      elsif does == :varies
+        issues << "❌ ERROR: NPC '#{npc['id']}' can be called away but the screen habit on '#{o.id}' differs from game to game; set habits.locksScreen to never or always (no lockChance between 0 and 1, no lockIfAwayOverSeconds)."
+      end
+    end
+  end
+
+  # Every request that ends without a trip raises one of these; something has to speak.
+  def self.check_call_lines(json, npc, issues)
+    patterns = []
+    each_hash(json) { |h| patterns << h['eventPattern'] if h['eventPattern'].is_a?(String) }
+    heard = ->(ev) { patterns.include?("#{ev}:#{npc['id']}") || patterns.include?("#{ev}:*") }
+    name = npc['displayName'] || npc['id']
+    unless heard.call('call_away_busy')
+      issues << "❌ ERROR: NPC '#{npc['id']}' has no event mapping on call_away_busy:#{npc['id']}, so the player would hear nothing when #{name} can't go; map it to a line."
+    end
+    return if heard.call('call_away_silent')
+
+    issues << "⚠️ WARNING: NPC '#{npc['id']}' has no event mapping on call_away_silent:#{npc['id']}, so a call to #{name} when knocked out or gone just goes quiet; map it to \"No answer\"."
+  end
+
+  def self.check_call_magnets(objs, stays, issues)
+    shortest, npc_id = stays.min_by(&:first)
+    return unless shortest
+
+    objs.each do |o|
+      next unless o.data.dig('affordance', 'magnet').is_a?(Hash)
+
+      sec = stay_seconds(o)
+      next if sec < shortest
+
+      issues << "⚠️ WARNING: magnet '#{o.id}' holds people #{sec} s, not less than the #{shortest} s NPC '#{npc_id}' stays when called away; lower its affordance.useSeconds."
     end
   end
 
@@ -1813,7 +1974,7 @@ module ValidateNpcNeeds
       t1 = [(initial - urgent) / decay.to_f, 0].max
       p_min = ([100, urgent + restores].min - urgent) / decay.to_f
       issues << "ℹ️ NPC needs #{nid}.#{name}: T1 = #{t1.round(2)} min to first use, P = #{p_min.round(2)} min between uses (via '#{nearest.id}', restores #{restores.round})."
-      if has_on_use && t1 > T1_WARN_MIN
+      if has_on_use && t1 > T1_WARN_MIN && name != CALL_NEED
         issues << "⚠️ WARNING: #{where} need '#{name}' first fires after #{t1.round(1)} min (T1 > #{T1_WARN_MIN.round} min) and the NPC has an onUse hook; lower initial or raise decayPerMin, or a player may never see the beat."
       end
       targets.each do |t|

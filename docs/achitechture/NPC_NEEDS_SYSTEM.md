@@ -1269,6 +1269,95 @@ A knock always says something: "You knock." on the press, then "No answer." if n
 
 Demo: `scenarios/test_own_rooms` ("Calling a guest out" in its README).
 
+### 5.16 Calling somebody away (`needs.called_away`, `systems/call-away.js`)
+
+The player gets somebody to leave their desk for a while, by phone or by asking them. The person needs `needsHome` and a need called `called_away`, which sits full. A call empties it and the needs system walks them to whatever satisfies it. Demo: `scenarios/test_call_away`.
+
+**The person.**
+
+```json
+"needsHome": "carol_pc",
+"needsSpeed": 90,
+"needsKnownRooms": { "server_room": ["called_away"] },
+"needs": {
+  "called_away": { "initial": 100, "jitterPct": 0, "decayPerMin": 0.01, "urgentAt": 50 }
+},
+"awayTiming": { "warnLeadSeconds": 10 },
+"habits": { "locksScreen": "never" }
+```
+
+**The place they go**, in their home room or one door from it (here, `server_room` next to the office):
+
+```json
+{ "type": "servers", "id": "call_point", "name": "Test rack", "takeable": false,
+  "position": { "x": 4, "y": 4 },
+  "affordance": { "satisfies": "called_away", "restores": 100, "useSeconds": 60, "capacity": 2 } }
+```
+
+A source outside the home room also needs that room listed in the person's `needsKnownRooms` for `called_away` (5.11), whether or not its door is open.
+
+**Events.** `call_away:<npcId>` asks them to go (`window.callAway.request(npcId, { via })` does the same). `via` is yours to choose and comes back on every answer.
+
+| Event out | `reason` | Meaning |
+|---|---|---|
+| `call_away_started:<npcId>` | null | They have left their desk |
+| `call_away_busy:<npcId>` | `busy` | Can't leave |
+| | `no_route` | No way to the place |
+| | `turned_back` | Stopped on the way, after `started` (before it the reason is `no_route`) |
+| | `already_away` | Already on a call-away trip |
+| `call_away_silent:<npcId>` | `no_answer` | Knocked out, gone or hostile |
+| `call_away_back:<npcId>` | null | At their desk again |
+
+Each carries `{ npcId, via, reason }`, and `started` adds `roomId`. A request that doesn't lead to a trip gets one `busy` or `silent`. Somebody knocked out, hidden or turned hostile after `started` sends nothing more. Somebody who can't go just yet (in a conversation, off screen) is waited for, up to 20 s, not counting time the player spends talking to them. Nothing is saved, so a reload drops trips and waiting requests.
+
+`busy` and `no_route` share one fixed "can't come" line per person. `turned_back`, `already_away` and `silent` have their own. A line never differs by what a person is hiding or by the deal, so it never hints at anything. Somebody turned back has already said they were off, so they say it themselves, by either route, and the other `busy` mappings leave it out.
+
+**Phone route.** The phone contact's ink adds 1 to a counter (`~ call_carol_count = call_carol_count + 1`), and its mappings raise the call and send the answers. Declare the counter in `globalVariables`.
+
+```json
+{ "eventPattern": "global_variable_changed:call_carol_count", "cooldown": 0,
+  "emitEvent": "call_away:careless_carol", "emitEventData": { "via": "call" } },
+{ "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
+  "condition": "data.via !== 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
+  "sendTimedMessage": { "message": "Carol can't get away just now.", "delay": 0, "overMinigame": true, "urgent": true } },
+{ "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
+  "condition": "data.via !== 'chat' && data.reason === 'already_away'",
+  "sendTimedMessage": { "message": "Carol is already out.", "delay": 0, "overMinigame": true, "urgent": true } },
+{ "eventPattern": "call_away_silent:careless_carol", "cooldown": 0,
+  "condition": "data.via !== 'chat'",
+  "sendTimedMessage": { "message": "No answer from Carol.", "delay": 0, "overMinigame": true, "urgent": true } }
+```
+
+**Conversation route.** The person's own ink adds 1 to a second counter and closes (`I'll see if I can get away. #exit_conversation`). Their own mappings raise the call and bark the answers.
+
+```json
+{ "eventPattern": "global_variable_changed:chat_carol_count", "cooldown": 0,
+  "emitEvent": "call_away:careless_carol", "emitEventData": { "via": "chat" } },
+{ "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
+  "condition": "data.via === 'chat' && data.reason !== 'already_away' && data.reason !== 'turned_back'",
+  "bark": "I can't get away just now.", "overMinigame": true },
+{ "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
+  "condition": "data.via === 'chat' && data.reason === 'already_away'",
+  "bark": "I'm already on that.", "overMinigame": true }
+```
+
+A reply said in the talk itself comes before the outcome is known, so it must also fit somebody who is already out ("Let me see.").
+
+If what the player puts down to draw people away can be seen by nobody where it lies, say so on screen at once (`magnet_placed:<id>`, by `data.roomId`).
+
+**Turned back**, either route (the person's own mapping):
+
+```json
+{ "eventPattern": "call_away_busy:careless_carol", "cooldown": 0,
+  "condition": "data.reason === 'turned_back'",
+  "bark": "I've had to turn back.", "overMinigame": true }
+```
+
+**What the validator checks** (`check_call_away` in `scripts/validate_npc_needs.rb`):
+
+- Errors: no `needsHome`; the only source is their own `needsHome`; no source in the home room or one door from it (a listed room one door from the start room also passes, 5.11); the source's room is missing from `needsKnownRooms`; a screen habit that differs from game to game (use `habits.locksScreen` `never` or `always`); no mapping on `call_away_busy:<npcId>`.
+- Warnings: the need block differs from the one above; no `awayTiming.warnLeadSeconds`; a stay (`useSeconds`) outside 60 to 90 s; never locks but the PC's policy has `autoLockMin: 0`; no mapping on `call_away_silent:<npcId>`; a magnet that holds people as long as the shortest call-away stay, or longer.
+
 
 ## 6. General drop action (exists)
 

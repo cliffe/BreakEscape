@@ -290,5 +290,13 @@ module BreakEscape
         honoured?(label)
       end
     end
+
+    test 'an owner who can be called away leaves the open screen claimable' do
+      build(scenario(needs: { 'called_away' => { 'initial' => 100, 'decayPerMin' => 0.01, 'urgentAt' => 50 } }) do |d|
+        add_object(d, 'lobby', { 'id' => 'rack', 'type' => 'notes', 'name' => 'Rack',
+                                 'affordance' => { 'satisfies' => 'called_away' } })
+      end)
+      honoured?('a called_away source away from the desk')
+    end
   end
 end
