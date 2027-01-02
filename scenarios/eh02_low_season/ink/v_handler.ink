@@ -66,7 +66,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 // The evidence hints sit behind one choice, so the menu stays at six or fewer. Always offered before the last
 // bell: its "where do I start" choice never runs out.
 + {not pq_last_bell and not pq_finale} [I'm stuck. #kind:ask] -> evidence
-+ {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I find things for the guests? #kind:ask] -> favour_hint
++ {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I help the guests with things? #kind:ask] -> favour_hint
 + {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
 * {not pq_last_bell and not pq_finale} [What happens when I go to bed? #kind:ask] -> bed_hint
 + {pq_finale and not v_on_promenade} [Where do I go now? #kind:ask] -> night_hint
@@ -114,7 +114,7 @@ Open your casebook. The three rules are at the top.
 - tc_asked == 0 and tc_openers < 3: Your laptop. Open the case pack and read the guests' posts. Then go and talk to them.
 - tc_asked == 0: Talk to the guests. Ask each one about the others: where they were, what they're into, what they carry.
 - tc_asked < 4: Keep asking about the others. It's only talk, though, so look for something that backs it up.
-- tc_breakins == 0: Ask each guest what they need finding, and get a look inside something they keep locked.
+- tc_breakins == 0: Ask each guest if you can help with anything, and get a look inside something they keep locked.
 - else: Go back to the three rules in your casebook. See who fits one of them, and what you still need to prove it.
 }
 -> hub
@@ -152,8 +152,8 @@ Open your casebook. The three rules are at the top.
 === favour_hint ===
 ~ hx_favour_n += 1
 { hx_favour_n:
-- 1: Ask what they need finding. Bring it back and they'll thank you with a tool, and something for your casebook.
-- else: A hand-over can't be undone, and a cultist will put theirs to use tonight. If you're not sure of someone, wait.
+- 1: Ask if there's anything you can do. See it through and they'll thank you with a tool, and something for your casebook.
+- else: Once it's done you can't undo it, and a cultist will use your help tonight. If you're not sure of someone, wait.
 }
 -> hub
 
