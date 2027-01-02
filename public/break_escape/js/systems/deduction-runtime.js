@@ -302,6 +302,7 @@ export function installDeductionRuntime({
     async function request(route, body) {
         const clientTs = window.stateSync?.nextClientTs?.();
         const answer = await transport.post(`/deduction/${route}`, body);
+        const before = influenceSnapshot(); // before this answer's writes land
         // topic cases: the early catch's fall says who and why (the source's reason is shared by card and rite screen)
         if (answer && answer.earlyCatch && body?.suspect && isObj(deduction.topicClues) && isObj(answer.doom)) {
             answer.doom.fallReason = fillString(S.threatStopped, { name: nameOf(body.suspect) });
@@ -310,6 +311,7 @@ export function installDeductionRuntime({
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
         if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned({ live: loadIsSettled }); clearDeducedSeen(); }
+        if (before) refreshInfluence(route, answer, before);
         syncPoll();
         return answer;
     }
@@ -2490,6 +2492,7 @@ export function installDeductionRuntime({
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
     function doFavour(s) {
+        if (Array.isArray(kase.quests)) return doSmallFavour(s);
         if (!installed || !favourOf(s) || favourDone(s) || favourRunning.has(s)) return Promise.resolve({ ok: false, reason: 'not offered' });
         favourRunning.add(s);
         return (async () => {
@@ -2505,6 +2508,113 @@ export function installDeductionRuntime({
             }
         })();
     }
+    // ---- favours and influence in a quests case (quests contract sections 3 to 5) ---------------------
+    const smallFavours = new Map(); // suspect -> the running request
+    /**
+     * A quests case's favour: POST deduction/favour. Resolves { ok, granted? } or { ok: false, error } (the server's
+     * 'no favour', 'not asked', 'steps', 'item not held', 'accused', 'finale', 'case closed', or 'request'). A favour
+     * already done resolves ok and sends nothing.
+     */
+    function doSmallFavour(s) {
+        if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
+        if (!favourOf(s)) return Promise.resolve({ ok: false, error: 'no favour' });
+        if (favourDone(s)) return Promise.resolve({ ok: true, granted: 0 });
+        if (smallFavours.has(s)) return smallFavours.get(s);
+        const run = (async () => {
+            try {
+                const { answer, error } = await queued('favour', { suspect: s });
+                if (error || !answer) return { ok: false, error: refusalCode(error) };
+                const granted = grantFavourFacts(s, answer.facts);
+                await whenFree();
+                if (installed) await runEffects(answer.effects);
+                return { ok: true, granted };
+            } finally {
+                smallFavours.delete(s);
+            }
+        })();
+        smallFavours.set(s, run); // run awaits first, so its finally cannot run before this
+        return run;
+    }
+    /**
+     * POST deduction/favour_ask { suspect } (the #favour_ask tag): they say what they want. Resolves { ok: true } or
+     * { ok: false, reason } ('closed', 'out_of_reach', 'talk_closed', or 'request' when the call failed).
+     */
+    async function favourAsk(s) {
+        if (!installed || typeof s !== 'string' || !s) return { ok: false, reason: 'request' };
+        const { answer, error } = await queued('favour_ask', { suspect: s });
+        if (error || !isObj(answer)) return { ok: false, reason: 'request' };
+        if (answer.asked !== true) return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request' };
+        mergeHeard(answer.heard);
+        return { ok: true };
+    }
+    /**
+     * POST deduction/moment { id } (the #moment tag). Best effort: a failure says nothing to the player. Resolves
+     * { ok: true, counted } or { ok: false }.
+     */
+    async function moment(id) {
+        if (!installed || typeof id !== 'string' || !id) return { ok: false };
+        const { answer, error } = await queued('moment', { id });
+        if (error || !isObj(answer)) return { ok: false };
+        return { ok: true, counted: answer.counted === true };
+    }
+
+    // The influence numbers. The server owns them: inf_<s> carries each value, and view.topicClues.influence is kept
+    // up to date here for the screens.
+    const FIND_ROUTES = ['fact', 'breakin', 'log_pick', 'records_pick'];
+    function influenceLive() {
+        const tc = topicCluesLive();
+        return tc && isObj(tc.influence) && isObj(tc.influence.people) ? tc.influence : null;
+    }
+    const lastInfluence = new Map(); // suspect -> the value last announced (or loaded)
+    /** A new value for one person; clue_influence_changed when it differs in play (`quiet`: a load catch-up). */
+    function noteInfluence(s, to, { quiet = false } = {}) {
+        const person = influenceLive()?.people[s];
+        if (!isObj(person) || !Number.isInteger(to)) return;
+        const from = lastInfluence.get(s);
+        lastInfluence.set(s, to);
+        person.have = to;
+        if (quiet || !Number.isInteger(from) || from === to) return;
+        try { (window.eventDispatcher || events)?.emit('clue_influence_changed', { suspect: s, from, to, delta: to - from }); } catch (e) {
+            console.warn('[deduction] a clue_influence_changed listener threw:', e?.message || e);
+        }
+    }
+    function influenceSnapshot() {
+        return influenceLive() ? new Map(lastInfluence) : null;
+    }
+    /**
+     * After an answer: take the server's influence block when the case view carries one; else mark what this answer
+     * can be seen to have raised (a find, a moment). A done favour is read from the case view either way.
+     */
+    function refreshInfluence(route, answer, before) {
+        const live = influenceLive();
+        if (!live) return;
+        if (isObj(answer?.influence) && typeof answer.influence.speaker === 'string') noteInfluence(answer.influence.speaker, answer.influence.have);
+        const block = isObj(answer?.case?.influence?.people) ? answer.case.influence : null;
+        if (block && isObj(block.cost)) live.cost = clone(block.cost);
+        for (const [s, person] of Object.entries(live.people)) {
+            if (!isObj(person)) continue;
+            const theirs = block?.people[s];
+            if (isObj(theirs)) {
+                if (isObj(theirs.raised)) person.raised = clone(theirs.raised);
+                noteInfluence(s, theirs.have);
+            }
+            const raised = isObj(person.raised) ? person.raised : (person.raised = {});
+            const rose = lastInfluence.get(s) > before.get(s);
+            if (!theirs && rose && FIND_ROUTES.includes(route)) raised.find = true;
+            if (!theirs && rose && route === 'moment' && answer?.counted === true && raised.moment === false) raised.moment = true;
+            if (favourDone(s)) raised.favour = 'done';
+        }
+    }
+    /** { have, costSelf, costOther, raised } for one suspect, or null without influence. */
+    function influenceOf(s) {
+        const live = influenceLive();
+        const person = live && Object.prototype.hasOwnProperty.call(live.people, s) ? live.people[s] : null;
+        if (!isObj(person)) return null;
+        const raised = { ...(isObj(person.raised) ? person.raised : {}) };
+        if (favourDone(s)) raised.favour = 'done';
+        return { have: person.have, costSelf: live.cost?.self, costOther: live.cost?.other, raised };
+    }
+
     /**
      * Clues by topic: POST deduction/ask (ENGINE_PLAN_B.md 3.2). The server answers from its stored deal and replays
      * a stored answer for ever. The reply's `heard` entries are merged by `n` into the case view; on an answer the
@@ -2945,6 +3055,17 @@ export function installDeductionRuntime({
             if (data && data.roomId && here && data.roomId !== here) settleWalkOut(s);
         }
     });
+    if (influenceLive()) { // other cases add no listener
+        for (const [who, person] of Object.entries(influenceLive().people)) {
+            const held = readG(`inf_${who}`);
+            noteInfluence(who, Number.isInteger(person?.have) ? person.have : held, { quiet: true });
+        }
+        // every change in play, whichever way it arrived (an answer or a state sync)
+        on('global_variable_changed:*', (data) => {
+            const name = data?.name;
+            if (installed && typeof name === 'string' && name.startsWith('inf_')) noteInfluence(name.slice(4), data.value, { quiet: data._reconcile === true });
+        });
+    }
     on('item_picked_up:*', onPickup);
     on('intel_collected', onIntel);
     on('intel_met_again', onMetAgain);
@@ -3348,6 +3469,9 @@ export function installDeductionRuntime({
         reconcileKOs,
         tamper,
         doFavour,
+        favourAsk,
+        moment,
+        influenceOf,
         ask,
         breakIn,
         recordsPick,
