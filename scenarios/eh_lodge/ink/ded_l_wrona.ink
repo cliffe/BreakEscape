@@ -75,6 +75,10 @@ VAR wrona_heard_noted = false
 // Favours v4. Synced scenario globals (declared false in the scenario), except wrona_fav_heard.
 VAR player_role = "" // server-written role id (examiner has picks already)
 VAR lodge_fav_wrona_yes = false // the player agreed to free the storm bar
+VAR lodge_fav_menon_yes = false // Synced: read only for the once-per-game favour rule (wrona_fav_yes)
+VAR lodge_fav_oduya_yes = false // Synced: as above
+VAR lodge_fav_quayle_yes = false // Synced: as above
+VAR lodge_fav_hargreaves_yes = false // Synced: as above
 VAR lodge_fav_wrona_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_wrona_done = false // the bar was freed (scenario, at the door, only before the hand-in)
 VAR lodge_fav_wrona_tool = false // his tool was given (set on the give line)
@@ -592,7 +596,7 @@ Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it 
 // The risk line, then yes, no or later. Later comes back through the hub's "About the sea door bar."
 === wrona_fav_ask ===
 -> fav_risk_piece(pq_ded_l_wrona_wants) ->
-Narrator: If Wrona's one of them, you'll have opened the sea door for them.
+Narrator: With the storm bar off, anyone can open the sea door.
 -> wrona_fav_choices
 
 === wrona_fav_choices ===
@@ -608,10 +612,12 @@ Narrator: If Wrona's one of them, you'll have opened the sea door for them.
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === wrona_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_wrona_yes = true
 ~ lodge_fav_wrona_no = false
 -> fav_row_wrona(pq_ded_l_wrona_wants) ->
 Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true #set_global:lodge_fav_wrona_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === wrona_fav_back ===
