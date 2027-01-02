@@ -17,6 +17,7 @@ test('rotation sheets map to facings per chair (they do not share one order)', (
     const cases = {
         // clockwise from south
         'chair-exec-rotate': ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'],
+        'chair-duty-rotate': ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'],
         'chair-oak-rotate': ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'],
         // anticlockwise from south
         'chair-grey-4-rotate': ['south', 'south-west', 'west', 'north-west', 'north', 'north-east', 'east', 'south-east'],
@@ -115,7 +116,7 @@ test('m08 intel console chair: the seat copy is a north seat, the ops task chair
     }
 });
 
-test('m08 intel map: exactly one hq_intel_chair_n1 stands at the console, clear of Phantom', async () => {
+test('m08 intel map: exactly one intel console chair (the painted room\'s hq_intel_chair_n9) stands at the console, clear of Phantom', async () => {
     // The seat is keyed by texture, so a regenerated map that placed hq_task_chair_n1 here would
     // lose it silently. Read the map the game loads and find objects by their tile's image.
     const { readFileSync } = await import('node:fs');
@@ -126,7 +127,8 @@ test('m08 intel map: exactly one hq_intel_chair_n1 stands at the console, clear 
         return tile?.image?.split('/').pop().replace(/\.png$/, '');
     };
     const placed = map.layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects)
-        .filter(o => o.gid && imageOf(o.gid) === 'hq_intel_chair_n1');
+        .filter(o => o.gid && ['hq_intel_chair_n1', 'hq_intel_chair_n9'].includes(imageOf(o.gid)));
+    assert.deepEqual(placed.map(o => imageOf(o.gid)), ['hq_intel_chair_n9'], 'the painted room draws the recoloured chair');
     assert.equal(placed.length, 1);
     const c = placed[0];
     assert.ok(isStaticSeatTexture(imageOf(c.gid)));

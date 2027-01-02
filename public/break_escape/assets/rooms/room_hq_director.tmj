@@ -458,32 +458,32 @@
      "type": "",
      "visible": true,
      "width": 24,
-     "x": 88.0,
-     "y": 182.0
+     "x": 98,
+     "y": 86
     },
     {
-     "gid": 1037,
-     "height": 64,
+     "gid": 1656,
+     "height": 38,
      "id": 15,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 38,
-     "x": 116.0,
-     "y": 240.0
+     "width": 26,
+     "x": 122,
+     "y": 232
     },
     {
-     "gid": 1037,
-     "height": 64,
+     "gid": 1656,
+     "height": 38,
      "id": 16,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 38,
-     "x": 160.0,
-     "y": 240.0
+     "width": 26,
+     "x": 166,
+     "y": 232
     },
     {
      "gid": 1024,
@@ -520,6 +520,18 @@
      "width": 16,
      "x": 292.0,
      "y": 130.0
+    },
+    {
+     "gid": 1307,
+     "height": 36,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 14,
+     "y": 120
     }
    ],
    "opacity": 1,
@@ -565,7 +577,7 @@
      "visible": true,
      "width": 27,
      "x": 150.18,
-     "y": 141.3
+     "y": 153
     },
     {
      "gid": 1013,
@@ -632,8 +644,8 @@
      "type": "",
      "visible": true,
      "width": 20.0,
-     "x": 90.0,
-     "y": 172.0
+     "x": 100.0,
+     "y": 76.0
     },
     {
      "height": 10,
@@ -666,7 +678,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 22,
+ "nextobjectid": 26,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3099,7 +3111,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 494,
+   "tilecount": 498,
    "tileheight": 60,
    "tiles": [
     {
@@ -6065,6 +6077,30 @@
      "image": "../objects/hq_recorder1.png",
      "imageheight": 9,
      "imagewidth": 16
+    },
+    {
+     "id": 504,
+     "image": "../objects/m10_coat_hooks1.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 505,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
+    },
+    {
+     "id": 506,
+     "image": "../objects/lodge_gb_coat2.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    }, 
+    {
+     "id":855,
+     "image":"..\/objects\/visitor_chair_back1.png",
+     "imageheight":38,
+     "imagewidth":26
     }
    ],
    "tilewidth": 60

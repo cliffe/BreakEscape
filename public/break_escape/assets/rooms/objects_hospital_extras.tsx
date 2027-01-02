@@ -2410,7 +2410,7 @@
  <tile id="844">
   <image source="../objects/body_of_knowledge_chart.png" width="38" height="30"/>
  </tile>
- <tile id="845">
+ <tile id="855">
   <image source="../objects/visitor_chair_back1.png" width="26" height="38"/>
  </tile>
 </tileset>
