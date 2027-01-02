@@ -144,6 +144,18 @@
    tall as the button, so the list no longer draws over it when Unplug is all the strip holds
    (P42, mouse and touch). The button spans two rows, so a second status line sits beside it. */
 @media (orientation: landscape) and (max-height: 460px) {
+    /* A thinner strip over the map: its lines' height is the panel's ("Look round" over "Read its mail") */
+    .network-view-header:not(.network-view-header-empty) {
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    .network-view-header .network-view-hint,
+    .network-view-header .network-view-status {
+        margin: 0;
+        line-height: 18px;
+    }
+
     .network-view-header-body {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
