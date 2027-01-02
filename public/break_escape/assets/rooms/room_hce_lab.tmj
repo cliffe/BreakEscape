@@ -592,6 +592,54 @@
      "width": 16,
      "x": 292.0,
      "y": 170.0
+    },
+    {
+     "gid": 1170,
+     "height": 14,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 92,
+     "y": 244
+    },
+    {
+     "gid": 118,
+     "height": 23,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 120,
+     "y": 166
+    },
+    {
+     "gid": 1031,
+     "height": 19,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 24,
+     "x": 128,
+     "y": 300
+    },
+    {
+     "gid": 1029,
+     "height": 23,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 262,
+     "y": 298
     }
    ],
    "opacity": 1,
@@ -811,7 +859,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 34,
+ "nextobjectid": 38,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3244,7 +3292,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 359,
+   "tilecount": 360,
    "tileheight": 60,
    "tiles": [
     {
@@ -5400,6 +5448,12 @@
      "image": "../objects/hce_art_canvas1.png",
      "imageheight": 26,
      "imagewidth": 40
+    },
+    {
+     "id": 369,
+     "image": "../objects/m09_box_taped1.png",
+     "imageheight": 14,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60
