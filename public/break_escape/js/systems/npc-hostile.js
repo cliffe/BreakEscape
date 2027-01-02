@@ -43,6 +43,42 @@ export function trackKoSync(npcId, promise) {
   return promise;
 }
 
+// KO'd walkers the server has not met yet (room-wake.js needsMeet): their KO is kept out of the
+// state sync until it has, or the server would drop it and the client would not send it again.
+// One the server never heard of (no answer, or refused) is sent again by resendKo().
+const koAwaitingMeet = new Set();
+
+// The room the server lists this NPC in: a walker's npc.roomId is the room it stands in
+function koHomeRoom(npcId) {
+  return window.npcBehaviorManager?.scenarioRoomOf?.(npcId) || window.npcManager?.getNPC(npcId)?.roomId;
+}
+
+const postKo = (room, npcId) => window.RoomStateSync.updateNpcState(room, npcId, {
+  isKO: true,
+  currentHP: 0
+}, { reportRefusal: true });
+
+// The server has it: the state sync may carry the KO now
+function koLanded(npcId) {
+  if (koAwaitingMeet.delete(npcId)) window.stateSync?.requestSoon?.();
+}
+
+/** The player is in `roomId`, so the server has met whoever lives there: send the KOs it never got. */
+function resendKo(roomId) {
+  for (const npcId of koAwaitingMeet) {
+    // Still being asked: that request's own retries will do it
+    if (pendingKoSyncs.has(npcId) || koHomeRoom(npcId) !== roomId) continue;
+    const post = async () => {
+      const answer = await postKo(roomId, npcId);
+      if (answer === true) koLanded(npcId);
+      return answer;
+    };
+    const sent = withSyncRetries(post, 'NPC KO state');
+    trackKoSync(npcId, sent);
+    sent.then(() => redropPending(npcId)).catch(() => {});
+  }
+}
+
 // A hurt NPC (not KO'd) also records its HP, so a reload doesn't bring it back
 // at full health (7.1g, m08 E12): { hostile, ko, hp, maxHP }.
 function recordHostility(npcId, state) {
@@ -230,7 +266,7 @@ export function reassertKOGlobals(deps = {}) {
 
 export function initNPCHostileSystem() {
   console.log('✅ NPC hostile system initialized');
-  window.eventDispatcher?.on?.('room_entered', () => { refreshHostileStats(); reassertKOGlobals(); });
+  window.eventDispatcher?.on?.('room_entered', (data) => { refreshHostileStats(); reassertKOGlobals(); resendKo(data?.roomId); });
   window.eventDispatcher?.on?.('game_loaded', () => reassertKOGlobals());
 
   return {
@@ -402,7 +438,9 @@ export function getKOFacing(npcId) {
 
 /** { npcId: { hostile, ko, hp?, maxHP?, facing? } } for the server (state-sync.js). */
 export function exportHostility() {
-  return Object.fromEntries(hostilityRecord);
+  const out = Object.fromEntries(hostilityRecord);
+  for (const id of koAwaitingMeet) if (out[id]) out[id] = { ...out[id], ko: false };
+  return out;
 }
 
 /**
@@ -767,12 +805,21 @@ function damageNPC(npcId, amount) {
     let koSynced = null;
     // Under the scenario room: a walker's npc.roomId is the room it stands in, which the server
     // refuses for an NPC it does not list there (422)
-    const koRoom = window.npcBehaviorManager?.scenarioRoomOf?.(npcId) || npc?.roomId;
+    const koRoom = koHomeRoom(npcId);
     if (window.RoomStateSync && koRoom) {
-      koSynced = withSyncRetries(() => window.RoomStateSync.updateNpcState(koRoom, npcId, {
-        isKO: true,
-        currentHP: 0
-      }, { reportRefusal: true }), 'NPC KO state').catch(err => {
+      const post = () => postKo(koRoom, npcId);
+      // Somebody out of an area not yet opened: the server meets them first. Nothing on screen waits.
+      const meetFirst = async () => {
+        const result = await window.firstEntry.meet(npcId);
+        if (result === 'failed') return false;   // no answer: asked again on the retry delays
+        if (result === 'met') koLanded(npcId);
+        const answer = await post();
+        if (answer === true) koLanded(npcId);
+        return answer;
+      };
+      const unmet = window.firstEntry?.needsMeet?.(npcId, { anywhere: true }) === true;
+      if (unmet) koAwaitingMeet.add(npcId);
+      koSynced = withSyncRetries(unmet ? meetFirst : post, 'NPC KO state').catch(err => {
         console.error('Failed to sync NPC KO state to server:', err);
       });
       trackKoSync(npcId, koSynced);
@@ -1381,6 +1428,36 @@ export function koDropSpots(feet, count, { reachable = null, obstacles = [], bod
 }
 
 /**
+ * The back walls drawn over a room's floor: the top two rows (64 px) of every room that
+ * starts further down and overlaps it (a southern neighbour stacks 64 px up). The floor
+ * under them is walkable, but a drop there can't be seen. Taken from every room's position,
+ * built or not, so a neighbour loaded later does not cover the drop. A room whose north
+ * side is open has no wall tiles there. Returns [{x, y, w, h}].
+ */
+export function koWallCovers(roomId, positions, dimensions, scenarioRooms) {
+  const own = positions?.[roomId], size = dimensions?.[roomId];
+  if (!own || !size) return [];
+  const covers = [];
+  for (const [id, pos] of Object.entries(positions)) {
+    const dim = dimensions[id];
+    if (id === roomId || !dim || !(pos.y > own.y) || pos.y >= own.y + size.heightTiles * 32) continue;
+    if (scenarioRooms?.[id]?.outdoor?.openSides?.includes('north')) continue;
+    const x = Math.max(pos.x, own.x), right = Math.min(pos.x + dim.widthTiles * 32, own.x + size.widthTiles * 32);
+    if (right > x) covers.push({ x, y: pos.y, w: right - x, h: 64 });
+  }
+  return covers;
+}
+
+/**
+ * The cells where a dropped picture shows: at most its bottom quarter behind a back wall.
+ * With none, every cell is kept, since a hidden drop beats one on no known floor.
+ */
+export function koSeenCells(cells, covers) {
+  const seen = cells.filter(c => !covers.some(w => c.x >= w.x && c.x <= w.x + w.w && c.y > w.y - 8 && c.y < w.y + w.h));
+  return seen.length ? seen : cells;
+}
+
+/**
  * The world-grid cells a KO drop may use (code review R2 M1): a 4-way flood fill from
  * the body's cell over walkable cells (grid value 0), out to maxDist px from the feet,
  * keeping only cells inRoom(x, y) accepts (the room the NPC fell in). Walls and
@@ -1507,11 +1584,25 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
   const floor = fellIn ? roomFloorRect(room) : null;
   const feet = clampToFloor(bc ? { x: bc.x, y: bc.y } : { x: sprite.x, y: sprite.y }, floor);
 
+  // Only cells reached from the body inside this room (code review R2 M1): the world grid
+  // spans every loaded room, so a plain nearest-walkable snap could land behind a wall.
+  // Then only those the player can see: not under a southern neighbour's back wall.
+  const pm = window.pathfindingManager;
+  const covers = koWallCovers(npcRoomId, window.roomPositions, window.roomDimensions, window.gameScenario?.rooms);
+  const reachable = koSeenCells(koReachableCells(feet, {
+    grid: pm?.worldGrid,
+    bounds: pm?.worldGridBounds,
+    inRoom: (x, y) => roomIdAtFeet(x, y, window.rooms, 0) === npcRoomId,
+    floor
+  }), covers);
+  // A carried object is put down at the body, or at the nearest seen cell if the body is under a wall
+  const putDown = koSeenCells([feet, ...reachable], covers)[0];
+
   // End any needs-carry as a KO put-down into the room the NPC fell in, at the body
   // position: the needs world re-shows the carried sprite there and clears npcCarry
   // server-side, so the object is on the floor exactly once (review R1 M1).
   if (carriedDrop.length && window.npcNeedsSystem?.world?.koDropCarried) {
-    try { window.npcNeedsSystem.world.koDropCarried(npcId, npcRoomId, feet); } catch (e) {
+    try { window.npcNeedsSystem.world.koDropCarried(npcId, npcRoomId, putDown); } catch (e) {
       console.error('Failed to KO-drop carried item:', e);
     }
   }
@@ -1520,7 +1611,6 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     npc.itemsHeld = toDrop === npc.itemsHeld ? [] : npc.itemsHeld.filter(i => !toDrop.includes(i));
     return carriedDrop.length;
   }
-  const pm = window.pathfindingManager;
   const obstacles = [];
   for (const o of Object.values(room.objects || {})) {
     if (!o || isGone(o) || o.active === false || o.visible === false || o === sprite) continue;
@@ -1528,14 +1618,6 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     if (!(w > 0) || !(h > 0)) continue;
     obstacles.push({ x: o.x - (o.originX ?? 0.5) * w, y: o.y - (o.originY ?? 0.5) * h, w, h });
   }
-  // Only cells reached from the body inside this room (code review R2 M1): the world grid
-  // spans every loaded room, so a plain nearest-walkable snap could land behind a wall
-  const reachable = koReachableCells(feet, {
-    grid: pm?.worldGrid,
-    bounds: pm?.worldGridBounds,
-    inRoom: (x, y) => roomIdAtFeet(x, y, window.rooms, 0) === npcRoomId,
-    floor
-  });
   const spots = koDropSpots(feet, plainDrop.length, { reachable, obstacles, bodies: fallenBodies((id) => id === npcId || isNPCKO(id)), own: koBodyRect(sprite), skipAngles: window.bodySearch?.dropSkipAngles?.(npcId) || null });
 
   plainDrop.forEach((item, index) => {

@@ -358,3 +358,18 @@ export function openJoinSteps(joinsOf, from, to) {
     if (near.includes(to)) return 1;
     return near.some(id => joinsOf(id).some(j => j.to === to)) ? 2 : Infinity;
 }
+
+/** With load-ahead on, the most doorways of one room previewed. */
+export const DOORWAY_PREVIEW_CAP = 3;
+
+/**
+ * The area behind a doorway (door sprite properties `p`) that may be loaded early from room `fromId`:
+ * both rooms outdoor and nothing on the way in (lock, gate, second step). Null otherwise. The server
+ * checks again (Game#outdoor_doorway_previewable?).
+ */
+export function doorwayPreviewTarget(scenarioRooms, fromId, p, isGate) {
+    const to = p?.connectedRoom;
+    if (!to || !openSidesOf(scenarioRooms?.[fromId]).size || !openSidesOf(scenarioRooms[to]).size) return null;
+    if (p.locked !== false || p.open === true || isGate || p.gate || scenarioRooms[to].secondStep) return null;
+    return to;
+}

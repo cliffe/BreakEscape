@@ -1949,6 +1949,8 @@ async function handleDoorInteraction(doorSprite) {
     }
 
     const props = doorSprite.doorProperties;
+    // His tap is being answered: a doorway must not open by itself under it (previewOutdoorDoorways)
+    doorSprite.playerTappedAt = Date.now();
     console.log(`Interacting with door: ${props.roomId} -> ${props.connectedRoom}`);
     // An ordinary door he tapped, in reach: it opens and he stays where he stands, whatever the lock. A tap
     // past it into the next room (door-tap-through.js) walks him through once it opens (door-walk-in.js).
@@ -2428,10 +2430,11 @@ window.unlockDoor = unlockDoor;
 // room is not loaded (the walk has loaded it, or the NPC fades at the doorway), and the
 // event is door_opened_by_npc, never door_opened, which mappings read as a player action.
 // opts.byWorkaround (npc-workarounds openProppedDoor): an NPC's prop opens it, not the player.
+// opts.auto (openLeaflessDoorway): a doorway with no door opens by itself, as outdoor_join_opened.
 function openDoor(doorSprite, opts = {}) {
     const props = doorSprite.doorProperties;
     const byNpc = opts?.byNpc || null;
-    const byPlayer = !byNpc && !opts?.byWorkaround;   // only his own open carries a tap past the door on through
+    const byPlayer = !byNpc && !opts?.byWorkaround && !opts?.auto;   // only his own open carries a tap past the door on through
     console.log(`Opening door: ${props.roomId} -> ${props.connectedRoom}${byNpc ? ` (by NPC ${byNpc})` : ''}`);
     
     // Wait for game scene to be ready before proceeding
@@ -2617,6 +2620,14 @@ function openDoor(doorSprite, opts = {}) {
                     direction: props.direction,
                     npcId: byNpc
                 });
+            } else if (opts?.auto) {
+                // Nobody opened a door (objective mappings read door_opened as the player's doing)
+                window.eventDispatcher?.emit?.('outdoor_join_opened', {
+                    roomId: props.roomId,
+                    connectedRoom: props.connectedRoom,
+                    direction: props.direction,
+                    doorway: true
+                });
             } else if (window.eventDispatcher) {
                 // restored: re-opened by the workaround runner as the room was built (a propped
                 // door after a reload, or the far side of one), so a mapping can skip it (9.2 B R1 m7)
@@ -2677,6 +2688,15 @@ function openDoor(doorSprite, opts = {}) {
         waitForGameReady();
     }
 }
+
+/**
+ * A doorway drawn as an opening, whose far room is built: open it with nobody acting (core/rooms.js
+ * previewOutdoorDoorways). No unlock is sent, so nobody beyond is met until the player steps through.
+ */
+export function openLeaflessDoorway(doorSprite) {
+    openDoor(doorSprite, { auto: true });
+}
+window.openLeaflessDoorway = openLeaflessDoorway;
 
 // A player's open still waiting on its far room this long shows "Opening…" (a quick load shows nothing)
 export const DOOR_OPENING_NOTICE_MS = 600;
@@ -2892,7 +2912,7 @@ export async function openRoomForNpc(doorSprite, npcId, { loadOnly = false } = {
         // 5. handshake, always, even for a loaded room
         // A refused handshake loads nothing: the room is loaded only after the server has granted it.
         // Preload on: say it is an NPC, so the server may answer with a preview and write nothing (downgrade-only)
-        const opener = window.roomPreload?.enabled?.() && npcId ? { opener: 'npc', npcId } : null;
+        const opener = window.roomPreload?.plans?.() && npcId ? { opener: 'npc', npcId } : null;
         const pre = await loadRoomBehindDoor(doorSprite, room, { skipLoad: true, opener });
         if (pre.sent && !pre.response?.success) return { ok: false, why: 'server' };
         if (!window.rooms?.[room] && window.loadRoom) {
