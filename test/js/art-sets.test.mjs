@@ -349,13 +349,10 @@ const GALLERY = 'test_art_hold_camp_i';
 const M01_GALLERY = 'test_art_m01_rooms';
 const M01_SETS = ['camp_i', 'm01_reception', 'm01_it', 'm01_server', 'm01_break', 'm01_stores', 'm01_manager', 'm01_kevin', 'm01_maya'];
 const M02_SETS = ['m02_security', 'm02_kim', 'm02_corridor', 'm02_ward_hall', 'm02_ward_vestibule', 'm02_ward_approach'];
-// The matched door sheets: chosen by doorStyle, so a room can ask for them on top of its own art.
-const DOOR_SET = 'lth_door_finishes';
-const roomArtSets = (room) => art.artSetsForRoom(room).filter(id => id !== DOOR_SET);
 // The missions that use held room art: the sets they ask for and how many of their rooms are switched.
 const SWITCHED = {
-    m01_first_contact: { sets: [...M01_SETS, DOOR_SET], rooms: 10, type: /^room_m01_\w+_art$/ },
-    m02_ransomed_trust: { sets: [...M02_SETS, DOOR_SET], rooms: 6, type: /^room_m02_\w+_art$/ },
+    m01_first_contact: { sets: M01_SETS, rooms: 10, type: /^room_m01_\w+_art$/ },
+    m02_ransomed_trust: { sets: M02_SETS, rooms: 6, type: /^room_m02_\w+_art$/ },
 };
 const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 let rendered = {};
@@ -417,7 +414,13 @@ test('an m01 set is chosen by its room type only, not by a scenario that merely 
     }
 });
 
-for (const [m, { sets, rooms, type }] of Object.entries(SWITCHED)) {
+// The matched door sheets: chosen by doorStyle, so a room can ask for them on top of its own art.
+const DOOR_SET = 'lth_door_finishes';
+const roomArtSets = (room) => art.artSetsForRoom(room).filter(id => id !== DOOR_SET);
+const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust'];
+
+for (const [m, { sets: roomSets, rooms, type }] of Object.entries(SWITCHED)) {
+    const sets = MATCHED_DOORS.includes(m) ? [...roomSets, DOOR_SET] : roomSets;
     test(`${m}: asks for its ${rooms} switched rooms' sets and nothing else`, { skip }, () => {
         const sc = rendered[m];
         const want = art.filesForSets(sets).map(f => f.key).sort();
