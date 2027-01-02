@@ -897,7 +897,7 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
         // A target flagged ticksOnSend (its task completes at Send) only promises the reply
         panel.appendChild(cl('p', 'mail-checklist-reply', target?.ticksOnSend === true
             ? 'Their reply is on its way, in a moment.'
-            : 'Their reply is on its way. This step ticks off when it arrives, in a moment.'));
+            : 'Their reply is on its way. Look for it in your inbox in a moment.'));
     }
 
     // SE-A: a person whose habit is to ignore odd mail sends nothing back, so say so, or the

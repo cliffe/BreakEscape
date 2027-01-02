@@ -339,7 +339,7 @@ test('a landed send offers Done, not Edit & resend, and notes a reply may come',
     assert.ok(reply, 'a reply-pending line is shown');
     // R6 F6: on a landing the line must say the step completes when the reply arrives,
     // so the student knows the wait is expected and not a dead end.
-    assert.match(reply.textContent, /on its way|ticks off when it arrives/i);
+    assert.match(reply.textContent, /on its way\. Look for it in your inbox/i);
     host.querySelector('.mail-checklist-done').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     assert.ok(host.querySelector('.mail-checklist') === null, 'Done dismisses the panel');
 });
