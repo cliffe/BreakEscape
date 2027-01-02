@@ -27,7 +27,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/container-read.js', 'utils/read-action.js',
-    'minigames/ops-cracker/ops-cracker-model.js']) {
+    'minigames/ops-cracker/ops-cracker-model.js', 'minigames/container/container-item-image.js']) {
     mkdirSync(dirname(join(tmp, f)), { recursive: true });
     writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
 }

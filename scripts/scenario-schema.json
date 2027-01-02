@@ -1301,13 +1301,14 @@
         },
         "callouts": {
           "type": "object",
-          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, respawn (the cycle starts again after a knock-out and Respawn), ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
+          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, run_up (a Full ahead run-up starts), hit1, hit2, hit3, respawn (the cycle starts again after a knock-out and Respawn), ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
           "properties": {
             "miss": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "sonar": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "lookout_port": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "lookout_starboard": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "foghorn": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "run_up": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit1": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit2": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit3": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },

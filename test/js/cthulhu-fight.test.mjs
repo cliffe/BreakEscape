@@ -1597,3 +1597,28 @@ test('lost ram: the view gets the run-up step\'s start and length on the fight c
     const i = w.calls.view.findIndex(([k, v]) => k === 'runUp' && v === false);
     assert.equal(w.calls.view[i + 1][0], 'hit', 'the hit straight after runUp(false)');
 });
+
+// ---- run_up call-out ----------------------------------------------------------------------------------------------
+
+test('run_up callout: once for each run-up that starts, not on a refused press', () => {
+    const w = onDeck({ raw: { callouts: { run_up: { speaker: 'Captain', text: 'Full ahead!' } } } });
+    const said = () => w.calls.callout.filter((t) => t === 'Full ahead!').length;
+    assert.equal(w.fight.onFullAhead(), true);
+    assert.equal(said(), 1);
+    assert.equal(w.fight.onFullAhead(), false, 'already running up');
+    assert.equal(said(), 1);
+    w.run(2100);   // the miss: coming about
+    assert.equal(w.fight.onFullAhead(), false, 'coming about');
+    assert.equal(said(), 1);
+    w.run(8000);
+    w.until(S.HIGH);
+    assert.equal(w.fight.onFullAhead(), true);
+    assert.equal(said(), 2);
+});
+
+test('run_up callout: key not set, a run-up says nothing', () => {
+    const w = onDeck();
+    const before = w.calls.callout.length;
+    assert.equal(w.fight.onFullAhead(), true);
+    assert.equal(w.calls.callout.length, before);
+});
