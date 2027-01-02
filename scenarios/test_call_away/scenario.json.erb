@@ -122,15 +122,27 @@
           },
           "eventMappings": [
             {
-              "eventPattern": "global_variable_changed:call_carol_count",
+              "eventPattern": "call_away_started:careless_carol",
               "cooldown": 0,
-              "needs": {
-                "set": {
-                  "called_away": 0
-                }
-              }
+              "bark": "Off to the server room.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "npc_return_warning:careless_carol",
+              "cooldown": 0,
+              "bark": "Heading back to my desk now.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_back:careless_carol",
+              "cooldown": 0,
+              "bark": "I'm back.",
+              "overMinigame": true
             }
-          ]
+          ],
+          "awayTiming": {
+            "warnLeadSeconds": 10
+          }
         },
         {
           "id": "careful_colin",
@@ -168,15 +180,27 @@
           },
           "eventMappings": [
             {
-              "eventPattern": "global_variable_changed:call_colin_count",
+              "eventPattern": "call_away_started:careful_colin",
               "cooldown": 0,
-              "needs": {
-                "set": {
-                  "called_away": 0
-                }
-              }
+              "bark": "Off to the server room.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "npc_return_warning:careful_colin",
+              "cooldown": 0,
+              "bark": "Heading back to my desk now.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_back:careful_colin",
+              "cooldown": 0,
+              "bark": "I'm back.",
+              "overMinigame": true
             }
-          ]
+          ],
+          "awayTiming": {
+            "warnLeadSeconds": 10
+          }
         },
         {
           "id": "held_hana",
@@ -210,15 +234,27 @@
           },
           "eventMappings": [
             {
-              "eventPattern": "global_variable_changed:call_hana_count",
+              "eventPattern": "call_away_started:held_hana",
               "cooldown": 0,
-              "needs": {
-                "set": {
-                  "called_away": 0
-                }
-              }
+              "bark": "Off to the server room.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "npc_return_warning:held_hana",
+              "cooldown": 0,
+              "bark": "Heading back to my desk now.",
+              "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_back:held_hana",
+              "cooldown": 0,
+              "bark": "I'm back.",
+              "overMinigame": true
             }
-          ]
+          ],
+          "awayTiming": {
+            "warnLeadSeconds": 10
+          }
         },
         {
           "id": "call_desk",
@@ -226,7 +262,144 @@
           "npcType": "phone",
           "phoneId": "player_phone",
           "storyPath": "scenarios/test_call_away/ink/call_desk.json",
-          "currentKnot": "start"
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:call_carol_count",
+              "cooldown": 0,
+              "emitEvent": "call_away:careless_carol",
+              "emitEventData": {
+                "via": "call"
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careless_carol",
+              "cooldown": 0,
+              "condition": "data.reason !== 'already_away'",
+              "sendTimedMessage": {
+                "message": "Carol can't get away just now.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careless_carol",
+              "cooldown": 0,
+              "condition": "data.reason === 'already_away'",
+              "sendTimedMessage": {
+                "message": "Carol is already out.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_silent:careless_carol",
+              "cooldown": 0,
+              "sendTimedMessage": {
+                "message": "No answer from Carol.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_back:careless_carol",
+              "cooldown": 0,
+              "completeTask": "watch_the_walk"
+            },
+            {
+              "eventPattern": "global_variable_changed:call_colin_count",
+              "cooldown": 0,
+              "emitEvent": "call_away:careful_colin",
+              "emitEventData": {
+                "via": "call"
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careful_colin",
+              "cooldown": 0,
+              "condition": "data.reason !== 'already_away'",
+              "sendTimedMessage": {
+                "message": "Colin is tied up at the desk.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careful_colin",
+              "cooldown": 0,
+              "condition": "data.reason === 'already_away'",
+              "sendTimedMessage": {
+                "message": "Colin is already out.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_silent:careful_colin",
+              "cooldown": 0,
+              "sendTimedMessage": {
+                "message": "No answer from Colin.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_back:careful_colin",
+              "cooldown": 0,
+              "completeTask": "watch_the_walk"
+            },
+            {
+              "eventPattern": "global_variable_changed:call_hana_count",
+              "cooldown": 0,
+              "emitEvent": "call_away:held_hana",
+              "emitEventData": {
+                "via": "call"
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:held_hana",
+              "cooldown": 0,
+              "condition": "data.reason !== 'already_away'",
+              "sendTimedMessage": {
+                "message": "Hana can't leave the desk right now.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:held_hana",
+              "cooldown": 0,
+              "condition": "data.reason === 'already_away'",
+              "sendTimedMessage": {
+                "message": "Hana is already out.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_silent:held_hana",
+              "cooldown": 0,
+              "sendTimedMessage": {
+                "message": "No answer from Hana.",
+                "delay": 0,
+                "overMinigame": true,
+                "urgent": true
+              }
+            },
+            {
+              "eventPattern": "call_away_back:held_hana",
+              "cooldown": 0,
+              "completeTask": "watch_the_walk"
+            }
+          ]
         }
       ]
     },
@@ -236,9 +409,7 @@
       "connections": {
         "south": "office"
       },
-      "objects": [
-
-      ]
+      "objects": []
     },
     "server_room": {
       "type": "room_servers",
