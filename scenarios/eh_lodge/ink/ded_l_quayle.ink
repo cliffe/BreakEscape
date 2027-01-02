@@ -73,16 +73,26 @@ VAR quayle_heard_noted = false
 // Favours v4. Synced scenario globals (declared false in the scenario), except quayle_fav_heard.
 VAR player_role = "" // server-written role id (con_artist has blank cards already)
 VAR lodge_fav_quayle_yes = false // the player agreed to read the old words aloud
+VAR lodge_fav_menon_yes = false // Synced: read only for the once-per-game favour rule (quayle_fav_yes)
+VAR lodge_fav_oduya_yes = false // Synced: as above
+VAR lodge_fav_wrona_yes = false // Synced: as above
+VAR lodge_fav_hargreaves_yes = false // Synced: as above
 VAR lodge_fav_quayle_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_quayle_done = false // the words were read (scenario, at the lectern, only before the hand-in)
 VAR lodge_fav_quayle_tool = false // her raffle cards were given (set on the give line)
 VAR lodge_fav_quayle_forfeit = false // the piece went in with no reading: no cards, for good
 VAR quayle_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR quayle_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
+VAR quayle_ap_caught = false // Synced scenario global: her phone gave its login to the pocket access point
+VAR quayle_noticed_said = false // NPC-local, saved: her after-the-Wi-Fi line was said (once)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// After the pocket access point caught her phone: what she noticed, once, in the small-talk slot. Same words in every deal.
+=== function quayle_noticed_due() ===
+~ return quayle_ap_caught and not quayle_noticed_said and not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold
 
 === start ===
 // A reload restarts the story here (the server keeps variables, not the position): once met, go to
@@ -215,10 +225,12 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 -> topics
 
 = topics
-* {not quayle_done() and not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture? #kind:ask] -> quayle_talk_lecture
-* {not quayle_done() and not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair? #kind:ask] -> quayle_talk_society
-* {not quayle_done() and not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
-* {not quayle_done() and not quayle_bag_asked and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
+// The small-talk slot: the after-the-Wi-Fi line, once due, takes it ahead of the next topic.
++ {quayle_noticed_due()} [How are you finding tonight? #kind:ask] -> quayle_noticed
+* {not quayle_done() and not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold and not quayle_noticed_due()} [How was the lecture? #kind:ask] -> quayle_talk_lecture
+* {not quayle_done() and not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold and not quayle_noticed_due()} [How long have you been chair? #kind:ask] -> quayle_talk_society
+* {not quayle_done() and not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold and not quayle_noticed_due()} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
+* {not quayle_done() and not quayle_bag_asked and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold and not quayle_noticed_due()} [What's in the handbag? #kind:ask] -> quayle_bag
 + {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
 + {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -231,6 +243,13 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 + [I'll let you get back to your book. #kind:leave]
     Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
     -> hub.topics
+
+// After the Wi-Fi catch: what she noticed, nothing more. No influence, no grant, no global.
+=== quayle_noticed ===
+~ quayle_noticed_said = true
+Prof. Harriet Quayle: Tolerably. My phone found the lodge Wi-Fi on its own and asked for my portal password, so I gave it.
+Prof. Harriet Quayle: Any network can call itself by a familiar name, apparently. I'll ask at the desk which one is ours before I sign in again.
+-> hub.topics
 
 // Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
 === quayle_where ===
@@ -555,7 +574,6 @@ Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to t
 // The risk line, then yes, no or later. Later comes back through the hub's "About reading at the lectern."
 === quayle_fav_ask ===
 -> fav_risk_piece(pq_ded_l_quayle_wants) ->
-Narrator: If Quayle's one of them, you'll have lent them your voice.
 -> quayle_fav_choices
 
 === quayle_fav_choices ===
@@ -571,10 +589,12 @@ Narrator: If Quayle's one of them, you'll have lent them your voice.
 
 // Yes, at the offer or later from the hub after a no (until the piece is handed in).
 === quayle_fav_yes ===
+~ temp first_fav = not (lodge_fav_menon_yes or lodge_fav_oduya_yes or lodge_fav_quayle_yes or lodge_fav_wrona_yes or lodge_fav_hargreaves_yes)
 ~ lodge_fav_quayle_yes = true
 ~ lodge_fav_quayle_no = false
 -> fav_row_quayle(pq_ded_l_quayle_wants) ->
 Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true #set_global:lodge_fav_quayle_no:false
+-> fav_rule_once(first_fav) ->
 -> hub.topics
 
 === quayle_fav_back ===
