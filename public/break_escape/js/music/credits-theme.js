@@ -209,6 +209,8 @@ export function creditsMissionName(scenario, config) {
 
 /** The visualiser's header when neither the ending nor the theme sets one. */
 export const DEFAULT_CREDITS_HEADER = 'MISSION COMPLETE // AUDIO INTEL';
+/** The same when the player opened it from the music menu: the mission may still be running. */
+export const PLAYER_HEADER = 'NOW PLAYING';
 
 /**
  * The header text an open of the visualiser leaves in place. A credits entry's
@@ -314,9 +316,9 @@ export function creditsThreat({ threatText, threatTone, outcome, headerText, sta
     return failed ? { text: 'ACTIVE', tone: 'bad' } : { text: 'ASSESSED', tone: 'custom' };
 }
 
-/** What the header shows: the ending's text, else the theme's heading, else the default. */
-export function creditsHeader(headerText, themeHeading) {
-    return headerText || themeHeading || DEFAULT_CREDITS_HEADER;
+/** What the header shows: the ending's text, else the theme's heading, else the default for who opened it. */
+export function creditsHeader(headerText, themeHeading, byPlayer = false) {
+    return headerText || themeHeading || (byPlayer ? PLAYER_HEADER : DEFAULT_CREDITS_HEADER);
 }
 
 export function resolveCreditsTheme(scenario) {

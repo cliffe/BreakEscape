@@ -11,7 +11,8 @@ function openPhone(w) {
     const mg = {
         _sceneType: 'phone-chat', _ending: false, phoneId: 'player_phone', gameState: { isActive: true }, notices: [],
         params: { phoneId: 'player_phone', title: 'Phone', npcId: 'nadia_phone' }, currentNPCId: 'nadia_phone',
-        showIncomingCall() {}, hideIncomingCall() {}, showSeenNotice(id) { mg.notices.push(id); },
+        showIncomingCall() {}, hideIncomingCall() {}, showSeenNotice(id) { mg.notices.push(id); }, refusals: [],
+        showCallRefusal(id, why) { mg.refusals.push(why); },
         callReopenState() { const p = { ...this.params }; delete p._closingForCall; return { params: p, thread: 'nadia_phone' }; },
     };
     w.fw.currentMinigame = mg;
@@ -89,4 +90,52 @@ test('a reload mid-call holds nobody: the mid-call resume path starts nothing', 
         w.nm._resumeMidCallStory(npc);
         assert.deepEqual(calls, []);
     } finally { done(); }
+});
+
+// Nadia is in the building and hostile; `hostile` is her behaviour config, `fight` is playerInFight
+function angryWorld({ result = 'busy', hostile = {}, fight = false, ko = false, angry = true, dormant = false, personId = 'nadia' } = {}) {
+    const x = world(result);
+    Object.assign(x.w.win, {
+        playerInFight: () => fight,
+        npcHostileSystem: { isNPCHostile: () => angry, isNPCKO: () => ko },
+        npcBehaviorManager: { getBehavior: () => ({ config: { hostile } }) },
+        roomDormancy: { isNpcDormant: () => dormant },
+    });
+    x.w.win.suspectCalls.check = () => ({ result: x.s.result, personId });
+    return { ...x, done: () => { for (const k of ['playerInFight', 'npcHostileSystem', 'npcBehaviorManager', 'roomDormancy']) delete x.w.win[k]; x.done(); } };
+}
+
+test('someone hostile is not dialled: the reason at the press, no call row, and only a person who calms down gets "try again"', () => {
+    const calms = { leash: true, calmAfterLeashMs: 5000 };
+    const cases = [
+        [{ hostile: calms }, 'angry'],
+        [{ hostile: calms, result: 'seen' }, 'angry'],   // moving out of sight would not help
+        [{ hostile: { leash: true, calmAfterLeashMs: 0 } }, 'angryForGood'],
+        [{ hostile: { leash: false, calmAfterLeashMs: 5000 } }, 'angryForGood'],
+        [{ hostile: calms, dormant: true }, 'angryForGood'],   // their room isn't running
+        [{ hostile: calms, fight: true }, 'fighting'],
+        [{ angry: false, result: 'ok', fight: true }, 'fighting'],
+    ];
+    for (const [opts, why] of cases) {
+        const { w, done } = angryWorld(opts);
+        try {
+            const phone = openPhone(w);
+            assert.equal(w.ringer.placeCall('nadia_phone', {}), false);
+            assert.deepEqual(phone.refusals, [why], JSON.stringify(opts));
+            assert.deepEqual(phone.notices, []);
+            assert.equal(w.calls.started.length, 0);
+            assert.deepEqual(rows(w), []);
+        } finally { done(); }
+    }
+});
+
+test('no refusal once they are calm, when they are knocked out, hidden or gone, or for a contact who is nobody in the building', () => {
+    for (const opts of [{ angry: false, result: 'ok' }, { ko: true, result: 'noAnswer' }, { hostile: { leash: true, calmAfterLeashMs: 5000 }, result: 'noAnswer' }, { personId: null, result: 'ok', fight: true }]) {
+        const { w, done } = angryWorld(opts);
+        try {
+            const phone = openPhone(w);
+            assert.equal(w.ringer.placeCall('nadia_phone', {}), true, JSON.stringify(opts));
+            assert.deepEqual(phone.refusals, []);
+        } finally { done(); }
+    }
 });

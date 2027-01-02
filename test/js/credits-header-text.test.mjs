@@ -32,6 +32,13 @@ test('headerText on the credits open sets the header, over a theme heading too',
     assert.equal(T.creditsHeader(h, 'INCIDENT REVIEW'), FAILED);
 });
 
+test('opened by the player: NOW PLAYING, but an ending or theme heading still wins', () => {
+    assert.equal(T.creditsHeader(null, undefined, true), 'NOW PLAYING');
+    assert.equal(T.creditsHeader(null, 'INCIDENT REVIEW', true), 'INCIDENT REVIEW');
+    assert.equal(T.creditsHeader(FAILED, undefined, true), FAILED);
+    assert.equal(T.creditsHeader(null, undefined), T.DEFAULT_CREDITS_HEADER);
+});
+
 test('a later open({}) or open() keeps the header the credits chose', () => {
     let h = T.nextCreditsHeader(null, { credits: [{ text: 'MISSION FAILED' }], headerText: FAILED });
     h = T.nextCreditsHeader(h, {});          // objectives-manager conclusionScreen
@@ -49,7 +56,7 @@ test('the visualiser applies the header on every open, after the theme text', ()
     const fn = vis.slice(vis.indexOf('function _applyTheme(opts)'), vis.indexOf('function _applyScenarioOverlay'));
     assert.match(fn, /_headerText = nextCreditsHeader\(_headerText, opts\)/);
     const overlay = fn.indexOf('_applyOverlayText(t)');
-    const header = fn.indexOf('creditsHeader(_headerText, t?.heading)');
+    const header = fn.indexOf('creditsHeader(_headerText, t?.heading,');
     assert.ok(overlay > 0 && header > overlay, 'header set after the theme overlay text');
     // The theme is re-resolved from the scenario, not from opts, so open({}) cannot change it.
     assert.match(fn, /_theme {4}= resolveCreditsTheme\(window\.gameScenario\)/);

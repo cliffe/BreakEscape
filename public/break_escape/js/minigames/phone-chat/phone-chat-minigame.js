@@ -28,7 +28,7 @@ import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
-import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } from './phone-ring-view.js';
+import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, fightingText, angryText, angryForGoodText, isOnScreen } from './phone-ring-view.js';
 import { startSightFlash, FLASH_MS } from '../../systems/callee-sight-flash.js';
 
 // (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
@@ -326,6 +326,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 const npcId = contactItem.dataset.npcId;
                 if (this.openJudgedContact(npcId)) return;
                 this.openConversation(npcId);
+                // "Call to talk" can come up where the row was: a double tap must not ring
+                window.MinigameFramework?.viewSwapped?.(this);
             }
         });
 
@@ -2766,6 +2768,12 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._threadNotice(npcId, seenText)) this._flashSight(npcId);
     }
 
+    /** The ringer refused the call (phone-ringer-dom.js callRefusal): say why, the same way. */
+    showCallRefusal(npcId, reason) {
+        this._seenRefused = true;
+        this._threadNotice(npcId, { fighting: fightingText, angry: angryText }[reason] || angryForGoodText);
+    }
+
     /** One screen line under the thread, replacing any other. Returns true when it was drawn. */
     _threadNotice(npcId, text) {
         const box = this.ui?.elements?.messagesContainer;
@@ -4301,8 +4309,17 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         
+        // A voiced call ended by the player: the phone stays open, and whatever is opened next is a text
+        // thread, not a call (it drew ON CALL over the next contact's messages, and would have voiced them)
+        if (this.ui.isCallMode) {
+            this.params.voiced = false;
+            this.ui.leaveCallMode?.();
+            this._registerWithRinger();   // skipped when it opened as a call: a call now rings inside it
+        }
+
         // Show contact list
         this.ui.showContactList(this.phoneId);
+        window.MinigameFramework?.viewSwapped?.(this);   // nor does a double tap on Back open a row
         // A bark held because its contact's thread was open can show now (npc-barks.js)
         window.barkSystem?.drainDeferredBarks?.();
     }
@@ -4434,6 +4451,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const npcName = this._shownName(npc);
         let content = `CONVERSATION WITH ${npcName.toUpperCase()}\n`;
         content += `${'='.repeat(30)}\n\n`;
+        let opening = '';   // the heading and the first line: what makes a later save the same thread
         
         messages.forEach(original => {
             const message = { ...original, ...displayPhoneLine(original.type, original.text, npc) };
@@ -4445,7 +4463,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 content += `[${message.text}]\n\n`;
             } else if (message.type === 'choice') {
                 content += `> ${message.text}\n\n`;
-            }
+            } else return;
+            opening = opening || content;
         });
         
         content += `${'='.repeat(30)}${this.noteFooter()}`;
@@ -4464,7 +4483,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 type: 'note',
                 name: `Chat: ${npcName}`,
                 text: content,
-                observations: `Conversation history with ${npcName}.`
+                observations: `Conversation history with ${npcName}.`,
+                updatesNoteFrom: opening
             }
         };
         
