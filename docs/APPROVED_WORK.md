@@ -23,6 +23,8 @@ Work the owner has already said yes to, for later. **Look here first when you ha
 | A8 | **Phone calls to suspects.** A short, natural chat that uses what the player found online to trick someone. The person is seen answering, and the player has to be out of their sight. Suits the Con Artist. | 1 Jan 2027: "Yes, don't wait, plan and build this." Then, as A7: plans first. Then, the same evening: "Implement the calls as presented, with all the features." | L | Nothing | building (SE1) |
 | A9 | **People checking and answering email as part of their day**, on their phone or PC. A muffled buzz, unlike the player's own phone, brings a quicker reply. Replies are never slower than today. | 1 Jan 2027: "Checking and responding to email could be a need covered by the social needs of NPCs", then "Plus the emails as discussed" | M | After the first calls | building (SE1) |
 | A10 | **Joined outdoor areas load by themselves** when nothing between them is locked, so the grounds look like one place. | 1 Jan 2027: "Consider auto loading "rooms" in outdoor areas where they are unlocked and are just connecting outdoor areas." | M | Nothing | planning (BE0) |
+| A11 | **Spoil and mend: staff report a broken machine and somebody suitable mends it.** Already in the engine: the player can spoil a machine, people go to the next nearest source, and one named person mends it after a set time. To add: somebody notices and reports it, then any staff member with a maintenance need goes and mends it through affordances; and a limit on how far people go for another source. Then use it in the Eldritch Hacker missions. After the 4 Jan release. | 2 Jan 2027: "Having staff mend it is a great addition. Staff can have a maintenance need, and use affordances so it happens automatically AFTER it's reported broken?" | M | waiting |
+| A12 | **An email that calls somebody away from their screen.** Some people lock it or sign out before they go, others leave it open; the physical pen testing lab has examples. Plan first, shown to the owner. The rules go in the mission skill and apply to every Eldritch Hacker mission. | 2 Jan 2027: "It should call them away, and some NPCs can have better practice and log themselves out, others leave PCs logged in." | M | being planned |
 
 ## 2. Fixes waiting, no approval needed
 
@@ -46,7 +48,6 @@ Ask before building these.
 
 | Id | Idea | Size |
 |---|---|---|
-| Q1 | An email that calls somebody away, so they leave their screen open. Needs unlocked screens as a feature first. | M |
 | Q2 | Mythos doing the fake sign-in page kind of phishing | M |
 | Q3 | Guests' own rooms in the lodge | L |
 
