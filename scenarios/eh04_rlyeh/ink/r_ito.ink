@@ -42,6 +42,9 @@ VAR ito_doing_no = false
 VAR ito_doing_done = false
 // He has said he saw the Skerry turn away (once).
 VAR ito_standoff_said = false
+// Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
+VAR con_ito = false
+VAR rap_ito = false
 
 === function ito_done() ===
 ~ return pq_ito_beaten or pq_ito_wronged or pq_ito_revealed
@@ -114,6 +117,8 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 + {not ito_done()} [{tc_mark_ito: About your handset|About something you found} #kind:show #needs:tc_mark_ito] -> mark_talk
 * {not ito_key_given} [Could I have the spares drawer key? #kind:ask] -> key
 * {not ito_done() and not ito_job_heard} [What do you do aboard? #kind:ask] -> job
+* {con_ito and not ito_done() and not pq_ito_lost and not pq_finale} [The supply ship's clerk says you run the cleanest watch on the radio. #kind:con] -> say_con
+* {rap_ito and not ito_done() and not pq_ito_lost and not pq_finale} [Read your post about the weather schedule. Hope it saves you those calls. #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - ito_done():
@@ -162,6 +167,19 @@ If Jun's one of them, I'll have sent away the only ship that could help us. #spe
 === job ===
 ~ ito_job_heard = true
 Jun Ito: The radios, mostly. And I ring my daughter, Hana, when I can. She's six.
+-> hub.topics
+
+// Con (CONTRACT s12): a light bluff, a friend in common (the supply ship's radio clerk). Same words whatever his
+// role; it wins him over and tells nothing. Never repeats his good moment (the auto-joined handset).
+=== say_con ===
+Jun Ito: The clerk said that? Ha, that's made my night. #moment:ito_con
+Jun Ito: You're all right, you.
+-> hub.topics
+
+// Rapport (CONTRACT s12): common ground from his crew-page post about the weather schedule. Same words whatever his role.
+=== say_rapport ===
+Jun Ito: You read that? Ha, fingers crossed. #moment:ito_rapport
+Jun Ito: Good to have someone listening for once.
 -> hub.topics
 
 // The story mark (auto-join). True whatever his role. A fix goes down well; blame does not.
