@@ -789,7 +789,7 @@ v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched
 v_credit = {
   'dev' => {
     'beaten' => 'Dev Raman was locked in the chart room. The course he laid was taken off the autopilot by hand.',
-    'wronged' => 'Dev Raman was relieved of the bridge for something he never did. He still checks his sums every night.',
+    'wronged' => 'Dev Raman was taken off the bridge for something he never did. He still checks his sums every night.',
     'handed_cultist' => 'Dev Raman got his keepsake and kept the ship on his course, a degree or two every watch.',
     'helped_innocent' => 'Dev Raman got his keepsake, and the crew trusted his star sights.',
     'standing' => 'Dev Raman was a cultist, and nobody caught him. He kept laying the course to the spot.',
@@ -797,8 +797,8 @@ v_credit = {
     'errand_open' => 'Dev Raman was never one of them. He asked you for a keepsake, and stood the rest of his watches without it.'
   },
   'joan' => {
-    'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
-    'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows its noises.',
+    'beaten' => "Joan Kettering was locked out of engine control. The engine went back under the bridge's control.",
+    'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows what its noises mean.',
     'handed_cultist' => 'Joan Kettering got her keepsake and kept the engine at full speed to the spot.',
     'helped_innocent' => 'Joan Kettering got her keepsake, and kept the old engine software running herself, off the books.',
     'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
@@ -2553,12 +2553,13 @@ end
     altar; s_wronged_n is capped at 3 and s_standing_n at 2, so a count of 2 reads "more than one"). Best has none of the
     three, so every cultist was put down and nobody else. One row per mix, each true only for its own mix. The member
     credits name who got a keepsake, so the card no longer lists them one by one. %>
-            { "text": "You put down every cultist and nobody else.", "condition": "globalVars.ship_grade === 'best'" },
+            { "text": "You stopped every cultist, and hurt nobody else.", "condition": "globalVars.ship_grade === 'best'" },
 <%# CS22: with no cultist stopped that is the reason, whatever else went wrong. The worst ending keeps its own rows. %>
             { "text": "You didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'" },
-<% v_why ={ 's_wronged_n' => ['put down somebody who had done nothing', 'put down people who had done nothing'],
+<%# PLAYB 6: plainer words, same counts and conditions. %>
+<% v_why ={ 's_wronged_n' => ['knocked out someone innocent', 'knocked out innocent people'],
              's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
-             's_altar_n' => ['gave a cultist the keepsake they were after', 'gave cultists the keepsakes they were after'] }
+             's_altar_n' => ['handed a cultist the keepsake they wanted', 'handed cultists the keepsakes they wanted'] }
    v_why_rows = [0, 1, 2].product([0, 1, 2], [0, 1, 2]).reject { |mix| mix.sum.zero? }.map do |mix|
      parts = v_why.keys.zip(mix).reject { |_k, n| n.zero? }
      words = parts.map { |k, n| v_why.fetch(k)[n - 1] }
@@ -2567,7 +2568,7 @@ end
      { 'text' => "You fell short because you #{said}.", 'condition' => "#{cond} && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" }.to_json
    end %>
             <%= v_why_rows.join(",\n            ") %>,
-            { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %> && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" },
+            { "text": "You didn't knock anyone out.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %> && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" },
             { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." },
 <%# SH32 (owner point 3): one line, as the card already reaches 4 lines (grade, reason, "didn't put anyone down", SAFETYNET). %>
             { "text": "Play again and you'll get a new mystery to solve. Or go on to the next mission." }
