@@ -5683,3 +5683,6 @@ module ValidateSocial
     end
   end
 end
+
+# Influence rules: required here, after Deduction exists, so every caller of server_owned_names has them
+require_relative 'influence'
