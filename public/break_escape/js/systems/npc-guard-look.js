@@ -11,7 +11,8 @@
  *  - dropped with no counter: a small cyan down-arrow (no motion, its own shape) for as long as the fighter is left open
  *  - broken: a white flash and a shake (neither with reduced motion), a heavier knock, and an amber cracked
  *    shield held for the stagger, the still sign that shows with reduced motion too
- *  - the first blocked punch of a game in this browser: one fight tip, unless hints are off
+ *  - the first red shield of a game in this browser: one fight tip, up only while a red shield is on screen,
+ *    unless hints are off
  * Sounds go through soundManager.play, so mute and the volume settings apply. Marks go on a KO, the fighter
  * turning calm or hiding, a room change, the sprite going, or the guard dropping with no counter owed. Nothing runs
  * per frame while no mark is up.
@@ -192,7 +193,6 @@ export class NPCGuardLook {
     if (sprite && sprite.active !== false) this.spark(sprite);
     const mark = this.marks.get(npcId);
     if (mark?.kind === 'guard') this.redraw(npcId, mark, this.owed(npcId));
-    this.maybeTip();
   }
 
   /** The player pressed on red: the guard will hold. */
@@ -258,7 +258,22 @@ export class NPCGuardLook {
     this.showMark(npcId, sprite, 'broken', COMBAT_CONFIG.npc.guardBreakStaggerMs);
   }
 
-  /** The first blocked punch of a game (in this browser): one short tip in the fight-tip spot. Not with hints off. */
+  /** Is a red shield on screen: owed, not hidden under the "!", and inside the camera's view. */
+  redShowing() {
+    const view = this.scene?.cameras?.main?.worldView;
+    return [...this.marks.values()].some((m) => m.kind === 'guard' && m.owed && m.g.visible !== false &&
+      (!view || (m.sprite.x >= view.x && m.sprite.x <= view.x + view.width &&
+        m.sprite.y >= view.y && m.sprite.y <= view.y + view.height)));
+  }
+
+  /** The tip goes up with a red shield and comes down when none is on screen. */
+  syncTip() {
+    if (this.redShowing()) { this.maybeTip(); return; }
+    this.dismissTip?.();
+    this.dismissTip = null;
+  }
+
+  /** The first red shield of a game (in this browser): one short tip in the fight-tip spot. Not with hints off. */
   maybeTip() {
     if (this.win?.beHintLayers === false) return;
     // A game belongs to one player, so on a shared PC each of them sees it
@@ -269,7 +284,7 @@ export class NPCGuardLook {
     if (typeof show !== 'function') return;
     // Another tip (a boss's) is up: leave it; the next blocked punch tries again
     if (this.win?.document?.getElementById?.('fight-tip')) return;
-    show(GUARD_TIP_TEXT, GUARD_TIP_MS);
+    this.dismissTip = show(GUARD_TIP_TEXT, GUARD_TIP_MS) || null;
     try { store?.setItem?.(key, '1'); } catch (e) { /* private mode: it may show again next load */ }
   }
 
@@ -339,7 +354,7 @@ export class NPCGuardLook {
   }
 
   update() {
-    if (this.marks.size === 0) return;
+    if (this.marks.size === 0 && !this.dismissTip) return;
     const now = this.now();
     const combat = this.win?.npcCombat;
     for (const id of [...this.marks.keys()]) {
@@ -358,10 +373,12 @@ export class NPCGuardLook {
       if (gone || stale) { this.clear(id); continue; }
       this.place(id, mark);
     }
+    this.syncTip();
   }
 
   destroy() {
     this.clearAll();
+    this.syncTip();
     for (const [ev, fn] of this.listeners) this.dispatcher?.off?.(ev, fn);
     this.listeners = [];
     this.scene?.events?.off?.('update', this.updateFn);

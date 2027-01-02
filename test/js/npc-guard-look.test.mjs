@@ -77,11 +77,11 @@ function makeStore() {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 }
 
-let scene, dispatcher, look, sprite, played, tints, shakes, tips, store, reduced, tipUp, guardMap;
+let scene, dispatcher, look, sprite, played, tints, shakes, tips, store, reduced, tipUp, guardMap, tipsDown;
 function setup({ reducedMotion = false, keepStore = false, sounds = {} } = {}) {
   scene = makeScene();
   dispatcher = makeDispatcher();
-  played = []; tints = []; shakes = 0; tips = []; reduced = reducedMotion; tipUp = false;
+  played = []; tints = []; shakes = 0; tips = []; reduced = reducedMotion; tipUp = false; tipsDown = 0;
   if (!keepStore || !store) store = makeStore();
   guardMap = new Map();
   sprite = { npcId: 'n', x: 100, y: 100, active: true, visible: true, scene, displayHeight: 80 };
@@ -92,7 +92,7 @@ function setup({ reducedMotion = false, keepStore = false, sounds = {} } = {}) {
     screenEffects: { shakeNPCHit: () => { shakes++; } },
     matchMedia: (q) => ({ matches: reduced && q.includes('reduce') }),
     localStorage: store,
-    showFightTip: (text, ms) => tips.push([text, ms]),
+    showFightTip: (text, ms) => { tips.push([text, ms]); return () => { tipsDown++; }; },
     document: { getElementById: (id) => (id === 'fight-tip' && tipUp ? {} : null) },
     player: { x: 120, y: 100 },
     npcCombat: { reactiveGuardUntil: guardMap },
@@ -238,22 +238,56 @@ test('reduced motion: no flash or shake on a break, but the cracked shield still
 
 // ---- tip ---------------------------------------------------------------------
 
-test('the tip shows on the first blocked punch, once per browser, not over another tip', () => {
-  setup();
+test('the tip is up only while a red shield is on screen, once per browser, not over another tip', () => {
+  const win = setup();
+  let owed = false;
+  let bang = false;
+  win.npcCombat.counterOwed = () => owed;
+  win.attackTelegraph.isActive = () => bang;
+  up();
+  hitEv(1); scene.tick(16);
+  assert.equal(tips.length, 0, 'a grey guard, punched: no red shield, no tip');
+  owed = true;
   tipUp = true;
-  hitEv(1);
+  scene.tick(16);
   assert.equal(tips.length, 0, 'a boss tip is up: wait');
   tipUp = false;
-  hitEv(2);
+  bang = true;
+  scene.tick(16);
+  assert.equal(tips.length, 0, 'the shield is hidden under the "!"');
+  bang = false;
+  scene.cameras = { main: { worldView: { x: 500, y: 500, width: 100, height: 100 } } };
+  scene.tick(16);
+  assert.equal(tips.length, 0, 'out of view');
+  delete scene.cameras;
+  scene.tick(16);
   assert.deepEqual(tips, [[L.GUARD_TIP_TEXT, L.GUARD_TIP_MS]]);
-  hitEv(3);
-  assert.equal(tips.length, 1);
+  scene.tick(16);
+  assert.equal(tipsDown, 0, 'stays while red');
+  owed = false;
+  scene.tick(16);
+  assert.equal(tipsDown, 1, 'down with the red');
+  owed = true;
+  scene.tick(16);
+  assert.equal(tips.length, 1, 'once');
   assert.ok(L.GUARD_TIP_TEXT.length < 60, 'short');
   assert.doesNotMatch(L.GUARD_TIP_TEXT, /press|tap|click|key/i, 'the same words for keyboard and touch');
   look.destroy();
-  setup({ keepStore: true }); // a reload: the browser remembers
-  hitEv(1);
+  const again = setup({ keepStore: true }); // a reload: the browser remembers
+  again.npcCombat.counterOwed = () => true;
+  up(); scene.tick(16);
   assert.equal(tips.length, 0);
+});
+
+test('the tip comes down when its shield is cleared (KO) or the look is destroyed', () => {
+  for (const act of [() => dispatcher.emit(E.NPC_KO, { npcId: 'n' }), () => look.destroy()]) {
+    const win = setup();
+    win.npcCombat.counterOwed = () => true;
+    up(); scene.tick(16);
+    assert.equal(tips.length, 1);
+    act(); scene.tick(16);
+    assert.equal(tipsDown, 1);
+  }
 });
 
 // ---- clean-up ----------------------------------------------------------------
@@ -459,15 +493,17 @@ test('the red shield differs in shape as well as colour, at the same size', () =
 
 test('no tip with hints off, and another game on the same browser gets its own', () => {
   const win = setup();
+  win.npcCombat.counterOwed = () => true;
   win.beHintLayers = false;
-  hitEv(1);
+  up(); scene.tick(16);
   assert.equal(tips.length, 0);
   win.beHintLayers = true;
   win.breakEscapeConfig = { gameId: 1 };
-  hitEv(1); hitEv(2);
+  scene.tick(16); scene.tick(16);
   assert.equal(tips.length, 1);
+  look.dismissTip = null;
   win.breakEscapeConfig = { gameId: 2 };
-  hitEv(1);
+  scene.tick(16);
   assert.equal(tips.length, 2);
 });
 
