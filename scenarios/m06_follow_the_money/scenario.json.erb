@@ -2149,9 +2149,12 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
       "lighting": {
         "emitters": {
           "aes_security_desk": [{ "color": "#9fd4ff", "radius": 40, "intensity": 0.5, "effect": "screen", "offsetX": -15, "offsetY": -20 }],
-          "hce_logo_small": [{ "color": "#ffb040", "radius": 20, "intensity": 0.35, "offsetY": 4, "above": true }]
+          "hce_logo_small": [{ "color": "#ffb040", "radius": 20, "intensity": 0.35, "offsetY": 4, "above": true }],
+          "cctv_camera": [{ "color": "#ff4040", "radius": 6, "intensity": 0.7, "effect": "blink", "offsetX": -6, "above": true }]
         }
       },
+<%# Rooms pass (be0/rooms-m06): the camera's red recording light blinks about once a second
+    (steady under Reduced motion or Steady lighting); a wall clock and the guard's bin. %>
       "door_sign": "Restricted",
       "connections": {
         "south": "reception_lobby",
