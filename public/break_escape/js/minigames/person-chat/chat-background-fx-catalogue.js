@@ -65,6 +65,11 @@ const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116,
     [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
 const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
+// m09: the reading room's wall screen and the laptop on the desk (glass only); the salvage cage laptop; a faint
+// haze in the skylight beam behind Sorensen's desk
+const M09_READING_ROOM = { screen: { area: [[298, 90, 54, 38], [202, 179, 22, 12]], strength: 0.45 } };
+const M09_SALVAGE_CAGE = { screen: { area: [162, 209, 15, 12], strength: 0.45 } };
+const M09_SORENSEN_OFFICE = { mist: { area: [[130, 30], [274, 30], [300, 230], [100, 230]], alpha: 0.1 } };
 
 export const CHAT_FX = {
     // Eldritch Hacker: the lodge
@@ -109,4 +114,10 @@ export const CHAT_FX = {
     'hq4.png': HQ4,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
+    'm09_reading_room.png': M09_READING_ROOM,
+    'm09_reading_room_blended.png': M09_READING_ROOM,
+    'm09_salvage_cage.png': M09_SALVAGE_CAGE,
+    'm09_salvage_cage_blended.png': M09_SALVAGE_CAGE,
+    'm09_sorensen_office.png': M09_SORENSEN_OFFICE,
+    'm09_sorensen_office_blended.png': M09_SORENSEN_OFFICE,
 };
