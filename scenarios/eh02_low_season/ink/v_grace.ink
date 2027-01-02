@@ -103,7 +103,7 @@ VAR pq_v_lorna_wronged = false
 
 === first_meeting ===
 ~ grace_met = true
-Grace Adeyemi: That chair's free. This one isn't, and nor is the laptop. #delivery: dry, not unfriendly
+Grace Adeyemi: Sit if you like. The laptop's mine, though. #delivery: dry, not unfriendly
 Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 -> hub.checks(false)
 

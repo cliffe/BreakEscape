@@ -86,7 +86,7 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 - doom_threshold_rain and not doom_threshold_squall and not v_hk_rain_said:
     ~ v_hk_rain_said = true
     {v_zadok_rain_said:
-        Housekeeper: That's the rain on. I've shut every window up here.
+        Housekeeper: That's the rain on. I've shut every window upstairs.
     - else:
         Housekeeper: Zadok says he's off home if it gets any worse.
     }
@@ -98,13 +98,13 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
     ~ v_hk_door_asked = true
     // She has felt the cold already if Rhys's wedge is in.
     {v_sq_rhys_open:
-        Housekeeper: Somebody's left the fire door open on the back stairs, and it's freezing up here. Bar it for me, would you?
+        Housekeeper: Somebody's left the fire door open on the back stairs, and it's freezing upstairs. Bar it for me, would you?
     - else:
         Housekeeper: You could check the fire door on the back stairs is shut. It bangs all night in this wind.
     }
     -> hub
 + {v_hk_door_asked and not v_hk_door_checked} [Which door was it? #kind:ask]
-    Housekeeper: The fire door on the back stairs, love. Through the door at the end of this landing.
+    Housekeeper: The fire door on the back stairs, love. Through the door at the far end of my landing.
     -> hub
 // Not while Rhys's wedge holds it open; back once it is barred again.
 + {v_hk_door_checked and not v_hk_logger_given and not v_sq_rhys_open} [The fire door's shut. #kind:say]
@@ -186,12 +186,12 @@ Housekeeper: The master? What for?
     -> key_lend
 // Met before Lorna: the same ask, and a plain "come back after you've seen her" (BE0's standard on keys).
 + {not v_lorna_bolt_told and not lorna_gone() and not v_role_con_artist} [My room's twelve, and the door won't open. #kind:trick]
-    Housekeeper: Lorna's said nothing to me about twelve. Have a word with her at the desk, then come back up.
+    Housekeeper: Lorna's said nothing to me about twelve. Have a word with Lorna, then come and find me.
     -> hub
 + {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk. #kind:trick]
     ~ hk_key_lent = true
     #give_item:key:master_key
-    Housekeeper: She never can. Go on, then. It saves my knees the stairs.
+    Housekeeper: She never has a minute. Go on, then. It saves my knees the stairs.
     Housekeeper: Here. Tell her I want it back.
     -> hub
 * [I'm from head office, checking the locks. #kind:trick]

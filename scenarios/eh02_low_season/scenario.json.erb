@@ -227,14 +227,52 @@ v_favour_rows = lambda do |g|
   end
   rows + hints
 end
+# Office life (plan sections A and C): posts, needs and the rooms each person knows holds a source.
+# Every need: urgentAt 35; stops are set on the objects (all 30 s or more). Post needs (desk, letters, kit,
+# analysis, catch_book) are met at the person's own post. The guest set (rest, hunger) is the same for all four
+# guests apart from `initial`, staggered in a fixed id order. Nothing here reads a dealt value, a role or a global.
+v_need = ->(decay, initial) { { 'decayPerMin' => decay, 'urgentAt' => 35, 'initial' => initial } }
+v_guest_set = ->(initial) { { 'rest' => v_need.call(4, initial), 'hunger' => v_need.call(3, initial) } }
+v_life = {
+  'lorna' => { 'needsHome' => 'reception_pc',
+               'needs' => { 'desk' => v_need.call(8, 100), 'bookings' => v_need.call(8, 90), 'caffeine' => v_need.call(6, 80),
+                            'rest' => v_need.call(4, 90), 'hunger' => v_need.call(3, 95) },
+               'needsKnownRooms' => { 'back_office' => ['bookings'] } },
+  'samira' => { 'needsHome' => 'samira_mail',
+                'needs' => { 'letters' => v_need.call(8, 100), 'thirst' => v_need.call(8, 80), 'social' => v_need.call(6, 70),
+                             'warmth' => v_need.call(7, 90), 'online' => v_need.call(4, 85) }.merge(v_guest_set.call(95)) },
+  'rhys' => { 'needsHome' => 'rhys_table',
+              'needs' => { 'kit' => v_need.call(8, 100), 'fresh_air' => v_need.call(7, 75), 'thirst' => v_need.call(6, 90),
+                           'online' => v_need.call(8, 95) }.merge(v_guest_set.call(85)) },
+  'grace' => { 'needsHome' => 'grace_laptop',
+               'needs' => { 'analysis' => v_need.call(6, 100), 'samples' => v_need.call(4, 80), 'thirst' => v_need.call(6, 70),
+                            'fresh_air' => v_need.call(4, 90) }.merge(v_guest_set.call(75)) },
+  'colin' => { 'needsHome' => 'colin_chair',
+               'needs' => { 'catch_book' => v_need.call(6, 100), 'warmth' => v_need.call(5, 75), 'social' => v_need.call(4, 90),
+                            'thirst' => v_need.call(4, 80), 'fresh_air' => v_need.call(3, 95),
+                            'online' => v_need.call(6, 70) }.merge(v_guest_set.call(65)) },
+  # Her post stays on landing_2 by rooms 16 and 17, where the door hints send the player; the trolley is next door.
+  'housekeeper' => { 'needsHome' => { 'room' => 'landing_2', 'x' => 3, 'y' => 3, 'facing' => 'south' },
+                     'needs' => { 'rooms' => v_need.call(12, 90), 'laundry' => v_need.call(5, 90), 'caffeine' => v_need.call(5, 70),
+                                  'rest' => v_need.call(4, 85), 'hunger' => v_need.call(3, 95) },
+                     'needsKnownRooms' => { 'landing_1' => ['rooms'] } },
+  'zadok' => { 'needsHome' => 'zadok_seat',
+               'needs' => { 'warmth' => v_need.call(5, 85), 'thirst' => v_need.call(4, 75), 'hunger' => v_need.call(3, 95) } }
+}
+v_life.each_value { |l| l['needsMinHomeS'] = 40 }
+# extra: a person's own fields (the rogue AP's needs and room, a keylogger proof) laid over their office life. Their
+# needs join the office-life needs and win on the same name, so the rogue AP's fast `online` need stays as it was.
+v_life_fields = lambda do |g, extra = {}|
+  life = v_life.fetch(g).merge(extra) { |k, a, b| k == 'needs' ? a.merge(b) : b }
+  life.map { |k, v| "#{k.to_json}: #{v.to_json}, " }.join
+end
 # fields: extra NPC fields (the rogue AP's needs); rows: extra eventMappings, kept last (a catch row goes at the end).
 v_guest = lambda do |g, name, sprite, x, y, held = [], fields: {}, rows: []|
-  extra = fields.map { |k, v| "#{k.to_json}: #{v.to_json}, " }.join
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "voice": #{v_voice.call(g)}, #{v_creds.call(g)} "itemsHeld": #{held.to_json},
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
-      "behavior": #{v_fight}, #{extra}
+      #{v_life_fields.call(g, fields)}"behavior": #{v_fight},
       "eventMappings": [
         { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}#{(rows + v_favour_rows.call(g)).map { |r| ",\n        " + r.to_json }.join}
       ] }
@@ -272,7 +310,7 @@ v_door = lambda do |sign, south_of|
     "type": "hall_1x2gu", "door_sign": #{sign.to_json}, "locked": true, "lockType": "key",
     "requires": "master_key", "keyPins": #{v_master_pins.to_json}, "pickable": false, "lighting": #{v_lit.call},
     "wardedMessage": "A good lock. Picks won't work on it.",
-    "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+    "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
     "connections": { #{south_of} }
   J
 end
@@ -1527,6 +1565,7 @@ v_objs = {
       'readable' => true, 'noticeStyle' => 'paper', 'position' => 'as-type:notes',
       'observations' => 'The guest register, open on the desk.',
       'text' => "GUEST REGISTER\n12  New guest, one night\n15  Samira Haddad, tour leader\n16  Rhys Morgan\n17  Grace Adeyemi\n18  Colin Thwaite\nSpare keys: ask the housekeeper." },
+<<<<<<< HEAD
     # Rogue AP: a pot plant by the west wall to tuck the box into, and Lorna's phone on charge behind the desk, about
     # two and a half tiles from where she stands. She goes online on it from the floor below it, in every deal.
     { 'type' => 'plant', 'id' => 'lobby_plant', 'name' => 'Pot plant', 'sprite' => 'plant-large11', 'takeable' => false,
@@ -1543,6 +1582,48 @@ v_objs = {
       'wallMounted' => true, 'takeable' => false, 'wifiAp' => true, 'network' => 'hotel_wifi', 'ssid' => 'GuestHouse-Free',
       'wifiOpen' => true, 'wifiSignal' => 4,
       'observations' => "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it." }
+=======
+    # Office life (OB2): Lorna's front-desk PC claims the map's PC on the reception desk. Same password as the office PC.
+    # No owner or workstation yet (they come with her needs, next slice); no keylogger parts (slice 2).
+    v_box.call('pc', 'reception_pc', 'Reception computer', 'pc10', 0, 0,
+               'The front-desk computer. It wants a password.',
+               [{ 'type' => 'notes', 'id' => 'reception_screen', 'name' => 'Front desk notes', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note pinned open on the front-desk computer.',
+                  'text' => "FRONT DESK, TONIGHT\nBar shuts at eleven. Breakfast seven till nine.\nRing the laundry firm about the towels.\nMilk order: twelve pints." }],
+               v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual']))
+      .merge('position' => 'as-type:pc',
+             'affordance' => { 'satisfies' => ['desk'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                               'useFrom' => { 'dx' => 0.9, 'dy' => 2.0 }, 'seat' => 'stand' }),
+    # The guests' shared computer, on a small table at the end of the waiting chairs, with a third waiting chair facing it.
+    # Each guest who uses it signs in with their own account. The engine shows a PC's own files to every account (a
+    # profile would also show on that guest's other machines), so the three guests' files sit on the shared desktop.
+    v_at.call({ 'type' => 'eh_lodge_side_table', 'id' => 'lobby_pc_table', 'name' => 'Small table', 'takeable' => false,
+                'interactable' => false, 'sprite' => 'eh_lodge_side_table' }, 3.85, 8.0),
+    v_at.call({ 'type' => 'chair-waiting-left-1', 'id' => 'lobby_pc_chair', 'name' => 'Chair', 'takeable' => false,
+                'interactable' => false, 'sprite' => 'chair-waiting-left-1' }, 4.95, 7.9),
+    v_box.call('pc', 'guest_pc', 'Lobby computer', 'pc6', 3.85, 8.0,
+               'The lobby computer, for guests. Each guest signs in with their own account.',
+               [{ 'type' => 'notes', 'id' => 'guest_pc_pitch', 'name' => 'Draft: Innsmouth out of season', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A draft email on the lobby computer.',
+                  'text' => "To the picture desk:\nInnsmouth out of season. Empty seafront, boarded windows, gulls.\nThe light goes early here. I may need another day." },
+                { 'type' => 'notes', 'id' => 'guest_pc_tides', 'name' => 'Tides and weather page', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A page left open on the lobby computer.',
+                  'text' => "Tide tables in one tab, the shipping forecast in another.\nTyped at the bottom: the cod get smaller every year." },
+                { 'type' => 'notes', 'id' => 'guest_pc_letter', 'name' => 'Letter waiting to print', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A letter in the print queue on the lobby computer.',
+                  'text' => "Dear all,\nThank you for joining the coast tour. The coach leaves after breakfast, and the museum visit moves to the afternoon.\nWarm wishes,\nYour tour leader" }],
+               { 'lockType' => 'login', 'access' => { 'people' => %w[v_rhys v_colin v_samira] } })
+      .merge('position' => { 'x' => 3.85, 'y' => 8.0, 'elevation' => 16 },
+             'affordance' => { 'shared' => true, 'satisfies' => ['online'], 'restores' => 60,
+                               'useSeconds' => 45, 'capacity' => 1, 'useFrom' => { 'dx' => 1.35, 'dy' => 0 }, 'seat' => 'stay' }),
+    v_at.call({ 'type' => 'eh_lodge_side_table', 'id' => 'lobby_tea_table', 'name' => 'Small table', 'takeable' => false,
+                'interactable' => false, 'sprite' => 'eh_lodge_side_table' }, 6.02, 8.0),
+    v_at.call({ 'type' => 'mugs_tray1', 'id' => 'lobby_tea_tray', 'name' => 'Tea tray', 'takeable' => false, 'sprite' => 'mugs_tray1',
+                'observations' => 'A tea tray with mugs and a few biscuits.',
+                'affordance' => { 'satisfies' => %w[thirst hunger caffeine], 'restores' => 40, 'useSeconds' => 40, 'capacity' => 2,
+                                  'useFrom' => { 'dx' => 0, 'dy' => -1.0 }, 'seat' => 'stand' } }, 6.21, 8.2)
+      .merge('position' => { 'x' => 6.21, 'y' => 8.2, 'elevation' => 24 })
+>>>>>>> 4e6eafd84c
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc6', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
@@ -1552,6 +1633,7 @@ v_objs = {
                   'noticeStyle' => 'paper', 'observations' => 'A file of building jobs on the office PC.',
                   'text' => "MAINTENANCE\nBoiler serviced in March.\nStore cabinet keypad: #{v_store_code}\nRoof door hinge to oil." }],
                v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual'])),
+<<<<<<< HEAD
     # SP2: the bookings laptop, on the hotel Wi-Fi. Relief staff sign in as frontdesk (the card in the filing cabinet
     # drawer); its remote screen is open too. A backup job it runs as administrator reads a script anyone may change.
     # On the desk's front left, clear of the map's cup and lamp (a tap on it opens it alone). Elevation 22 draws it
@@ -1591,6 +1673,12 @@ v_objs = {
       'technique_card' => 'local_misconfig', 'sprite' => 'notes1', 'takeable' => true,
       'observations' => 'A page from a security course. It has slipped off the desk onto the floor.',
       'position' => { 'x' => 2.92, 'y' => 3.5 } },
+=======
+    v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.', [])
+      .merge('emptyText' => 'Bookings for the spring. Nothing on here is any use to you.',
+             'affordance' => { 'satisfies' => ['bookings'], 'restores' => 60, 'useSeconds' => 45, 'capacity' => 1,
+                               'useFrom' => { 'dx' => 0, 'dy' => 0.8 }, 'seat' => 'fetch' }),
+>>>>>>> 4e6eafd84c
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }],
@@ -1635,7 +1723,13 @@ v_objs = {
                  { 'name' => 'mail', 'label' => 'Mail page', 'port' => 443, 'product' => 'Quayside Webmail', 'version' => '5.1',
                    'decoys' => [v_decoy.call('mail_password', 'The guest PC may send typed mail passwords over the Wi-Fi in plain text.',
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
+<<<<<<< HEAD
                ], 'windows').merge('codeFoundIn' => ['luggage_tag'])),
+=======
+               ]).merge('codeFoundIn' => ['luggage_tag'], 'workstation' => true, 'owner' => 'v_samira',
+                        'affordance' => { 'satisfies' => ['letters'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                          'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
+>>>>>>> 4e6eafd84c
     # On the sideboard by the window, away from where anyone stands. elevation draws it on top of the sideboard.
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 14.75, 2.3, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
                [v_mark_note.call('rhys', "Rhys's phone photos")], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true, 'codeFoundIn' => ['bag_lid'],
@@ -1665,7 +1759,9 @@ v_objs = {
                                                 'The scan found a remote screen left switched on. It never asked who was calling.')],
                    'decoys' => [v_decoy.call('screen_watch', "Anyone on the Wi-Fi may be able to watch this laptop's screen as it is sent.",
                                              'Nobody was connected to its remote screen, so no picture was crossing the Wi-Fi.')] }
-               ]).merge('codeFoundIn' => ['case_label'])),
+               ]).merge('codeFoundIn' => ['case_label'], 'workstation' => true, 'owner' => 'v_grace',
+                        'affordance' => { 'satisfies' => ['analysis'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                          'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
     # Relics (review C1): the glass-fronted bookcase, open to anyone.
     v_box.call('safe', 'lounge_bookcase', 'Glass-fronted bookcase', 'bookcase2', 17.2, 2.0,
                'A bookcase with glass doors. More sea things than books. The doors are not locked.',
@@ -1687,6 +1783,7 @@ v_objs = {
                     { 'lockType' => 'pin', 'requires' => v_grace_chest, 'dustable' => true, 'codeFoundIn' => ['grace_chest_note'],
                       'lockedHint' => 'A four-digit lock. People often keep a note of their codes in their room. Grace is in 17.' }),
     # Colin's box stands by his seat, so fetching its key from room 18 is not a walk to the far end of the hotel.
+<<<<<<< HEAD
     v_box.call('safe', 'tackle_box', 'Tackle box', 'aes_toolbox1', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
                [v_mark_note.call('colin', "Under the tray of Colin's tackle box")],
                v_key_lock.call('tackle_key', v_tackle_pins).merge('lockedHint' => "No keypad on this one. It needs a key. Colin's room is 18.")),
@@ -1727,6 +1824,38 @@ v_objs = {
         { 'global' => 'v_down_lorna', 'text' => "Lorna is down. Her phone won't be going online again tonight." },
         { 'global' => 'v_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
       ] }
+=======
+    v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
+               [v_mark_note.call('colin', "Under the tray of Colin's tackle box")], v_key_lock.call('tackle_key', v_tackle_pins)),
+    # Office life (OB2): somewhere for each of the four guests, all off the door columns (x 1-2 and 18-19) and clear of
+    # the approaches to the PCs, phone, chest, tackle box and camera. Seats: Samira at the guest PC, Grace at her laptop,
+    # Rhys at his table (chair already there), Colin in his armchair, two on the sofa; the radiator and window stand.
+    v_at.call({ 'type' => 'eh_lodge_round_table', 'id' => 'rhys_table', 'name' => 'Small round table', 'takeable' => false,
+                'sprite' => 'eh_lodge_round_table',
+                'observations' => 'A small round table. Lens cloths and spare batteries are spread across it.',
+                'affordance' => { 'satisfies' => ['kit'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 1.2, 'dy' => 0 }, 'seat' => 'stay' } }, 6.2, 6.6),
+    v_at.call({ 'type' => 'club_chair_w1', 'id' => 'rhys_table_chair', 'name' => 'Armchair', 'takeable' => false, 'interactable' => false,
+                'sprite' => 'club_chair_w1' }, 7.3, 6.3),
+    v_at.call({ 'type' => 'club_chair_w1', 'id' => 'colin_chair', 'name' => 'Armchair', 'takeable' => false, 'sprite' => 'club_chair_w1',
+                'observations' => 'A deep armchair by the tackle box, the cushion worn flat.',
+                'affordance' => { 'satisfies' => %w[catch_book rest], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 0.1 }, 'seat' => 'stay' } }, 15.7, 5.6),
+    v_at.call({ 'type' => 'notes', 'id' => 'sofa_book', 'name' => 'Book on the sofa', 'takeable' => false, 'sprite' => 'book1',
+                'observations' => 'A paperback left face down on the sofa arm. Sea stories.',
+                'affordance' => { 'satisfies' => %w[rest social], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 2,
+                                  'useFrom' => { 'dx' => -1.25, 'dy' => 0.1 }, 'seat' => 'stay' } }, 9.55, 2.55),
+    v_at.call({ 'type' => 'uni_radiator1', 'id' => 'lounge_radiator', 'name' => 'Radiator', 'takeable' => false, 'sprite' => 'uni_radiator1',
+                'observations' => 'An old radiator under the back wall, just about warm.',
+                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 70, 'useSeconds' => 60, 'capacity' => 2,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.1 }, 'seat' => 'stand' } }, 11.0, 1.55),
+    # The first of the map's three windows (over the guest PC's table); the stand cell is beside the table, not in front.
+    v_at.call({ 'type' => 'window_blinds1', 'id' => 'lounge_window', 'name' => 'Window', 'takeable' => false, 'sprite' => 'window_blinds1',
+                'observations' => 'A window onto the dark harbour. It opens a crack.',
+                'affordance' => { 'satisfies' => ['fresh_air'], 'restores' => 60, 'useSeconds' => 30, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.25 }, 'seat' => 'stand' } }, 0, 0)
+      .merge('position' => 'as-type:window_blinds')
+>>>>>>> 4e6eafd84c
   ],
   'kitchen' => [
     v_lantern.call('lantern_kitchen_w', 'to the Laundry', 1.1, 3.05),
@@ -1734,7 +1863,30 @@ v_objs = {
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
                [v_mark_note.call('lorna', 'The delivery book')], v_key_lock.call('hatch_key', v_hatch_pins)),
     v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.', [])
-      .merge('emptyText' => 'Bottles of Harbour Spring water, the caps all sealed.'),
+      .merge('emptyText' => 'Bottles of Harbour Spring water, the caps all sealed.',
+             'affordance' => { 'satisfies' => ['samples'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                               'useFrom' => { 'dx' => -1, 'dy' => 0 }, 'seat' => 'stand' }),
+    # Office life (OB2): the kitchen is where everyone eats, drinks and warms up (the staff room is locked, so Lorna and
+    # the housekeeper use it too). The kettle and radiator claim the map's own; there is no stove art, so the fridge
+    # feeds and the radiator warms. Stand cells sit below the back counter, clear of both door columns.
+    v_at.call({ 'type' => 'kettle1', 'id' => 'kitchen_kettle', 'name' => 'Kettle', 'takeable' => false, 'sprite' => 'kettle1',
+                'observations' => 'The kitchen kettle, with a tray of mugs beside it.',
+                'affordance' => { 'satisfies' => %w[thirst caffeine], 'restores' => 60, 'useSeconds' => 40, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0.2, 'dy' => 1.5 }, 'seat' => 'stand' } }, 0, 0)
+      .merge('position' => 'as-type:kettle'),
+    v_at.call({ 'type' => 'qdc_fridge1', 'id' => 'kitchen_fridge', 'name' => 'Fridge', 'takeable' => false, 'sprite' => 'qdc_fridge1',
+                'observations' => 'The kitchen fridge. Milk, cheese, and a plate of sandwiches under film.',
+                'affordance' => { 'satisfies' => ['hunger'], 'restores' => 80, 'useSeconds' => 60, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.5 }, 'seat' => 'stand' } }, 5.0, 0.5),
+    v_at.call({ 'type' => 'uni_radiator1', 'id' => 'kitchen_radiator', 'name' => 'Radiator', 'takeable' => false, 'sprite' => 'uni_radiator1',
+                'observations' => 'An old radiator, ticking as it warms up.',
+                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 70, 'useSeconds' => 60, 'capacity' => 2,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'stand' } }, 0, 0)
+      .merge('position' => 'as-type:uni_radiator'),
+    v_at.call({ 'type' => 'notes', 'id' => 'kitchen_stool', 'name' => 'Kitchen stool', 'takeable' => false, 'sprite' => 'eh_lodge_stool',
+                'observations' => 'A spare stool by the table.',
+                'affordance' => { 'satisfies' => %w[rest social], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 0.3 }, 'seat' => 'stay' } }, 6.0, 3.5),
     # Zadok's seat. After the last bell he has gone home (Z8, unvoiced text).
     v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
                 'observations' => "Old and wobbly. Nobody else sits on it.",
@@ -1787,7 +1939,17 @@ v_objs = {
     # Break-in (Lorna): her staff locker. The spare key hangs on the back-office board; a pick opens it too.
     v_break_in.call('lorna_locker', "Lorna's locker", 'eh_locker', 7.6, 2.2,
                     "A staff locker with Lorna's name on a strip of tape. It takes a small key.",
-                    v_key_lock.call('locker_key', v_locker_pins))
+                    v_key_lock.call('locker_key', v_locker_pins)),
+    # Office life (OB2): the housekeeper's laundry, on the floor below the shelves, clear of the east door and of the
+    # cupboard, finder and locker in front of them.
+    v_at.call({ 'type' => 'dishwasher1', 'id' => 'laundry_washer', 'name' => 'Washing machine', 'takeable' => false, 'sprite' => 'dishwasher1',
+                'observations' => 'A washing machine, halfway through a load of towels.',
+                'affordance' => { 'satisfies' => ['laundry'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 1.0, 'dy' => 0 }, 'seat' => 'stand' } }, 2.2, 3.9),
+    v_at.call({ 'type' => 'linen_cart1', 'id' => 'laundry_linen', 'name' => 'Linen cart', 'takeable' => false, 'sprite' => 'linen_cart1',
+                'observations' => 'Clean sheets and towels, folded and stacked.',
+                'affordance' => { 'satisfies' => ['laundry'], 'restores' => 60, 'useSeconds' => 45, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => -1.2, 'dy' => 0 }, 'seat' => 'stand' } }, 5.8, 3.9)
   ],
   'staff_room' => [
     v_small_key.call('hatch_key', 'Small key on a nail', v_hatch_pins, 'A small key on a nail, with a paper tag: HATCH.', 6.2, 7)
@@ -1847,16 +2009,16 @@ v_furn = ->(room, piece, name, art, x, y) do
 end
 {
   'room_15' => [['chair', 'eh_lodge_snug_chair_e', 1.75, 1.75], ['bedside', 'eh_lodge_side_table', 3.95, 1.6],
-                ['bed', nil, 5.0, 1.85], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25]],
+                ['bed', nil, 5.0, 1.85], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25], ['coats', 'eh_lodge_coat_rack', 6.6, 1.0]],
   'room_16' => [['chair', 'eh_lodge_snug_chair_e', 2.2, 1.75], ['bed', nil, 3.1, 1.85],
                 ['bedside', 'eh_lodge_side_table', 4.25, 1.6], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25]],
   'room_17' => [['drawers', 'eh_lodge_filing_cabinet_oak', 1.25, 1.25], ['chair', 'eh_lodge_snug_chair_w', 3.85, 1.85],
-                ['bed', nil, 4.6, 1.85], ['bedside', 'eh_lodge_side_table', 5.75, 1.6]],
+                ['bed', nil, 4.6, 1.85], ['bedside', 'eh_lodge_side_table', 5.75, 1.6], ['coats', 'eh_lodge_coat_rack', 7.2, 1.0]],
   'room_18' => [['drawers', 'eh_lodge_filing_cabinet_oak', 2.75, 1.25], ['chair', 'eh_lodge_snug_chair_e', 3.7, 1.85],
                 ['bedside', 'eh_lodge_side_table', 4.3, 1.6], ['bed', nil, 5.4, 1.85]]
 }.each do |room, pieces|
   pieces.each do |piece, art, x, y|
-    names = { 'chair' => 'Chair', 'bedside' => 'Bedside table', 'drawers' => 'Chest of drawers' }
+    names = { 'chair' => 'Chair', 'bedside' => 'Bedside table', 'drawers' => 'Chest of drawers', 'coats' => 'Coat stand' }
     v_objs[room] << (piece == 'bed' ? v_furn_bed.call(room, x, y) : v_furn.call(room, piece, names[piece], art, x, y))
   end
 end
@@ -2033,7 +2195,7 @@ end
         { "id": "v_zadok", "displayName": "Zadok Allen", "npcType": "person", "position": { "x": 7, "y": 4.5 },
           "spriteSheet": "alf_rudd", "spriteVisemes": "assets/characters/alf_rudd_visemes.png", "storyPath": <%= v_ink.call('zadok').to_json %>, "currentKnot": "start",
           "voice": { "name": "Algenib", "style": "A very old man telling what he has seen. Gravelly, grave and slow.", "language": "en-GB" },
-          "nonCombatant": true,
+          "nonCombatant": true, <%= v_life_fields.call('zadok') %>
           <%# He goes home before the last bell (his Z5b line): hidden once pq_last_bell is set, and on any later visit. %>
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "setVisible": false },
@@ -2070,6 +2232,7 @@ end
         <%= v_lantern.call('lantern_landing_1_w', 'to the lobby', 1.1, 3.05).to_json %>,
         <%= v_lantern.call('lantern_landing_1_e', 'further along the Landing', 8.15, 3.05).to_json %>,
         { "type": "safe", "id": "hk_trolley", "name": "Housekeeping trolley", "takeable": false, "sprite": "cleaning_trolley1", "position": { "x": 6, "y": 3 }, "locked": false,
+          "affordance": { "satisfies": ["rooms"], "restores": 60, "useSeconds": 40, "capacity": 1, "useFrom": { "dx": -1, "dy": 0 }, "seat": "stand" },
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
@@ -2108,8 +2271,8 @@ end
             <%= v_logger.merge('id' => 'v_hk_logger').to_json %>,
             <%# With it, a capture log for a role that has none, unless Samira has already given one (v_log_given). %>
             <%= v_capture_log.merge('id' => 'v_hk_capture_log').to_json %> ],
-          "behavior": { "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
-            "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } },
+          <%# Office life: needs, not a patrol (a person with needs cannot patrol). Her post is here, by rooms 16 and 17. %>
+          <%= v_life_fields.call('housekeeper') %>
           <%# The storm at 35: Zadok's warning reaches a player who never goes to the kitchen or talks to her again (text only). %>
           <%# Re-checked after the delay and when a held bark is released: dropped once the squall is in (a jump past 55), %>
           <%# once Zadok has said it himself, or once she has said her 35 line in a chat. Shown, it sets v_hk_rain_said. %>
