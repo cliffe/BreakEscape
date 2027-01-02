@@ -239,18 +239,6 @@
    "name": "items",
    "objects": [
     {
-     "gid": 1004,
-     "height": 35,
-     "id": 1,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "x": 66,
-     "y": 43
-    },
-    {
      "gid": 1001,
      "height": 17,
      "id": 2,
@@ -305,8 +293,8 @@
      "type": "",
      "visible": true,
      "gid": 6000,
-     "x": 232,
-     "y": 19,
+     "x": 294,
+     "y": 35,
      "width": 23,
      "height": 18
     },
