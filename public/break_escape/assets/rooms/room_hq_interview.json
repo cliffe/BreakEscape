@@ -653,7 +653,7 @@
      "visible": true,
      "gid": 6004,
      "x": 240,
-     "y": 240,
+     "y": 237,
      "width": 15,
      "height": 12
     }
@@ -6187,7 +6187,7 @@
   {
    "columns": 10,
    "firstgid": 5000,
-   "image": "../art_holding/camp_l/interview/room_hq_interview_art.png",
+   "image": "../art_holding/camp_l/interview/room_hq_interview_art_greytop.png",
    "imageheight": 320,
    "imagewidth": 320,
    "margin": 0,

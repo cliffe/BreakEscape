@@ -418,7 +418,7 @@ export const ART_SETS = {
         when: (s) => Object.values(s.rooms || {}).some(r => r?.type === 'room_hq_interview'),
         files: [
             tilemapTiledJSON('room_hq_interview_art', 'rooms/room_hq_interview_art.json'),
-            image('camp_l_interview_floor', 'art_holding/camp_l/interview/room_hq_interview_art.png'),
+            image('camp_l_interview_floor', 'art_holding/camp_l/interview/room_hq_interview_art_greytop.png'),
             image('camp_l_bench_blanket', 'art_holding/camp_l/objects/camp_l_bench_blanket.png'),
             image('camp_l_bucket', 'art_holding/camp_l/objects/camp_l_bucket.png'),
             image('camp_l_paper_cup', 'art_holding/camp_l/objects/camp_l_paper_cup.png'),
