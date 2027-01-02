@@ -4633,7 +4633,7 @@
                 "name": "Desk notes",
                 "takeable": false,
                 "readable": true,
-                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the staff network, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on the staff network too."
+                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too."
               }
             ]
           },
@@ -6135,10 +6135,10 @@
             "takeable": false,
             "networkJack": true,
             "network": "office_lan",
-            "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
+            "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.",
             "plantedSprite": "pi_cluster1",
-            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
-            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi."
+            "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\"."
           },
           {
             "type": "pc",
@@ -7203,7 +7203,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "dolphin3"
+              "password": "silver0"
             },
             "currentKnot": "start",
             "chatter": {
@@ -9225,7 +9225,7 @@
             "locked": true,
             "lockType": "password",
             "lockFirst": true,
-            "requires": "dolphin3",
+            "requires": "silver0",
             "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
@@ -13071,7 +13071,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 20 March.'",
+            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 5 March.'",
             "observations": "A photo propped against Hargreaves's phone on her desk."
           },
           {
@@ -13287,7 +13287,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "anchorview"
+              "password": "ambergarden"
             },
             "captureProof": [
               {
@@ -13592,6 +13592,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_forum_log",
                 "name": "Forum sign-in log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The forum's sign-in history.",
                 "minigameData": {
@@ -13615,6 +13616,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_forum_mail_log",
                 "name": "Forum mailer log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
                 "minigameData": {
@@ -13719,6 +13721,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_doorctl_log",
                 "name": "Reader log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The door controller's reader log.",
                 "_comment": "The same door log as the office panel and the vestry reader (logSource lodge_door_log), reached over the network: one pick a game, whichever terminal is used.",
@@ -13786,7 +13789,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "anchorview",
+            "requires": "ambergarden",
             "contents": [
               {
                 "type": "notes",
@@ -13913,7 +13916,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: anchorview"
+                "text": "PC: ambergarden"
               },
               {
                 "type": "notes",
@@ -13988,7 +13991,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: anchorview"
+            "text": "S. Doyle. PC: ambergarden"
           },
           {
             "type": "ops_log_terminal",
@@ -17013,7 +17016,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "20 March",
+                    "date": "5 March",
                     "fact": "lodge_hargreaves_date",
                     "hideIf": [
                       "lodge_hargreaves_going_private",
@@ -18084,7 +18087,7 @@
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 20 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 5 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -28432,7 +28435,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "dolphin3",
+        "password": "silver0",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28451,7 +28454,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "anchorview",
+        "password": "ambergarden",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28470,7 +28473,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "anchorview",
+        "password": "ambergarden",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28559,7 +28562,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "dolphin3",
+        "password": "silver0",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28578,7 +28581,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "anchorview",
+        "password": "ambergarden",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28597,7 +28600,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "anchorview",
+        "password": "ambergarden",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28687,7 +28690,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "dolphin3",
+        "password": "silver0",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28706,7 +28709,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "anchorview",
+        "password": "ambergarden",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28725,7 +28728,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "anchorview",
+        "password": "ambergarden",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -30855,7 +30858,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "20 March",
+                          "date": "5 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -32127,7 +32130,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 20 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 5 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -44795,11 +44798,11 @@
                   "y": 4.1
                 },
                 "takeable": false,
-                "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
+                "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.",
                 "networkJack": true,
-                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi.",
+                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\".",
                 "plantedSprite": "pi_cluster1",
-                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+                "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
                 "jackPlanted": false
               },
               {
@@ -51052,7 +51055,7 @@
               {
                 "id": "lodge_hargreaves_cat_photo",
                 "name": "Cat photo",
-                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 20 March.'",
+                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 5 March.'",
                 "type": "notes",
                 "sprite": "eh_photo_print",
                 "position": {
@@ -51736,7 +51739,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: anchorview",
+                    "text": "PC: ambergarden",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -51811,7 +51814,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: anchorview",
+                "text": "S. Doyle. PC: ambergarden",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -54142,7 +54145,7 @@
             {
               "id": "lodge_desk_pc_notes",
               "name": "Desk notes",
-              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the staff network, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on the staff network too.",
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too.",
               "type": "text_file",
               "readable": true,
               "takeable": false
@@ -54247,6 +54250,7 @@
               "id": "lodge_forum_log",
               "name": "Forum sign-in log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54270,6 +54274,7 @@
               "id": "lodge_forum_mail_log",
               "name": "Forum mailer log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54333,6 +54338,7 @@
               "id": "lodge_doorctl_log",
               "name": "Reader log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "logSource": "lodge_door_log"
@@ -54642,6 +54648,7 @@
               "id": "lodge_forum_log",
               "name": "Forum sign-in log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54665,6 +54672,7 @@
               "id": "lodge_forum_mail_log",
               "name": "Forum mailer log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -54728,6 +54736,7 @@
               "id": "lodge_doorctl_log",
               "name": "Reader log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "logSource": "lodge_door_log"
@@ -57065,7 +57074,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "20 March",
+                          "date": "5 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone.",
                           "hideIf": [
@@ -58337,7 +58346,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 20 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 5 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
