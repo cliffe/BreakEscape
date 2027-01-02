@@ -97,7 +97,7 @@ export const MUSIC_CONFIG = {
         },
 
         'spy-action': {
-            displayName: 'Action',
+            displayName: 'Spy Action',
             shuffle: 'shuffle',
             tracks: [
                 { title: 'Cold Bond Circuit',   file: 'SpyAction/Cold Bond Circuit.mp3' },
