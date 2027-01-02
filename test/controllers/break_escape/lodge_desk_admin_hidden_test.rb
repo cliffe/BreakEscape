@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'cgi'
 
 module BreakEscape
   # EH1 front desk: the desk PC has a settings file that holds its administrator's password. Until a
@@ -69,9 +70,104 @@ module BreakEscape
         'display name' => admin['displayName'] }
     end
 
+    # Each value as written, HTML-escaped (the page) and JSON-escaped (a reply or an inline script).
     def found_in_reply
       text = response.body.downcase
-      secrets.select { |_, value| text.include?(value.downcase) }.keys
+      secrets.select do |_, value|
+        [value, CGI.escapeHTML(value), value.to_json[1..-2]].any? { |form| text.include?(form.downcase) }
+      end.keys
+    end
+
+    # An empty value would match every reply, and a missing one could not be searched for.
+    def assert_secrets_present
+      blank = secrets.count { |_, value| !value.is_a?(String) || value.strip.empty? }
+      assert_equal 0, blank, "#{blank} of the three searched values missing or empty"
+    end
+
+    def refused(reply, status)
+      refute_shown(reply)
+      assert_equal status, response.status, "#{reply} reply: status"
+    end
+
+    CAPTURE_SCREENS = %w[signin password].freeze
+
+    def captured_passwords(screen)
+      get path('captured_passwords'), params: { screen: screen, target: PC, hints: 1 }
+    end
+
+    def captured_passwords_show_nothing(stage)
+      CAPTURE_SCREENS.each do |screen|
+        captured_passwords(screen)
+        refused("captured passwords (#{screen}, #{stage})", 200)
+      end
+    end
+
+    def room_objects(list)
+      Array(list).flat_map { |obj| [obj] + room_objects(obj['contents']) }
+    end
+
+    # The routes that refuse the desk account, or have nothing held yet.
+    def refusals_before_the_file(foothold)
+      { 'pc' => PC, 'foothold' => foothold }.compact.each do |route, id|
+        post path('network/confirm'), params: { route => id, finding_id: FINDING }, as: :json
+        refused("confirm by #{route}", 404)
+        post path('network/technique'), params: { route => id, finding_id: FINDING, item_id: 'any_card' }, as: :json
+        refused("technique by #{route}", 404)
+      end
+      post path('harvest_credentials'), params: { pc_id: PC }, as: :json
+      refused('harvest', 422)
+      assert_equal 'not_admin', response.parsed_body['reason'], 'harvest reply: reason'
+    end
+
+    def scan_the_desk_pc(foothold)
+      # Nothing listens on the desk PC today. If that changes, its services are checked here too.
+      post path('network/scan'), params: { foothold: foothold, host_id: PC }, as: :json
+      refute_shown 'desk PC scan'
+      if response.successful?
+        services = Array(response.parsed_body.dig('host', 'services')).filter_map { |s| s['name'] }
+        services.each_with_index do |service, i|
+          send_to "desk PC service check #{i + 1}", 'network/check', { foothold: foothold, host_id: PC, service: service }
+        end
+      else
+        assert_equal 'not_needed', response.parsed_body['reason'], 'desk PC scan reply: reason'
+        post path('network/check'), params: { foothold: foothold, host_id: PC, service: 'smb' }, as: :json
+        refused('desk PC service check', 404)
+      end
+    end
+
+    def other_sign_in_pcs
+      objects = @game.scenario_data['rooms'].values.flat_map { |room| Array(room['objects']) }
+      pcs = objects.select { |o| BreakEscape::Game.login_pc?(o) }.filter_map { |o| o['id'] } - [PC]
+      assert pcs.any?, 'no other sign-in PC'
+      served = pcs.each_with_index.count do |pc, i|
+        get path('login_accounts'), params: { pc_id: pc }
+        refute_shown("sign-in picker #{i + 1}")
+        assert_includes [200, 403, 404], response.status, "sign-in picker #{i + 1} reply: status"
+        response.successful?
+      end
+      assert served.positive?, "none of #{pcs.size} sign-in pickers was served"
+    end
+
+    def other_replies
+      fetch 'writable cards', 'writable_cards'
+      fetch 'objectives', 'objectives'
+      fetch 'technique deductions', 'technique_deductions'
+      fetch 'technique hints', 'technique_hints'
+
+      room = @game.find_login_pc(PC)[:room_id]
+      people = Array(@game.scenario_data['rooms'][room]['npcs'])
+               .select { |n| n['storyPath'].present? && !n.to_json.include?('ded_l_secretary_line') }
+      assert people.any?, 'no one with a story at the desk'
+      people.each_with_index { |npc, i| fetch "ink #{i + 1}", 'ink', npc: npc['id'] }
+
+      readers = @game.scenario_data['rooms'].values.flat_map { |r| room_objects(r['objects']) }
+                     .select { |o| o['type'] == 'ops_log_terminal' }.filter_map { |o| o['id'] } - [LOG]
+      assert readers.any?, 'no other log reader'
+      readers.each_with_index do |reader, i|
+        get path('log_rows'), params: { object_id: reader }
+        refute_shown("log reader #{i + 1}")
+        assert_includes [200, 404], response.status, "log reader #{i + 1} reply: status"
+      end
     end
 
     def refute_shown(reply)
@@ -127,6 +223,7 @@ module BreakEscape
       fetch 'remote sign-in picker', 'login_accounts', pc_id: PC, foothold: foothold if foothold
       post path('login'), params: { pc_id: PC, username: account(DESK)['creds']['username'], password: 'wrong' }, as: :json
       refute_shown 'wrong sign-in'
+      captured_passwords_show_nothing 'before signing in'
       assert sign_in(DESK), 'sign-in: the desk account could not sign in'
       refute_shown 'sign-in'
       fetch 'desk PC contents', "container/#{PC}"
@@ -136,6 +233,12 @@ module BreakEscape
       fetch 'network after signing in', 'network', foothold: foothold if foothold
       send_to 'other looks', 'network/look', { pc: PC, via: %w[sudo cron perms] }
       fetch 'game after signing in', 'scenario'
+      captured_passwords_show_nothing 'signed in'
+      refusals_before_the_file(foothold)
+      scan_the_desk_pc(foothold)
+      other_sign_in_pcs
+      other_replies
+      captured_passwords_show_nothing 'after the other routes'
     end
 
     def read_the_file
@@ -148,6 +251,7 @@ module BreakEscape
       assert roles.any?, 'the scenario gives no player roles'
       roles.each do |role|
         build_game(role)
+        assert_secrets_present
         hand_over
         before_the_file(plant_drop_box)
 
@@ -156,6 +260,15 @@ module BreakEscape
         found = found_in_reply
         assert found.include?('password') && found.include?('account name'),
                "#{role}: look reply gives only #{found.inspect}"
+        CAPTURE_SCREENS.each do |screen|
+          captured_passwords(screen)
+          assert_response :success, "#{role}: captured passwords (#{screen}) status"
+          assert found_in_reply.include?('password'), "#{role}: captured passwords (#{screen}) lacks the password"
+        end
+        # The keyring is meant to name what the player now holds, so the display name search can hit.
+        get path('keyring')
+        assert_response :success, "#{role}: keyring status"
+        assert found_in_reply.include?('display name'), "#{role}: keyring lacks the display name"
         assert sign_in(ADMIN), "#{role}: the administrator could not sign in"
       end
     end
