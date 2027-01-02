@@ -256,7 +256,7 @@ export const ROOM_MAPS = [
     tilemapTiledJSON('room_pnw_checkpoint', 'rooms/room_pnw_checkpoint.json'), // m07 PNW Grid security checkpoint: guard counter, muster board, screening lane (2x2 GU)
     tilemapTiledJSON('room_pnw_ops', 'rooms/room_pnw_ops.json'), // m07 PNW Grid operations floor: video wall, substation map, console rows, supervisor's dais (2x2 GU)
     tilemapTiledJSON('room_pnw_servers', 'rooms/room_pnw_servers.json'), // m07 PNW Grid server hall: rack rows, SCADA backup server, VM terminal, relay (2x2 GU)
-    tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'), // m07 PNW Grid SCADA control: mimic board, countdown, master desk (2x1 GU, 10x6)
+    tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'), // m07 PNW Grid SCADA control, painted (camp_d): its floor sheet and props load with art set m07_scada (10x6)
     tilemapTiledJSON('room_pnw_genhall', 'rooms/room_pnw_genhall.json'), // m07 PNW Grid backup generation hall: ATS-1, gensets, day tank (4x2 GU, 20x10)
     tilemapTiledJSON('room_pnw_vault', 'rooms/room_pnw_vault.json'), // m07 PNW Grid cable vault: cable ladder, splice, trench (2x1 GU, 10x6)
     tilemapTiledJSON('room_m09_dock', 'rooms/room_m09_dock.json'), // m09 Mountain States Records & Retention loading dock yard: shutter, guard hut desk, pallets, fence (2x2 GU)
@@ -432,7 +432,9 @@ export function preload() {
     this.load.image('room_pnw_scada', 'tiles/rooms/room_pnw_scada.png'); // m07 PNW Grid: dark anti-static tiles
     this.load.image('room_pnw_genhall_w', 'tiles/rooms/room_pnw_genhall_w.png'); // m07 PNW Grid: generation hall epoxy, west half
     this.load.image('room_pnw_genhall_e', 'tiles/rooms/room_pnw_genhall_e.png'); // m07 PNW Grid: generation hall epoxy, east half
+    this.load.image('room_pnw_genhall_grime', 'tiles/grime/room_pnw_genhall_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_pnw_vault', 'tiles/rooms/room_pnw_vault.png'); // m07 PNW Grid: wet concrete, cable trench
+    this.load.image('room_pnw_vault_grime', 'tiles/grime/room_pnw_vault_grime.png'); // grime layer (lth_rooms/tools/grime.py)
     this.load.image('room_m09_dock', 'tiles/rooms/room_m09_dock.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_front', 'tiles/rooms/room_m09_front.png'); // m09 Mountain States Records & Retention sheet
     this.load.image('room_m09_stacks_w', 'tiles/rooms/room_m09_stacks_w.png'); // m09 Mountain States Records & Retention sheet
