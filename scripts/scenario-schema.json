@@ -95,7 +95,7 @@
     "outdoorLoadAhead": {
       "type": "boolean",
       "default": false,
-      "description": "Outdoor rooms load one open join further ahead of the player, capped at 6 unvisited rooms. Off by default."
+      "description": "Outdoor areas load ahead of the player: through open joins one step further, and through plain doorways between outdoor areas the area beyond loads in the background; a gap doorway then opens by itself."
     },
     "runWhilePreviewed": {
       "type": "boolean",

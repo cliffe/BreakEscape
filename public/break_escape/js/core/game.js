@@ -3544,7 +3544,7 @@ export async function create() {
     // Room preload: build the rooms joined to this one by unlocked doors, dormant, one at a time.
     // Off unless the scenario or ?preload=1 turns it on, so every other game is unchanged.
     window.roomWake?.install?.();   // wake on door open (S3b); does nothing unless preload is on
-    if (window.roomPreload?.enabled?.() && typeof window.loadRoom === 'function') {
+    if (window.roomPreload?.plans?.() && typeof window.loadRoom === 'function') {
         window.roomPreload.previewFrom([startRoomId], { load: (id) => window.loadRoom(id, { preview: true }) })
             .catch((e) => console.error('Room preload plan failed:', e));
     }
