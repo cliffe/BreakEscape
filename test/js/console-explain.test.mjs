@@ -151,6 +151,7 @@ const SKIP = {
 "Find out why it is switched off, then scan it again."
 "Select a module first: use <module>"
 "none set: set RHOSTS <address>"
+"none set: set SESSION <number>"
 "Type search on its own to list them all."
 "Your attacks are listed here once a check finds a vulnerability they match: db_nmap -sV --script vuln -p <port> <host>"
 "You have no attacks yet. Techniques you learn in the mission are listed here."
@@ -564,6 +565,9 @@ const SAMPLES = {
     'options-head': () => [plain('  Name    Current Setting  Required  Description')],
     'search-head': () => [plain('   #  Name             Disclosure Date  Rank    Check  Description')],
     'sessions-head': () => [plain('   Id  Name  Type           Information                   Connection')],
+    'step-run': v => [tool('[*]', ` Running against session ${v.n} (${v.user} @ ${v.host})`)],
+    'step-admin': v => [[{ text: '[+]', cls: 'ok' }, { text: ` Session ${v.n} is now an admin session (root @ ${v.host})` }]],
+    'step-already': v => [tool('[*]', ` Session ${v.n} is already an admin session (root @ ${v.host})`)],
     'mark-info': v => [tool('[*]', ` ${v.addr}:${v.port} - Running ${v.name}`)],
     'mark-good': v => [tool('[+]', ` ${v.addr}:${v.port} - f1 is real.`)],
     'mark-bad': v => [tool('[-]', ` ${v.addr}:${v.port} - Connection timed out`), tool('[-]', ' Exploit failed: wrong variant.')],

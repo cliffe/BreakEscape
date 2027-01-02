@@ -100,11 +100,11 @@ import { allHeldTried } from './hail-mary.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
-import { assistantSettings } from './mythos.js';
-import { TerminalRenderer } from './network-view-terminal.js';
+import { assistantSettings, roleTokens, worksOnMachines, fillLine } from './mythos.js';
+import { TerminalRenderer, keptPrompt } from './network-view-terminal.js';
 import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
-import { commandFor } from './terminal-grammar.js';
+import { commandFor, sessionNowNeeded } from './terminal-grammar.js';
 import { startDay } from './terminal-addresses.js';
 import { cleanLookPaths } from './cli-gen/local-look.js';
 import { systemFor } from './cli-gen/session-fs.js';
@@ -292,6 +292,9 @@ export class NetworkViewMinigame extends MinigameScene {
         this.learnHint = typeof params?.learnHint === 'string' ? params.learnHint.trim() : '';
         // The mission's assistant (`networkView.assistant`, mythos.js), and the machine a cast from the room opened this view at
         this.assistant = assistantSettings(params?.assistant);
+        // Mythos reads mail on a held machine (systems/mythos-mailbox.js), only where the mission casts at people
+        this.mailbox = null;
+        if (this.assistant?.people) this.loadMailbox();
         nameHosts(!!this.assistant);
         this.castTarget = typeof params?.castTarget === 'string' && params.castTarget ? params.castTarget : null;
         // Looking round a signed-in machine: the PCs with a look out, and the looks answered here
@@ -368,6 +371,8 @@ export class NetworkViewMinigame extends MinigameScene {
             refetch: () => this.refetchAfterOps(),
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
+            // Keyed on people, not the module: the renderer keeps this ctx, and the module loads after it mounts
+            ...(this.assistant?.people ? { mailWaiting: (rowId) => this.mailWaitingOn(rowId), readMail: (rowId) => this.readMail(rowId) } : {}),
             hailClear: () => this.hailClear(),
             // The console's Stop, `stop` and Ctrl+C: the button's own stop
             stopRun: () => { if (this.hail?.running) this.hail.fromConsole = true; this.stopHail(); },
@@ -805,7 +810,8 @@ export class NetworkViewMinigame extends MinigameScene {
             ...(this.learnHint ? { learnHint: this.learnHint } : {}),
             failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
-            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}) }, hail: this.hail } : {}),
+            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}),
+                ...(this.assistant.people ? { people: true, ...roleTokens(this.assistant, window.gameScenario, window.gameState?.globalVariables?.player_role) } : {}) }, hail: this.hail } : {}),
             footholdId: this.footholdId
         };
     }
@@ -1017,7 +1023,12 @@ export class NetworkViewMinigame extends MinigameScene {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.logView(offer), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
+        recordResult(log, offer, said, this.logView(offer), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode ?? this.leftAtMsf() });
+    }
+
+    /** Panels have no prompt of their own: the log's lines are worded for a console left at msf. */
+    leftAtMsf() {
+        return keptPrompt(this.footholdId || this.view?.id) === 'msf' ? { prompt: 'msf' } : null;
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -1572,9 +1583,10 @@ export class NetworkViewMinigame extends MinigameScene {
             // While set, Panels keep the Use button busy through the check this press sends
             this.running = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding ?? null;
             // `halted`: a Hail Mary stopped while the check was out sends no attack after it
-            const send = (o, i) => (i > 0 && halted?.()
-                ? Promise.resolve({ sent: false, halted: true })
-                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode }));
+            const send = (o, i) => {
+                if (i > 0 && (halted?.() || this.sayNeedsSession(offer, mode))) return Promise.resolve({ sent: false, halted: true });
+                return this.perform(o, { echo: i === 0 ? said : '', hail: !!halted, mode });
+            };
             return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
@@ -1611,6 +1623,9 @@ export class NetworkViewMinigame extends MinigameScene {
      * never spends more than the figure asked about, whatever the price has become since.
      */
     hailPress(rowId) {
+        if (!this.mayHailMachines()) return;
+        // A mail run is still going: say so, and start nothing. A hail run's own Stop stays live
+        if (!this.hail?.running && this.mailbox?.mythosBusy()) { this.mailbox.sayBusy(); return; }
         if (this.hail?.running || !this.assistant) { this.startHailPress(rowId); return; }
         if (this._askingPrice) return;
         const price = scenePrice(this, rowId);
@@ -1643,7 +1658,56 @@ export class NetworkViewMinigame extends MinigameScene {
     hailClear() { hailClear(this); }
 
     /** Every matching attack on one machine, one at a time, through the Run button's own path. */
-    runHail(rowId, opts) { return runHail(this, rowId, opts); }
+    runHail(rowId, opts) { return this.mayHailMachines() ? runHail(this, rowId, opts) : Promise.resolve(null); }
+
+    /** False only for a role whose assistant works on people and not machines. */
+    mayHailMachines() {
+        const a = this.assistant;
+        return !a?.people || worksOnMachines({ ...a, ...roleTokens(a, window.gameScenario, window.gameState?.globalVariables?.player_role) });
+    }
+
+    // ----- Mythos reads mail on a held machine (systems/mythos-mailbox.js, loaded where people is on) -----
+
+    loadMailbox() {
+        import('../../systems/mythos-mailbox.js').then((m) => {
+            if (this._reported) return;
+            this.mailbox = m;
+            this._onMailRead = () => { this.clearMailLine(); this.redraw(); };
+            // Through the scene's own list, so closing it removes the listener
+            this.addEventListener(window, 'mythos-mail-read', this._onMailRead);
+            this.addEventListener(window, 'mythos-mail-known', this._onMailRead);
+            this.redraw();
+        }).catch((e) => console.warn('[network-view] the mail reader did not load', e));
+    }
+
+    /** Unread mail on a machine the player holds, as far as the page knows; 0 while any Mythos run is on. */
+    mailWaitingOn(rowId) {
+        const m = this.mailbox;
+        const row = m ? this.allRows().find(r => r.id === rowId) : null;
+        if (!row?.session || this.hail?.running || this._askingMail || m.mythosBusy()) return 0;
+        return m.mailWaiting(rowId);
+    }
+
+    /** The row's "can't read the mail there" line goes once it is asked again, or the mail has been read. */
+    clearMailLine() { if (this.hail?.mailLine) this.hail = null; }
+
+    /** The row's "Read its mail": mythos-mailbox.js offerMail, the same as the cast at it. */
+    readMail(rowId) {
+        const m = this.mailbox;
+        if (!m || this._askingMail || !this.mailWaitingOn(rowId)) return;
+        this._askingMail = true;
+        this.clearMailLine();
+        this.redraw();
+        Promise.resolve()
+            .then(() => m.offerMail({ host: rowId }, machineName(this.allRows().find(r => r.id === rowId)), { onDone: () => this.redraw() }))
+            .then((got) => {
+                // Refused or no answer: offerMail says nothing, so the row does
+                if (got !== 'none' || this._reported || this.hail?.running) return;
+                this.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', mailLine: true, message: fillLine('mailUnread', { name: this.assistant.name }) };
+            })
+            .catch((e) => console.warn('[network-view] the mail offer failed', e))
+            .finally(() => { this._askingMail = false; this.redraw(); });
+    }
 
     /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
     startCast() {
@@ -1667,6 +1731,19 @@ export class NetworkViewMinigame extends MinigameScene {
         window.networkLinks?.open?.(footholdId);
         queueCast(null);
         this.handedOver();
+    }
+
+    /**
+     * A Console `run` whose check has just shown that the attack runs inside a session, with no SESSION set: says so as
+     * `run` does when that is known beforehand, and the attack is not sent. `mode` is the Console's own (none in Panels).
+     */
+    sayNeedsSession(offer, mode) {
+        const said = sessionNowNeeded(this.terminalView(), mode, offer);
+        const log = said ? this.opsLog(true) : null;
+        if (!log) return false;
+        said.forEach((text, i) => appendLine(log, [{ text, cls: i ? 'note' : 'bad' }]));
+        this.resyncTerminal();
+        return true;
     }
 
     /** A Run the guard turned away (no request for the attack went out): said in the log and on the screen, with what to do. */

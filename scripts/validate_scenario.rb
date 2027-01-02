@@ -13986,10 +13986,100 @@ def check_player_roles(json_data)
         issues << "❌ ERROR: '#{at}/startGlobals' sets player_role; the server writes it from the pick."
       elsif server_owned.include?(name)
         issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which the server writes for another purpose."
-      elsif !declared.key?(name)
+      elsif !declared.key?(name) && name != assistant_tokens_global(json_data)
+        # The assistant's tokens global has its own message (check_assistant_uses)
         issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which globalVariables does not declare (it would be ignored)."
       end
     end
+  end
+  issues
+end
+
+# A feed profile's `npc` (Mythos at a person): a room NPC, and at most one profile per NPC.
+def check_profile_npcs(json_data)
+  social = json_data.is_a?(Hash) ? json_data['social'] : nil
+  osint = social.is_a?(Hash) ? social['osint'] : nil
+  sites = osint.is_a?(Hash) ? osint['sites'] : nil
+  return [] unless sites.is_a?(Array)
+
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values.grep(Hash) : []
+  room_npcs = rooms.flat_map { |r| Array(r['npcs']).grep(Hash).map { |n| n['id'] } }.to_set
+  seen = {}
+  issues = []
+  sites.grep(Hash).each_with_index do |site, si|
+    Array(site['profiles']).each_with_index do |prof, pi|
+      next unless prof.is_a?(Hash) && prof.key?('npc')
+
+      at = "social/osint/sites[#{si}]/profiles[#{pi}]/npc"
+      npc = prof['npc']
+      if !npc.is_a?(String) || !room_npcs.include?(npc)
+        issues << "❌ ERROR: '#{at}' names #{npc.inspect}, which is not an NPC in any room."
+      elsif seen[npc]
+        issues << "⚠️ WARNING: '#{at}' names '#{npc}', as #{seen[npc]} does: the assistant reads the first."
+      else
+        seen[npc] = at
+      end
+    end
+  end
+  issues
+end
+
+# The assistant's tokensGlobal name, or nil (networkView.assistant may be true, an object or absent).
+def assistant_tokens_global(json_data)
+  view = json_data.is_a?(Hash) ? json_data['networkView'] : nil
+  assistant = view.is_a?(Hash) ? view['assistant'] : nil
+  assistant.is_a?(Hash) && assistant['tokensGlobal'].is_a?(String) ? assistant['tokensGlobal'] : nil
+end
+
+# Mythos at a person (networkView.assistant.people, playerRoles[].assistantUses; MYTHOS_PEOPLE.md 6.2).
+# assistantUses counts only where people is true: a people-only role elsewhere would get a Mythos that
+# still hacks machines, so it is an error. A role that sets the tokens global needs it declared, or the
+# count is ignored. A role that starts above the default with no assistantUses gets that many tokens for
+# machines: a warning, since it is usually a people role that forgot its uses.
+def check_assistant_uses(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['playerRoles'].is_a?(Array)
+
+  view = json_data['networkView']
+  raw = view.is_a?(Hash) ? view['assistant'] : nil
+  assistant = raw == true ? {} : raw
+  assistant = nil unless assistant.is_a?(Hash)
+  people = assistant && assistant['people'] == true
+  tokens_global = assistant_tokens_global(json_data)
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  default_start =
+    if tokens_global && declared[tokens_global].is_a?(Numeric) then declared[tokens_global]
+    elsif assistant && assistant['tokens'].is_a?(Integer) then assistant['tokens']
+    else 3200
+    end
+  issues = []
+  json_data['playerRoles'].each_with_index do |role, idx|
+    next unless role.is_a?(Hash)
+
+    at = "playerRoles[#{idx}]"
+    uses = role['assistantUses']
+    if role.key?('assistantUses')
+      if !assistant
+        issues << "⚠️ WARNING: '#{at}/assistantUses' is set, but the mission has no networkView.assistant, so it does nothing."
+      elsif !people && Array(uses).include?('people') && !Array(uses).include?('machines')
+        issues << "❌ ERROR: '#{at}/assistantUses' is people only, but networkView.assistant.people is not true: " \
+                  'the assistant would still work only on machines for this role. Set people: true or drop assistantUses.'
+      elsif !people
+        issues << "⚠️ WARNING: '#{at}/assistantUses' does nothing without networkView.assistant.people: true."
+      end
+    end
+    start = role['startGlobals'].is_a?(Hash) ? role['startGlobals'] : {}
+    next unless tokens_global && start.key?(tokens_global)
+
+    unless declared.key?(tokens_global)
+      issues << "❌ ERROR: '#{at}/startGlobals' sets the assistant's tokens global '#{tokens_global}', " \
+                'which globalVariables does not declare: the role\'s count would be ignored.'
+      next
+    end
+    count = start[tokens_global]
+    next unless count.is_a?(Numeric) && count > default_start && !role.key?('assistantUses')
+
+    issues << "⚠️ WARNING: '#{at}/startGlobals' starts the assistant at #{count} tokens (default #{default_start}) " \
+              'with no assistantUses: that is a raised count for machines and people alike.'
   end
   issues
 end
@@ -14425,6 +14515,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   end
   role_reach_issues, role_reach_lines = role_reach || [[], []]
   player_role_issues += role_reach_issues
+  player_role_issues += report.run_check('common', 'check_assistant_uses') { check_assistant_uses(json_data) }
+  player_role_issues += report.run_check('common', 'check_profile_npcs') { check_profile_npcs(json_data) }
   player_role_issues += report.run_check('common', 'check_carried_record') { check_carried_record(json_data) }
   player_role_issues += report.run_check('common', 'check_start_screens') { StartScreensCheck.check(json_data, repo_root) }
   sprite_set_issues = report.run_check('common', 'check_valid_sprite_sets') { check_valid_sprite_sets(json_data, repo_root) }
