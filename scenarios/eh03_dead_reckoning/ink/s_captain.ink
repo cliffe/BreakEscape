@@ -84,6 +84,13 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
     Captain: Come back if you need me. I'll be here.
     -> hub
 
+// Play A item 3: she sees the player picking her glass case (a once-only lockpick_used_in_view catch). Back to start on
+// the next talk, so a player who has not met her yet still gets her first words and cap_range_told.
+=== caught_case ===
+#exit_conversation
+Captain: That's my case. Leave it be. Its key is in my key cabinet, and Kit keeps the key to that.
+-> start
+
 === card ===
 ~ cap_card_given = true
 #give_item:keycard:master_card

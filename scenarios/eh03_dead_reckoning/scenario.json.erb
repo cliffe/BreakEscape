@@ -2355,7 +2355,12 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 4.5, "y": 5.5 },
           "hiddenIf": "globalVars.s_cap_forward === true",
-          "eventMappings": <%= ([{ 'eventPattern' => 'global_variable_changed:s_cap_forward', 'condition' => 'value === true', 'setVisible' => false, 'fireOnlyWhenLoaded' => true }] + v_ko_rows.call('captain')).to_json %>,
+<%# Play A item 3: picking her glass case while she can see is stopped once, and she says where its key is (the lodge's
+    lockpick_used_in_view catch, with no influence trigger). Once only, so the pick is never
+    shut off for good; a later try goes ahead. Appended last so no earlier index moves. %>
+          "eventMappings": <%= ([{ 'eventPattern' => 'global_variable_changed:s_cap_forward', 'condition' => 'value === true', 'setVisible' => false, 'fireOnlyWhenLoaded' => true }] + v_ko_rows.call('captain') +
+                               [{ 'eventPattern' => 'lockpick_used_in_view', 'conversationMode' => 'person-chat', 'targetKnot' => 'caught_case', 'onceOnly' => true,
+                                  'condition' => "data.lockable && data.lockable.scenarioData && data.lockable.scenarioData.id === 'display_case'" }]).to_json %>,
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "voice": <%= v_voice.fetch('abena_owusu').to_json %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
