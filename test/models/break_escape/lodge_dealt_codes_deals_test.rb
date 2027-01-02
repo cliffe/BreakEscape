@@ -499,15 +499,21 @@ module BreakEscape
       end
       plain = ->(paths) { paths.to_h { |path| [path, ['plain']] } }
       open_clue = {}
-      # The store cupboard and robing chest codes lie in the open in the foyer (printer job list, front desk memo); Gwen's
-      # two cards say the same, so they add nothing while the open copy is there
-      { 'lock:lodge_av_cupboard' => %w[lodge_raffle_printer lodge_printer_jobs lodge_note_store_code],
-        'lock:lodge_robing_chest' => %w[front_desk_pc lodge_robing_chest_memo lodge_note_chest_code] }.each do |id, (pc_id, file, card)|
+      # The desk PC's sign-in card lies in Gwen's drawer beside it. The drawer has no lock, so the card is as open as
+      # the post-it. Only this card: the desk administrator's password (the PC's settings file) has no allowance.
+      _path, gwen_drawer = node_by_id(data, 'lodge_gwen_drawer')
+      unless gwen_drawer['locked'] || gwen_drawer['lockType']
+        open_clue['account:lodge_frontdesk.password'] =
+          plain.call(['room/lodge_foyer:room.objects[lodge_gwen_drawer].contents[lodge_desk_signin_card].text'])
+      end
+      # The store cupboard code (printer job list) and the robing chest code (front desk memo) are open only while their
+      # holder is. Gwen's two cards have no allowance: they keep their text until she gives them.
+      { 'lock:lodge_av_cupboard' => %w[lodge_raffle_printer lodge_printer_jobs],
+        'lock:lodge_robing_chest' => %w[front_desk_pc lodge_robing_chest_memo] }.each do |id, (pc_id, file)|
         _path, pc = node_by_id(data, pc_id)
         next if pc['locked'] || pc['lockType']
 
-        open_clue[id] = plain.call(["room/lodge_foyer:room.objects[#{pc_id}].contents[#{file}].text",
-                                    "room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[#{card}].text"])
+        open_clue[id] = plain.call(["room/lodge_foyer:room.objects[#{pc_id}].contents[#{file}].text"])
       end
       out = { 'lock:lodge_till' => plain.call(till),
               'lock:lodge_av_laptop' => plain.call([booking]), 'account:ded_l_menon.password' => plain.call([booking]),

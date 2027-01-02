@@ -29,7 +29,9 @@ module BreakEscape
         'account:ded_l_secretary.password',
         'account:ded_l_steward.password',
         'account:ded_l_wrona.password',
+        'account:lodge_desk_admin.password',
         'account:lodge_doorctl_admin.password',
+        'account:lodge_frontdesk.password',
         'account:lodge_saltgate_maint.password',
         'lock:lodge_av_cupboard',
         'lock:lodge_av_laptop',
@@ -52,6 +54,14 @@ module BreakEscape
         'account:ded_l_secretary.password' => [
           'rooms.lodge_office.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'rooms.lodge_office.objects[lodge_siobhan_postit].text'
+        ],
+        # The desk PC's settings file, read in a look round from a desk session (never served before that)
+        'account:lodge_desk_admin.password' => [
+          'rooms.lodge_foyer.objects[front_desk_pc].services[0].weaknesses[desk_conf_password].look.lines[3]'
+        ],
+        # The sign-in card in Gwen's unlocked drawer, beside the desk PC
+        'account:lodge_frontdesk.password' => [
+          'rooms.lodge_foyer.objects[lodge_gwen_drawer].contents[lodge_desk_signin_card].text'
         ],
         'account:lodge_saltgate_maint.password' => [
           'rooms.lodge_bar.objects[lodge_bar_pc].contents[lodge_saltgate_visit_sheet].text'
@@ -106,6 +116,7 @@ module BreakEscape
         ['account:ded_l_secretary.password', 'lock:lodge_siobhan_pc']
       ],
       'login_accepts' => {
+        'front_desk_pc' => ['lodge_desk_admin', 'lodge_frontdesk'],
         'lodge_bar_pc' => ['ded_l_barman'],
         'lodge_doorctl_pc' => ['ded_l_secretary', 'lodge_doorctl_admin', 'lodge_saltgate_maint'],
         'lodge_forum_pc' => ['ded_l_menon', 'ded_l_secretary'],
@@ -117,15 +128,16 @@ module BreakEscape
           'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'room/lodge_office:room.objects[lodge_siobhan_postit].text'
         ],
+        # The drawer has no lock, so the card lies open in the room, as Siobhan's post-it does
+        'account:lodge_frontdesk.password' => [
+          'room/lodge_foyer:room.objects[lodge_gwen_drawer].contents[lodge_desk_signin_card].text'
+        ],
+        # Gwen's slip and card keep their text until she gives them (withholdTextUntilGiven), so neither is
+        # served with the room. The chest code's other copy, the desk memo, is behind the desk PC's sign-in.
         'lock:lodge_av_cupboard' => [
-          'room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[lodge_note_store_code].text',
           'room/lodge_foyer:room.objects[lodge_raffle_printer].contents[lodge_printer_jobs].text'
         ],
         'lock:lodge_av_laptop' => ['room/lodge_office:room.objects[lodge_booking_sheet].text'],
-        'lock:lodge_robing_chest' => [
-          'room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[lodge_note_chest_code].text',
-          'room/lodge_foyer:room.objects[front_desk_pc].contents[lodge_robing_chest_memo].text'
-        ],
         'lock:lodge_siobhan_pc' => [
           'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'room/lodge_office:room.objects[lodge_siobhan_postit].text'
@@ -149,6 +161,7 @@ module BreakEscape
         ]
       },
       'container_status' => {
+        'front_desk_pc' => 403,
         'lectern_laptop' => 403,
         'lodge_av_cupboard' => 403,
         'lodge_av_laptop' => 403,
