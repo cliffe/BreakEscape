@@ -614,7 +614,14 @@ v_reveal = {
     "tc_open_v_<%= g %>": false,
     "tc_mark_v_<%= g %>": false,
     "v_seen_<%= g %>_p": false,
-<% end %>
+<%# Influence and favours: written by the server, only read by the ink. %>
+    "inf_v_<%= g %>": 1,
+<% if %w[samira rhys colin].include?(g) %>    "fav_v_<%= g %>_taken": false,
+    "fav_v_<%= g %>_wants": "",
+    "fav_v_<%= g %>_ready": false,
+    "fav_v_<%= g %>_done": false,
+    "fav_v_<%= g %>_refused": "",
+<% end %><% end %>
 <%# Counts the server writes (posts read, break-ins opened, questions asked). The Handler's hints follow them. %>
     "tc_openers": 0,
     "tc_breakins": 0,
@@ -704,34 +711,34 @@ v_credit = {
     'helped_innocent' => 'Samira Haddad got her coach through before the road flooded, every seat full.',
     'standing' => 'Samira Haddad led her party onto the pier at high water.',
     'untouched' => 'Samira Haddad slept through it and caught the morning coach.',
-    'errand_open' => 'Samira Haddad went home without the keepsake she asked you about.'
+    'errand_open' => 'Samira Haddad went home with her party still complaining about knocks at two.'
   },
   'rhys' => {
     'beaten' => 'Rhys Morgan was stopped before he could open the fire door to the things from the reef.',
     'wronged' => 'Rhys Morgan left before breakfast. His review of the hotel has a whole page about you, and none of it is kind.',
-    'handed_cultist' => 'Rhys Morgan took his keepsake down to the harbour the same night.',
+    'handed_cultist' => 'Rhys Morgan went down to the harbour the same night, leaving the fire door wedged.',
     'helped_innocent' => "Rhys Morgan's photos of the hotel's fire doors reached the papers. It did not open next season.",
     'standing' => 'Rhys Morgan held the fire door open at two in the morning.',
     'untouched' => 'Rhys Morgan checked out at seven and went home.',
-    'errand_open' => 'Rhys Morgan checked out still asking after his keepsake.'
+    'errand_open' => 'Rhys Morgan checked out without his storm photo.'
   },
   'grace' => {
     'beaten' => 'Grace Adeyemi never got down to the slipway that night.',
     'wronged' => "Grace Adeyemi's study was never finished. The water was never tested again.",
-    'handed_cultist' => 'Grace Adeyemi took her keepsake down to the slipway and tipped her samples into the sea.',
+    'handed_cultist' => 'Grace Adeyemi took the room list down to the slipway and tipped her samples into the sea.',
     'helped_innocent' => "Grace Adeyemi's results got the bottled water pulled from every shop in town.",
     'standing' => 'Grace Adeyemi stood on the slipway at high water and waited for the things from the reef to come up.',
     'untouched' => 'Grace Adeyemi drove off with her samples before the tide turned.',
-    'errand_open' => 'Grace Adeyemi drove off without the keepsake she had asked you to find.'
+    'errand_open' => 'Grace Adeyemi drove off without her list of rooms.'
   },
   'colin' => {
     'beaten' => 'Colin Thwaite never took his boat out that night.',
     'wronged' => 'Colin Thwaite did not come back next year, after twenty years of coming.',
     'handed_cultist' => 'Colin Thwaite took his boat out at high water and did not come back alone.',
-    'helped_innocent' => 'Colin Thwaite took his keepsake home and was out on the water for the morning tide.',
+    'helped_innocent' => 'Colin Thwaite knew old Zadok was home in the dry, and was out on the water for the morning tide.',
     'standing' => 'Colin Thwaite was heard singing the second verse on the landing at two.',
     'untouched' => 'Colin Thwaite was on the harbour wall at six, fishing the turn of the tide.',
-    'errand_open' => 'Colin Thwaite missed the morning tide, still looking for his keepsake.'
+    'errand_open' => 'Colin Thwaite missed the morning tide, still fretting over old Zadok.'
   },
   'lorna' => {
     'beaten' => 'Lorna Petrie no longer runs the hotel. The water deliveries stopped.',
@@ -740,7 +747,7 @@ v_credit = {
     'helped_innocent' => 'Lorna Petrie rang head office about the water firm. The deliveries stopped.',
     'standing' => 'Lorna Petrie signed for one more delivery of the bottled water.',
     'untouched' => 'Lorna Petrie had the breakfasts out on time, as always.',
-    'errand_open' => 'Lorna Petrie never did get back the keepsake she asked about.'
+    'errand_open' => 'Lorna Petrie was still taking the lifeboat station\'s calls herself.'
   }
 }
 
@@ -1143,7 +1150,7 @@ v_g.each do |g|
   v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'source' => "v_cp_#{g}", 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
     { 'via' => 'osint', 'id' => "v_cp_#{g}", 'place' => v_cp_title[g], 'room' => 'lobby' }] } }
   v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
-    { 'via' => 'favour', 'id' => s, 'place' => "A favour for #{v_first[g]}" }] } }
+    { 'via' => 'favour', 'id' => s, 'place' => "#{v_first[g]}'s quest", 'room' => g == 'lorna' ? 'lobby' : 'lounge' }] } }
   v_facts["tc_#{s}_belongings_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [
     { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
   v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
@@ -1235,13 +1242,26 @@ v_tc = {
   },
   'places' => { 'lobby' => 'the lobby', 'lounge' => 'the lounge', 'kitchen' => 'the kitchen', 'laundry' => 'the laundry',
                 'back_office' => 'the back office', 'staff_room' => 'the staff room' },
-  'askCap' => { 'perSpeaker' => 3 },
+  # Influence (contract section 2): each answer costs some. Moments and lapses come from the ink (#moment), caught
+  # events from the game's own globals. The same for guilty and innocent.
+  'influence' => {
+    'start' => 1,
+    'startByRole' => { 'con_artist' => 2 },
+    'cost' => { 'other' => 1, 'self' => 2 },
+    'find' => 1,
+    'favour' => 2,
+    'falseAccusation' => -1,
+    'events' => v_g.to_h do |g|
+      list = [{ 'id' => "v_#{g}_moment", 'kind' => 'moment', 'by' => 1, 'when' => { 'talk' => true } },
+              { 'id' => "v_#{g}_lapse", 'kind' => 'lapse', 'by' => -1, 'when' => { 'talk' => true } }]
+      list << { 'id' => "v_#{g}_caught", 'kind' => 'caught', 'by' => -1, 'when' => { 'global' => "v_#{g}_caught" } } if %w[rhys lorna].include?(g)
+      ["v_#{g}", list]
+    end
+  },
   # SP2: the bookings laptop's administrator copies one record about one guest (STAFF_PC_NOTES). Late key returns and the
   # night porter's book (location); the luggage room and deposit box (belongings). Interests come free from the case pack.
   'staffRecords' => [{ 'pc' => 'booking_pc', 'name' => 'the hotel booking records', 'topics' => %w[location belongings] }],
-  # The storm (doom block): each new answer and each new break-in brings it in. Replayed answers are free. Keep the cap
-  # at 3 or 4: ask_noticed's repeat is suspects x cap (TC11), and DB4 allows at most 20.
-  'askCost' => { 'doomSource' => 'ask_noticed' },
+  # The storm (doom block): each new break-in brings it in. Asking costs influence, not time.
   'breakInCost' => { 'doomSource' => 'break_in' },
   # Beating a cultist the player's found clues already prove pushes the storm back, once each.
   'earlyCatch' => { 'doomSource' => 'early_catch' },
@@ -1387,8 +1407,25 @@ v_tc['objectTexts'] = v_clue_objs.to_h do |id, (g, cell, _where, _name, _obs, _a
   [id, { 'cell' => "tc_v_#{g}_#{cell}", 'field' => 'text', 'place' => place, 'texts' => phrases.transform_values { |p| format(form, p) } }]
 end
 
+v_step_label = { 'samira' => "Get the housekeeper to skip her two o'clock round",
+                 'rhys' => 'Open the back-stairs fire door for his photo',
+                 'grace' => 'Fetch the list of rooms that had bottled water',
+                 'colin' => 'Send Zadok home from watching the slipway',
+                 'lorna' => 'Tell the lifeboat station nobody is on the water' }
+v_gift = {
+  'samira' => { words: 'a couple of oat biscuits',
+                item: { 'type' => 'eh_lodge_oat_biscuits', 'id' => 'v_gift_biscuits', 'name' => 'Oat biscuits', 'sprite' => 'eh_lodge_oat_biscuits',
+                        'takeable' => true, 'healAmount' => 10, 'observations' => 'A couple of oat biscuits from Samira.' } },
+  'rhys' => { words: 'a mug of tea',
+              item: { 'type' => 'drink_can_tea', 'id' => 'v_gift_tea', 'name' => 'Mug of tea', 'sprite' => 'm01_mug1',
+                      'takeable' => true, 'healAmount' => 10, 'observations' => 'A mug of tea from Rhys.' } },
+  'colin' => { words: 'a cheese sandwich',
+               item: { 'type' => 'eh_lodge_sandwich', 'id' => 'v_gift_sandwich', 'name' => 'Cheese sandwich', 'sprite' => 'eh_lodge_sandwich',
+                       'takeable' => true, 'healAmount' => 10, 'observations' => 'A cheese sandwich from Colin.' } }
+}
+
 v_case = {
-  'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } } + v_mail_people,
+  'people' =>v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } } + v_mail_people,
   'intelFacts' => v_facts,
   # Rogue AP: a caught sign-in shows its password in the capture log.
   'captures' => { 'revealSecret' => true },
@@ -1469,11 +1506,20 @@ v_case = {
     'nudge' => false,
     'gate' => 0,
     # No tiers: nothing after going below gets harder with the storm here, so the "Below now" lines would only mislead.
-    # Relic quests (README "Relic quests"): each guest asks for the relic of their dealt interests_1. No item, no reward
-    # block: the tool each one hands over sits in their itemsHeld behind pq_v_<g>_handed (decision 11).
+    # Quests: one job each, finished by going back to them. It pays all five clues and moves the tide. The tool each one
+    # hands over sits in their itemsHeld behind pq_v_<g>_handed (decision 11).
     'quests' => v_g.to_h do |g|
-      ["v_#{g}", { 'title' => "#{v_first[g]}'s keepsake", 'want' => "#{v_first[g]} is after something old from the bay. Ask what.",
-                   'room' => g == 'lorna' ? 'lobby' : 'lounge', 'relic' => true, 'onReveal' => v_reveal[g] }]
+      ["v_#{g}", { 'kind' => 'quest', 'title' => "#{v_first[g]}'s quest", 'want' => "#{v_first[g]} has a job that needs doing. Ask what.",
+                   'room' => g == 'lorna' ? 'lobby' : 'lounge',
+                   'steps' => [{ 'kind' => 'global', 'id' => "v_sq_#{g}_done", 'label' => v_step_label[g] }],
+                   'reward' => [{ 'type' => 'doom_add', 'source' => 'quest_honest' }],
+                   'onReveal' => v_reveal[g] + [{ 'type' => 'doom_add', 'source' => 'quest_cultist' }] }]
+    end,
+    # Favours: a keepsake for three of them. Influence and a small gift, the same whoever is dealt; no clue, no tide.
+    'favours' => v_gift.to_h do |g, gift|
+      ["v_#{g}", { 'kind' => 'favour', 'title' => "A keepsake for #{v_first[g]}",
+                   'want' => "#{v_first[g]} would love something old from the bay, and will give you #{gift[:words]} for it. Ask what.",
+                   'room' => 'lounge', 'relic' => true, 'reward' => [{ 'type' => 'give_item', 'item' => gift[:item] }] }]
     end,
     'accusation' => {
       'fedAt' => 5,
@@ -2070,10 +2116,10 @@ end
             { "eventPattern": "global_variable_changed:v_briefing_done", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 5000, "message": "See the new bar? That's the storm." } },
             { "eventPattern": "global_variable_changed:v_briefing_done", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 10000, "message": "Questions, break-ins, gunshots and lost fights all bring it in." } },
+              "sendTimedMessage": { "delay": 10000, "message": "Break-ins, gunshots and lost fights all bring it in." } },
             { "eventPattern": "global_variable_changed:v_briefing_done", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 15000, "message": "If it reaches the shore, the night starts early. Catch a cultist you can prove and it backs off." } },
-            <%# Urgent: a question asked inside a chat can cross the mark, and more questions there bring the storm closer. %>
+            <%# Urgent: a quest handed in during a chat can cross the mark. %>
             { "eventPattern": "v_storm_bells", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } },
             <%# Where the player is, for the storm remarks in the lobby and lounge (v_storm_bark). A reload starts in the %>
@@ -2502,7 +2548,8 @@ end
                      "early": "The storm has reached the shore. The night has started early.",
                      "start": "The storm was already coming in when you arrived." },
     "sources": {
-      "ask_noticed": { "amount": 2, "repeat": 15, "reason": "People noticed your questions.", "toast": false },
+      "quest_cultist": { "amount": 20, "repeat": 5, "reason": "What you did helped the cult." },
+      "quest_honest": { "amount": -8, "repeat": 5, "reason": "You helped someone who meant no harm." },
       "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
       "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried." },
       "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." },
@@ -2549,20 +2596,26 @@ end
       "tasks": [ { "taskId": "v_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
     { "aimId": "v_hold_tide", "title": "Stop the rite", "description": "Go below with the rite stopped.", "status": "active", "order": 5,
       "tasks": [ { "taskId": "v_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
-<%# Favours: one task per guest, opened by #unlock_task on the yes and ticked on the gift line (their inks). Never %>
-<%# scored, never holds the ending. A no, a lost fight (the hand-in is refused after it) or the night closes a task. %>
+<%# Quests (ids v_favour_<g>, kept) and favours (v_keepsake_<g>): opened by #unlock_task on the yes and ticked on the %>
+<%# gift line (their inks). Never scored, never holds the ending. A lost fight or the night closes a task. %>
 <% v_favour_tasks = [
      ['samira', "Samira: stop the housekeeper's round", 'Wi-Fi box, or half a birthday cake if you have a box'],
      ['rhys', 'Rhys: wedge the back-stairs door open', '1,400 Mythos tokens'],
      ['grace', 'Grace: get the water list from Lorna', 'Fingerprint kit, or a first aid kit if you have a print kit'],
-     ['colin', 'Colin: send Zadok home, then the bell','Lock picks, or a flask of brandy if you have picks'],
+     ['colin', 'Colin: send Zadok home', 'Lock picks, or a flask of brandy if you have picks'],
      ['lorna', 'Lorna: mind the desk and the phone', 'PIN cracker, or the staff supper if you have a PIN cracker']
    ].map { |g, title, reward|
-     { 'taskId' => "v_favour_#{g}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
-       'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => "v_#{g}",
-       'lostWhenGlobal' => { "v_sq_#{g}_no" => 'You said no', "pq_v_#{g}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
+     { 'taskId' => "v_favour_#{g}", 'kind' => 'quest', 'suspect' => "v_#{g}", 'title' => title, 'type' => 'manual', 'status' => 'locked',
+       'optional' => true, 'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => "v_#{g}",
+       'lostWhenGlobal' => { "pq_v_#{g}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
+   }
+   v_favour_tasks += v_gift.map { |g, gift|
+     { 'taskId' => "v_keepsake_#{g}", 'kind' => 'favour', 'suspect' => "v_#{g}", 'title' => "#{v_first[g]}: find a keepsake from the bay",
+       'type' => 'manual', 'status' => 'locked', 'optional' => true, 'scored' => false, 'endingCheck' => false,
+       'reward' => "#{gift[:words].sub(/\A./, &:upcase)}, and 2 influence with #{v_first[g]}", 'lostWhenKO' => "v_#{g}",
+       'lostWhenGlobal' => { 'pq_finale' => 'Too late' } }
    } %>
-    { "aimId": "v_favours", "title": "Favours", "description": "Jobs you agreed to do for people at the hotel.", "status": "locked", "order": 6, "optional": true, "scored": false,
+    { "aimId": "v_favours", "title": "Quests and favours", "description": "Jobs you agreed to do for people at the hotel.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "tasks": <%= JSON.generate(v_favour_tasks) %> }
   ],
 
