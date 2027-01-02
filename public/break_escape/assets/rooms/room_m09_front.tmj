@@ -582,18 +582,6 @@
      "y": 304.0
     },
     {
-     "gid": 1362,
-     "height": 26,
-     "id": 32,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 14,
-     "x": 208,
-     "y": 100.0
-    },
-    {
      "gid": 823,
      "height": 22,
      "id": 34,
@@ -804,17 +792,6 @@
      "width": 13,
      "x": 64.0,
      "y": 294.0
-    },
-    {
-     "height": 10,
-     "id": 33,
-     "name": "collision",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 17,
-     "x": 207.0,
-     "y": 90.0
     },
     {
      "height": 10,
