@@ -159,10 +159,10 @@ Write for **every suspect**:
 
 | Line | What it is | Rules |
 |---|---|---|
-| **Good moment** (`moment`, +1) | Backing up their story, being kind, bringing what they like | Open to guilty and innocent alike, with the same words |
-| **Lapse** (`lapse`, -1) | Being rude or clumsy when they needed kindness | The same |
-| **Con** (`con`, +1) | A pretext that wins them over | The Con Artist always has it; other roles from influence 2, and it then stays on offer. It always works, with the same offer and reaction for guilty and innocent |
-| **Rapport** (`rapport`, +1) | Something read in their own post | Every role, once that post has been read. The choice shows it comes from the post |
+| **Good moment** (`moment`) | Backing up their story, being kind, bringing what they like | Open to guilty and innocent alike, with the same words |
+| **Lapse** (`lapse`) | Being rude or clumsy when they needed kindness | The same |
+| **Con** (`con`) | A pretext that wins them over | The Con Artist always has it; other roles once their influence is high enough, and it then stays on offer. It always works, with the same offer and reaction for guilty and innocent |
+| **Rapport** (`rapport`) | Something read in their own post | Every role, once that post has been read. The choice shows it comes from the post |
 
 - One of each per suspect. If an exchange could be both a con and a good moment, it gets one tag.
 - Each rapport line needs a post on that person's own feed with a `fact`, and that fact id on nobody else's feed.
