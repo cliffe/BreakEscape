@@ -143,6 +143,7 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     // keeps its full text (the cut is CSS only). A taller screen has no Details and never folds.
     let folded = false;
     let choice = null; // folded or not, as the player last set it with Details
+    let syncMore = () => {}; // set below, for a strip with the parts of an email
     const setRunning = (r) => {
         root.classList.toggle('ob-mythos--running', r);
         try { fold?.onRunning?.(r); } catch (e) { /* the run goes on */ }
@@ -156,6 +157,7 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
         root.classList.toggle('ob-mythos--folded', f);
         details?.setAttribute('aria-expanded', String(!f));
         try { fold?.onFold?.(f); } catch (e) { /* the strip still folds */ }
+        syncMore();
     };
     const disarm = () => {
         if (!armed) return;
@@ -203,7 +205,6 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     let partsTitle = null;
     let partsList = null;
     let more = null; // "More below", while rows of the list are out of sight under its foot
-    const syncMore = () => { if (more) more.hidden = partsBox.hidden || partsBox.scrollHeight - partsBox.clientHeight - partsBox.scrollTop <= 4; };
     if (withParts) {
         partsBox = el('div', 'ob-mythos-parts');
         partsBox.hidden = true;
@@ -214,9 +215,28 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
         more.setAttribute('aria-hidden', 'true');
         more.hidden = true;
         root.append(partsBox, more);
-        partsBox.addEventListener('scroll', syncMore, { passive: true });
+        // While the run is on, the parts scroll in their own box. Once it is over and the strip is open, the
+        // mail window's strip scrolls as a whole, and --cut keeps the mark's height free under the last row.
+        syncMore = () => {
+            const whole = ended && !folded && doc.defaultView?.getComputedStyle?.(root).overflowY === 'auto';
+            if (!whole) {
+                root.classList.remove('ob-mythos--cut');
+                more.hidden = partsBox.hidden || partsBox.scrollHeight - partsBox.clientHeight - partsBox.scrollTop <= 4;
+                return;
+            }
+            root.classList.remove('ob-mythos--cut');
+            const cut = root.scrollHeight - root.clientHeight > 4;
+            root.classList.toggle('ob-mythos--cut', cut);
+            more.hidden = !cut || root.scrollHeight - root.clientHeight - root.scrollTop <= 4;
+        };
+        const onScroll = () => syncMore();
+        partsBox.addEventListener('scroll', onScroll, { passive: true });
+        root.addEventListener('scroll', onScroll, { passive: true });
         const Watch = doc.defaultView?.ResizeObserver;
-        if (typeof Watch === 'function') new Watch(syncMore).observe(partsBox);
+        if (typeof Watch === 'function') {
+            const watch = new Watch(onScroll);
+            for (const n of [root, line, partsBox]) watch.observe(n);
+        }
     }
     return {
         root,
@@ -256,8 +276,10 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
             stop.hidden = true;
             if (onKey) { doc.removeEventListener?.('keydown', onKey); onKey = null; }
             ended = true;
+            root.classList.add('ob-mythos--over');
             if (details && choice === null && folded) setFolded(false);
             syncFold();
+            root.scrollTop = 0;
             syncMore();
         }
     };

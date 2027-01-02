@@ -1132,6 +1132,17 @@
     /* At most three lines of the line, so the buttons' rows and some parts keep their room */
     .mail-client.mail-client--mythos .ob-mythos .ob-mythos-line { line-height: 18px; max-height: 54px; }
 }
+/* The run is over and the strip is open (.ob-mythos--over, not folded): the finished line is shown whole, and
+   the strip scrolls as one, line and parts together. */
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) {
+    overflow-x: hidden;
+    overflow-y: auto;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+}
+.mail-client.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-line { max-height: none; overflow: visible; }
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-parts { overflow: visible; }
 /* Folded (mythos-people.js buildStrip, after the run on a short screen): one row of name, the line cut to one
    line, tokens and Details; the parts are one press away. The line keeps its whole text for screen readers. */
 .mail-client.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 56px; }
