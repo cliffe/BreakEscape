@@ -42,6 +42,9 @@ VAR karimi_doing_no = false
 VAR karimi_doing_done = false
 VAR r_favour_mythos = false
 VAR karimi_back_said = false
+// Con and rapport (CONTRACT s12): server-written, true only while on offer and not yet used.
+VAR con_karimi = false
+VAR rap_karimi = false
 
 === function karimi_done() ===
 ~ return pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
@@ -131,6 +134,8 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 * {not karimi_key_given} [Can I have the distress locker key? #kind:ask] -> key
 // Held back until the key is asked for while the quest and favour are both open: six choices at most.
 * {not karimi_done() and not karimi_job_heard and (karimi_key_given or not (quest_open() and favour_open()))} [What do you do aboard? #kind:ask] -> job
+* {con_karimi and not karimi_done() and not pq_karimi_lost and not pq_finale} [You've got the sharpest eyes on this ship. Everyone says so. #kind:con] -> say_con
+* {rap_karimi and not karimi_done() and not pq_karimi_lost and not pq_finale} [Saw your post — Pilar's sending photos of that figurehead you carved? #kind:rapport] -> say_rapport
 + [I'll leave you to it. #kind:leave]
     {
     - karimi_done():
@@ -228,6 +233,19 @@ Hamid Karimi: Show me. #favour:karimi
 Hamid Karimi: Lookout, working my passage.
 Hamid Karimi: I carved the Skerry's figurehead in the spring.
 Hamid Karimi: Ship's Wi-Fi keeps dropping, so I turned Wi-Fi off on my phone. I just watch what I downloaded before we sailed.
+-> hub.topics
+
+// Con (CONTRACT s12): a light bluff flattering his lookout. Same words whatever his role; it wins him over and tells
+// nothing. Not cruel, does not contradict the story, and never repeats his good moment (taking the post down).
+=== say_con ===
+Hamid Karimi: Mm. Do they. #moment:karimi_con
+Hamid Karimi: Good of you to say. Stay a bit, if you like.
+-> hub.topics
+
+// Rapport (CONTRACT s12): common ground from his crew-page post about Pilar's figurehead photos. Same words whatever his role.
+=== say_rapport ===
+Hamid Karimi: Mm. First I'll have seen it since spring. #moment:karimi_rapport
+Hamid Karimi: You read that? People don't, usually.
 -> hub.topics
 
 // The story mark (oversharing). True whatever his role. A warning goes down well; blame does not.
