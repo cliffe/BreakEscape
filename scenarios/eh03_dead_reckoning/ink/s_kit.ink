@@ -8,6 +8,8 @@ VAR kit_met = false
 VAR back = 0
 // Scenario globals (synced): the captain's first talk, and a card copier in hand (con artist, or found).
 VAR cap_range_told = false
+// Synced scenario global: the captain has said Kit will keep anyone the player puts down (s_captain.ink).
+VAR cap_kit_keeps_told = false
 VAR s_has_copier = false
 VAR kit_card_copied = false
 // Start screens: the Con Artist asks in the captain's name. No choice after the last bell.
@@ -76,7 +78,7 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     ~ kit_picks_told = true
     Kit: Not any more. I lent my set out last trip and never saw it again. #set_global:s_phone_kit_picks:true
     -> hub
-* [The captain says you'll keep anyone I put down. #kind:say]
+* {cap_kit_keeps_told} [The captain says you'll keep anyone I put down. #kind:say]
     Kit: That's right. You put them down, I'll lock them in and sit on the door.
     -> hub
 + [See you later. #kind:leave]

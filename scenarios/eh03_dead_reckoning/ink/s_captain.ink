@@ -69,6 +69,7 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
     Captain: Yes. You've asked me to my face, so that will do. Kit has the key. Say I sent you.
     -> hub
 * {not pq_last_bell} [What if I'm sure about someone? #kind:ask]
+    #set_global:cap_kit_keeps_told:true
     Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
     -> hub
 * {not pq_last_bell} [What if I trust someone? #kind:ask]
