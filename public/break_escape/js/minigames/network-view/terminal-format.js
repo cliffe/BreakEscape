@@ -156,7 +156,7 @@ function changed(footholdId) {
 
 /** Whether this game is on Tough, where the Console suggests no commands. */
 export function onTough() {
-    return typeof window !== 'undefined' && window.breakEscapeConfig?.difficulty === 'tough';
+    return globalThis.window?.breakEscapeConfig?.difficulty === 'tough';
 }
 
 /** The log for a foothold, or null; with `create` a missing one is made, holding the opening line. */

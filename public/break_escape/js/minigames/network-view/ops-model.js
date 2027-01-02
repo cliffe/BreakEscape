@@ -748,7 +748,7 @@ export function sessionGrantLine(host, who) {
 }
 
 /** A credential grant: true of a password read in a file, a saved connection (Connect) and a hash. */
-export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. At sign-in, pick the account, then Connect or the password (crack a hash first).';
+export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. At the sign-in screen, pick the account, then Connect or type the password.';
 
 /**
  * The sentence a successful use leaves: for a record grant, that it worked; a saved sign-in for a credential grant, else the session
