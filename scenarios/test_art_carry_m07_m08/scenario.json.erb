@@ -1,0 +1,231 @@
+{
+  "scenario_brief": "Art gallery: rooms painted for missions 7 and 8. Nothing to solve.",
+  "endGoal": "Walk every door of each repainted room.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "link_0",
+  "startItemsInInventory": [],
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 10
+    }
+  },
+  "rooms": {
+    "link_0": {
+      "type": "room_office",
+      "door_sign": "Link 1",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "scada"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_1": {
+      "type": "room_office",
+      "door_sign": "Link 2",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "scada",
+        "east": "ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_2": {
+      "type": "room_office",
+      "door_sign": "Link 3",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "ops",
+        "east": "intel"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_3": {
+      "type": "room_office",
+      "door_sign": "Link 4",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "intel",
+        "east": "interview"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_4": {
+      "type": "room_office",
+      "door_sign": "Link 5",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "interview"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "scada": {
+      "type": "room_m07_scada_art",
+      "door_sign": "Grid control",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_0",
+        "east": "link_1",
+        "north": "scada_north"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "scada_north": {
+      "type": "room_office",
+      "door_sign": "Grid control, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "scada"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "ops": {
+      "type": "room_hq_ops_art",
+      "door_sign": "Operations floor",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_1",
+        "east": "link_2",
+        "north": "ops_north",
+        "south": "ops_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "ops_north": {
+      "type": "room_office",
+      "door_sign": "Operations floor, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "ops_south": {
+      "type": "room_office",
+      "door_sign": "Operations floor, south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "intel": {
+      "type": "room_m08_intel_art",
+      "door_sign": "Intelligence analysis",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_2",
+        "east": "link_3",
+        "north": "intel_north",
+        "south": "intel_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "intel_north": {
+      "type": "room_office",
+      "door_sign": "Intelligence analysis, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "intel"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "intel_south": {
+      "type": "room_office",
+      "door_sign": "Intelligence analysis, south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "intel"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "interview": {
+      "type": "room_hq_interview_art",
+      "door_sign": "Interview",
+      "lighting": {
+        "mode": "on",
+        "ambient": "#bcc2cc"
+      },
+      "connections": {
+        "west": "link_3",
+        "east": "link_4",
+        "north": "interview_north",
+        "south": "interview_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "interview_north": {
+      "type": "room_office",
+      "door_sign": "Interview, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "interview"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "interview_south": {
+      "type": "room_office",
+      "door_sign": "Interview, south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "interview"
+      },
+      "objects": [],
+      "npcs": []
+    }
+  }
+}

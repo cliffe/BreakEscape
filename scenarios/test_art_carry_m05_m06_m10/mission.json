@@ -1,0 +1,9 @@
+{
+  "display_name": "Art gallery: missions 5, 6 and 10 rooms",
+  "description": "Held art only: repainted rooms. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "art_gallery",
+  "test_objective": "Walk every door of each repainted room"
+}
