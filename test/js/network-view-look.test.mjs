@@ -678,6 +678,8 @@ for (const [system, { faults }] of Object.entries(CASES)) {
         const plan = h.scene.lookPlan(PC, h.row()).find(i => i.planted);
         assert.equal(plan.findingId, id);
         const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
+        // The word on an item's button is the word on a finding's
+        assert.equal(el().querySelector('button').textContent, 'Test');
         h.press(el());
         await wait(100);
         assert.deepEqual(h.confirms, [id]);
