@@ -17,6 +17,10 @@ export const seenText = (name) => `${name} can see you from here. Move out of si
 export const READ_VIEW_MS = 2500;
 export const messageSeenText = (name) => `${name} can see you from here. Move out of sight, then message.`;
 export const noAnswerText = (name) => `${name} isn't answering.`;
+export const fightingText = () => "You're in the middle of a fight. Call once it's over.";
+/** They are hostile and won't pick up. 'Try later' only for someone who can calm down on their own. */
+export const angryText = (name) => `${name} is angry with you and won't pick up. Keep away from them for a while, then try again.`;
+export const angryForGoodText = (name) => `${name} is angry with you and won't pick up. Try somebody else.`;
 export const RING_VIEW_CLASS = 'phone-suspect-ringing';
 
 /**

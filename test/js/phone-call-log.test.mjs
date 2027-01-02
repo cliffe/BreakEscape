@@ -333,3 +333,19 @@ test('m5: PhoneChatHistory.markAllRead marks an unread row read and counts it', 
         assert.equal(w.nm.getTotalUnreadCount('player_phone'), 0);
     } finally { w.restore(); }
 });
+
+test('ringing again without an answer keeps one "No answer" line; anything in between starts a new one', () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const first = w.nm.addCallRow('caller', 'no_answer');
+        assert.equal(w.nm.addCallRow('caller', 'no_answer'), first);
+        const calls = () => w.nm.conversationHistory.get('caller').filter((m) => m.type === 'call').map((m) => m.text);
+        assert.deepEqual(calls(), ['No answer']);
+        w.nm.addCallRow('caller', 'outgoing', { seconds: 5 });
+        w.nm.addCallRow('caller', 'no_answer');
+        assert.deepEqual(calls(), ['No answer', 'Outgoing call, 0:05', 'No answer']);
+        w.nm.addCallRow('caller', 'missed');
+        w.nm.addCallRow('caller', 'missed');
+        assert.equal(calls().filter((t) => t === 'Missed call').length, 2, 'missed calls are still counted one by one');
+    } finally { w.restore(); }
+});
