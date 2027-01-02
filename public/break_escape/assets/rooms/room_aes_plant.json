@@ -284,6 +284,30 @@
                  "width":16,
                  "x":14,
                  "y":140
+                }, 
+                {
+                 "gid":1085,
+                 "height":23,
+                 "id":31,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":26,
+                 "x":290,
+                 "y":240
+                }, 
+                {
+                 "gid":1071,
+                 "height":24,
+                 "id":33,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":17,
+                 "x":177,
+                 "y":300
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -377,6 +401,18 @@
                  "width":24,
                  "x":64.9,
                  "y":158.7
+                }, 
+                {
+                 "gid":1027,
+                 "height":15,
+                 "id":34,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":21,
+                 "x":224,
+                 "y":152
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -476,6 +512,17 @@
                  "width":16,
                  "x":300,
                  "y":290
+                }, 
+                {
+                 "height":8,
+                 "id":32,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":22,
+                 "x":292,
+                 "y":232
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -484,7 +531,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":31,
+ "nextobjectid":35,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

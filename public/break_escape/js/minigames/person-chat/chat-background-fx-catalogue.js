@@ -56,6 +56,14 @@ const M04_MAIN_ENTRANCE = { screen: { area: [[27, 206], [38, 205], [47, 228], [3
 // The security office's CCTV wall: eight camera screens in two rows (the desk monitors stay still)
 const M04_SECURITY_OFFICE = { screen: { area: [[108, 154, 26, 20], [138, 154, 26, 20], [168, 154, 26, 20], [198, 154, 26, 20],
     [108, 179, 26, 19], [138, 179, 26, 19], [168, 179, 26, 19], [198, 179, 26, 19]], strength: 0.5 } };
+// The plant room: Voltage's red laptop screen on the trestle (cut by the right edge in the _left framing); once the
+// ESD is armed the red glow round the pushbutton breathes as well
+const M04_PLANT_LAPTOP = { area: [228, 259, 33, 21], strength: 0.5 };
+const M04_PLANT_LAPTOP_LEFT = { area: [369, 260, 31, 21], strength: 0.5 };
+const M04_PLANT_ROOM = { screen: M04_PLANT_LAPTOP };
+const M04_PLANT_ROOM_LEFT = { screen: M04_PLANT_LAPTOP_LEFT };
+const M04_PLANT_ROOM_ARMED = { screen: M04_PLANT_LAPTOP, flicker: lamp(202, 196, 30, { strength: 0.4 }) };
+const M04_PLANT_ROOM_ARMED_LEFT = { screen: M04_PLANT_LAPTOP_LEFT, flicker: lamp(338, 198, 30, { strength: 0.4 }) };
 const M06_HQ_NIGHT = { windowRain: { area: [121, 58, 78, 117], intensity: 0.4 } };
 const M10_SERVER_HALL = { screen: { area: [40, 181, 99, 64] } };
 // Five screens above, nine below (the two behind the pink desk monitor cut short)
@@ -108,6 +116,14 @@ export const CHAT_FX = {
     'm04_main_entrance_blended.png': M04_MAIN_ENTRANCE,
     'm04_security_office.png': M04_SECURITY_OFFICE,
     'm04_security_office_blended.png': M04_SECURITY_OFFICE,
+    'm04_plant_room.png': M04_PLANT_ROOM,
+    'm04_plant_room_blended.png': M04_PLANT_ROOM,
+    'm04_plant_room_left.png': M04_PLANT_ROOM_LEFT,
+    'm04_plant_room_left_blended.png': M04_PLANT_ROOM_LEFT,
+    'm04_plant_room_armed.png': M04_PLANT_ROOM_ARMED,
+    'm04_plant_room_armed_blended.png': M04_PLANT_ROOM_ARMED,
+    'm04_plant_room_armed_left.png': M04_PLANT_ROOM_ARMED_LEFT,
+    'm04_plant_room_armed_left_blended.png': M04_PLANT_ROOM_ARMED_LEFT,
     'm06_hq_night.png': M06_HQ_NIGHT,
     'm10_server_hall.png': M10_SERVER_HALL,
     'm10_server_hall_blended.png': M10_SERVER_HALL,
