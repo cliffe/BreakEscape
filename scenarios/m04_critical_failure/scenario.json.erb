@@ -1940,6 +1940,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "operations_office": {
       "type": "room_aes_ops",
       "chatBackground": "assets/backgrounds/rooms/m04_operations_office_blended.png",
+      <%# Room effects (lth_rooms/m04.md): a warm under-cabinet light on the kitchenette counter, and the SCADA
+          screens' cold blue spilling through the shared east doorway. Tile positions hold for the 11-wide repaint. %>
+      "lighting": {
+        "lights": [
+          { "x": 6.6, "y": 2.4, "color": "#ffe2b0", "radius": 40, "intensity": 0.35 },
+          { "x": 10.2, "y": 3.2, "color": "#b8c8ff", "radius": 56, "intensity": 0.35 }
+        ]
+      },
       "dimensions": { "width": 10, "height": 10 },
       "door_sign": "Operations Office",
       "connections": {
