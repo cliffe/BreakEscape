@@ -1863,7 +1863,18 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             },
 <% end %>
             { "_comment": "m05 lift C11: the player has been through the server hallway, so HaX stops saying the hallway wants a staff badge. Appended last (index rule).", "eventPattern": "room_entered:server_hallway", "onceOnly": true, "setGlobal": { "server_hallway_entered": true } },
-            { "_comment": "A reload puts the player back in reception, wherever they saved, and no room_exited fires for the corridor. Here, not on the corridor guard: his rows do not exist until that room loads.", "eventPattern": "game_loaded", "condition": "globalVars.in_main_corridor === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_main_corridor": false } }
+            { "_comment": "A reload puts the player back in reception, wherever they saved, and no room_exited fires for the corridor. Here, not on the corridor guard: his rows do not exist until that room loads.", "eventPattern": "game_loaded", "condition": "globalVars.in_main_corridor === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_main_corridor": false } },
+            {
+              "_comment": "game_loaded twin of the root-flag ring above: a reload during its delayMs loses the ring, and flag 4 cannot be handed in again. architect_approval_confirmed is set when the ring is offered (answered, declined or missed), and nothing else sets it, so an offered call never rings again from here. Appended last (index rule).",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.flag4_submitted === true && !globalVars.architect_approval_confirmed && globalVars.final_choice === ''",
+              "delayMs": 1500,
+              "cooldown": 0,
+              "conversationMode": "phone-chat",
+              "targetKnot": "topic_architect",
+              "ring": { "onMissed": "callback", "untilAnswered": true },
+              "setGlobal": { "architect_approval_confirmed": true }
+            }
           ]
         },
         {
