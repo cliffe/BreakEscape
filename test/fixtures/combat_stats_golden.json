@@ -6359,6 +6359,15 @@
     "tcw_guard"
    ]
   },
+  "test_call_after_end": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector",
+    "test_desk"
+   ]
+  },
   "test_call_over_popup": {
    "fightDifficulty": "story",
    "hostile": {},
