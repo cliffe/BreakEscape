@@ -159,7 +159,7 @@
         "topUps": true,
         "people": true
       },
-      "learnHint": "You can learn more attacks in the town."
+      "learnHint": "You can learn more attacks in the Back Office and the Laundry."
     },
     "unlimitedTries": true,
     "playerRoles": [
@@ -2957,13 +2957,13 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Samira: Who's this from, love? I don't know the name."
+              "fail": "Who's this from, love? I don't know the name."
             },
             "pretextRelevant": {
-              "fail": "Samira: No idea what this is about. I've a coach party to run."
+              "fail": "No idea what this is about. There's a coach party to run."
             },
             "linkCredible": {
-              "fail": "Samira: That sign-in page looks off to me. I'll leave it, thanks."
+              "fail": "That sign-in page looks off to me. I'll leave it, thanks."
             }
           },
           "replies": {
@@ -3039,13 +3039,13 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Grace: I don't know you. I only open lab mail from people I work with."
+              "fail": "I don't know you. I only open lab mail from people I work with."
             },
             "pretextRelevant": {
-              "fail": "Grace: I don't know what this refers to. I'm not expecting anything like it."
+              "fail": "No clue what this refers to. Nothing like it is due."
             },
             "linkCredible": {
-              "fail": "Grace: That portal page doesn't look right. I'm not signing in there."
+              "fail": "That portal page doesn't look right. I'm not signing in there."
             }
           },
           "replies": {
@@ -3179,13 +3179,13 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Rhys: Who's this? I don't work for people I haven't heard of."
+              "fail": "Who's this? I don't work for people I haven't heard of."
             },
             "pretextRelevant": {
-              "fail": "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it."
+              "fail": "Not sure what this is about. One thing is due this week, and this isn't it."
             },
             "urgencyCalibrated": {
-              "fail": "Rhys: Within the hour? Nobody I work for talks like that."
+              "fail": "Within the hour? Nobody I work for talks like that."
             }
           },
           "urgency": {
@@ -3256,13 +3256,13 @@
           },
           "factorStrings": {
             "senderTrust": {
-              "fail": "Lorna: I don't know this sender. Hotel business comes from our own suppliers."
+              "fail": "I don't know this sender. Hotel business comes from our own suppliers."
             },
             "pretextRelevant": {
-              "fail": "Lorna: I don't know what this refers to. If it's a booking, ring the desk."
+              "fail": "No clue what this refers to. If it's a booking, ring the desk."
             },
             "urgencyCalibrated": {
-              "fail": "Lorna: Our suppliers don't rush me like that. I'll leave it."
+              "fail": "Our suppliers don't rush me like that. I'll leave it."
             }
           },
           "urgency": {
@@ -3494,7 +3494,7 @@
           ],
           "capture": {
             "address": "haddadtours@quaysidemail.example",
-            "secret": "kipper16",
+            "secret": "winch65",
             "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge."
           },
           "strings": {
@@ -3865,7 +3865,7 @@
                   "targetId": "lorna_wifi_copy",
                   "roleLabel": "Lorna Petrie",
                   "address": "lorna",
-                  "secret": "foghorn44",
+                  "secret": "limpet82",
                   "kind": "credential",
                   "host": "GuestHouse-Free, rogue access point",
                   "note": "Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.",
@@ -4811,7 +4811,7 @@
             "locked": true,
             "observations": "The front-desk computer. It wants a password.",
             "lockType": "password",
-            "requires": "foghorn44",
+            "requires": "limpet82",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -4975,7 +4975,7 @@
             "role": "reception",
             "creds": {
               "username": "frontdesk",
-              "password": "halyard51"
+              "password": "trawler27"
             }
           },
           {
@@ -4987,7 +4987,7 @@
             "role": "it",
             "creds": {
               "username": "bookadmin",
-              "password": "halyard97-lantern33",
+              "password": "anchor64-bollard85",
               "admin": true,
               "accountKind": "local",
               "localTo": [
@@ -5006,7 +5006,7 @@
             "locked": true,
             "observations": "The office PC. The door lock software is on it, behind a password.",
             "lockType": "password",
-            "requires": "foghorn44",
+            "requires": "limpet82",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -5159,7 +5159,7 @@
             "locked": true,
             "observations": "It records the camera by the back way out. It wants a password.",
             "lockType": "password",
-            "requires": "bollard90",
+            "requires": "capstan83",
             "codeFoundIn": [
               "recorder_sticky"
             ],
@@ -5196,7 +5196,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Someone never changed the password it came with.",
-                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn44. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
+                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet82. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
               }
             ],
             "position": {
@@ -5221,7 +5221,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Stuck inside the drawer.",
-                "text": "Camera recorder: bollard90"
+                "text": "Camera recorder: capstan83"
               },
               {
                 "type": "notes",
@@ -5231,7 +5231,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "An index card in a plastic sleeve, filed at the front.",
-                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: halyard51\nOne at a time on the bookings, please."
+                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: trawler27\nOne at a time on the bookings, please."
               }
             ],
             "position": {
@@ -5441,7 +5441,7 @@
             },
             "creds": {
               "username": "samira",
-              "password": "kipper16"
+              "password": "winch65"
             },
             "staff": false,
             "itemsHeld": [
@@ -6163,7 +6163,7 @@
             },
             "creds": {
               "username": "colin",
-              "password": "kipper67"
+              "password": "halyard80"
             },
             "staff": false,
             "itemsHeld": [
@@ -6776,7 +6776,7 @@
               }
             ],
             "position": {
-              "x": 17.2,
+              "x": 15.8,
               "y": 2.0
             }
           },
@@ -7536,9 +7536,9 @@
           {
             "type": "notes",
             "id": "zadok_seat",
-            "name": "Zadok's stool",
+            "name": "Zadok's chair",
             "takeable": false,
-            "sprite": "eh_lodge_stool",
+            "sprite": "aw_chair_north_slate1",
             "observations": "Old and wobbly. Nobody else sits on it.",
             "observationVariants": [
               {
@@ -7551,7 +7551,7 @@
               },
               {
                 "condition": "globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true",
-                "value": "Zadok's stool. Empty. His tea has gone cold on the windowsill."
+                "value": "Zadok's chair. Empty. His tea has gone cold on the windowsill."
               }
             ],
             "text": "",
@@ -8598,7 +8598,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: kipper16",
+            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch65",
             "observations": "A spare luggage tag with Samira's name on it.",
             "position": {
               "x": 6.6,
@@ -10154,7 +10154,7 @@
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "halyard51",
+        "password": "trawler27",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10173,7 +10173,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "kipper16",
+        "password": "winch65",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10230,7 +10230,7 @@
       "params": {
         "pc_id": "colin_finder",
         "username": "colin",
-        "password": "kipper67",
+        "password": "halyard80",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10292,7 +10292,7 @@
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "halyard51",
+        "password": "trawler27",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10311,7 +10311,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "kipper16",
+        "password": "winch65",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10368,7 +10368,7 @@
       "params": {
         "pc_id": "colin_finder",
         "username": "colin",
-        "password": "kipper67",
+        "password": "halyard80",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -12608,13 +12608,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Samira: Who's this from, love? I don't know the name."
+                    "fail": "Who's this from, love? I don't know the name."
                   },
                   "linkCredible": {
-                    "fail": "Samira: That sign-in page looks off to me. I'll leave it, thanks."
+                    "fail": "That sign-in page looks off to me. I'll leave it, thanks."
                   },
                   "pretextRelevant": {
-                    "fail": "Samira: No idea what this is about. I've a coach party to run."
+                    "fail": "No idea what this is about. There's a coach party to run."
                   }
                 },
                 "requiredFactors": [
@@ -12690,13 +12690,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Grace: I don't know you. I only open lab mail from people I work with."
+                    "fail": "I don't know you. I only open lab mail from people I work with."
                   },
                   "linkCredible": {
-                    "fail": "Grace: That portal page doesn't look right. I'm not signing in there."
+                    "fail": "That portal page doesn't look right. I'm not signing in there."
                   },
                   "pretextRelevant": {
-                    "fail": "Grace: I don't know what this refers to. I'm not expecting anything like it."
+                    "fail": "No clue what this refers to. Nothing like it is due."
                   }
                 },
                 "requiredFactors": [
@@ -12831,13 +12831,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Rhys: Who's this? I don't work for people I haven't heard of."
+                    "fail": "Who's this? I don't work for people I haven't heard of."
                   },
                   "pretextRelevant": {
-                    "fail": "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it."
+                    "fail": "Not sure what this is about. One thing is due this week, and this isn't it."
                   },
                   "urgencyCalibrated": {
-                    "fail": "Rhys: Within the hour? Nobody I work for talks like that."
+                    "fail": "Within the hour? Nobody I work for talks like that."
                   }
                 },
                 "requiredFactors": [
@@ -12908,13 +12908,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Lorna: I don't know this sender. Hotel business comes from our own suppliers."
+                    "fail": "I don't know this sender. Hotel business comes from our own suppliers."
                   },
                   "pretextRelevant": {
-                    "fail": "Lorna: I don't know what this refers to. If it's a booking, ring the desk."
+                    "fail": "No clue what this refers to. If it's a booking, ring the desk."
                   },
                   "urgencyCalibrated": {
-                    "fail": "Lorna: Our suppliers don't rush me like that. I'll leave it."
+                    "fail": "Our suppliers don't rush me like that. I'll leave it."
                   }
                 },
                 "requiredFactors": [
@@ -13389,7 +13389,7 @@
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
-            "learnHint": "You can learn more attacks in the town."
+            "learnHint": "You can learn more attacks in the Back Office and the Laundry."
           },
           "resumeSpawn": [
             {
@@ -15398,7 +15398,7 @@
                   {
                     "id": "camera_manual",
                     "name": "Door system manual",
-                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn44. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
+                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet82. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -15424,7 +15424,7 @@
                   {
                     "id": "recorder_sticky",
                     "name": "Sticky note",
-                    "text": "Camera recorder: bollard90",
+                    "text": "Camera recorder: capstan83",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -15435,7 +15435,7 @@
                   {
                     "id": "relief_login",
                     "name": "Index card in a sleeve",
-                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: halyard51\nOne at a time on the bookings, please.",
+                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: trawler27\nOne at a time on the bookings, please.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -16723,7 +16723,7 @@
                   }
                 ],
                 "position": {
-                  "x": 17.2,
+                  "x": 15.8,
                   "y": 2.0
                 },
                 "takeable": false,
@@ -17454,7 +17454,7 @@
               },
               {
                 "id": "zadok_seat",
-                "name": "Zadok's stool",
+                "name": "Zadok's chair",
                 "text": "",
                 "type": "notes",
                 "onRead": {
@@ -17464,7 +17464,7 @@
                     "lore_z_3": true
                   }
                 },
-                "sprite": "eh_lodge_stool",
+                "sprite": "aw_chair_north_slate1",
                 "position": {
                   "x": 8,
                   "y": 4.6
@@ -17495,7 +17495,7 @@
                     "condition": "globalVars.doom_threshold_squall === true"
                   },
                   {
-                    "value": "Zadok's stool. Empty. His tea has gone cold on the windowsill.",
+                    "value": "Zadok's chair. Empty. His tea has gone cold on the windowsill.",
                     "condition": "globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true"
                   }
                 ]
@@ -18557,7 +18557,7 @@
               {
                 "id": "luggage_tag",
                 "name": "Samira's spare luggage tag",
-                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: kipper16",
+                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch65",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -22699,13 +22699,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Samira: Who's this from, love? I don't know the name."
+                    "fail": "Who's this from, love? I don't know the name."
                   },
                   "linkCredible": {
-                    "fail": "Samira: That sign-in page looks off to me. I'll leave it, thanks."
+                    "fail": "That sign-in page looks off to me. I'll leave it, thanks."
                   },
                   "pretextRelevant": {
-                    "fail": "Samira: No idea what this is about. I've a coach party to run."
+                    "fail": "No idea what this is about. There's a coach party to run."
                   }
                 },
                 "requiredFactors": [
@@ -22781,13 +22781,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Grace: I don't know you. I only open lab mail from people I work with."
+                    "fail": "I don't know you. I only open lab mail from people I work with."
                   },
                   "linkCredible": {
-                    "fail": "Grace: That portal page doesn't look right. I'm not signing in there."
+                    "fail": "That portal page doesn't look right. I'm not signing in there."
                   },
                   "pretextRelevant": {
-                    "fail": "Grace: I don't know what this refers to. I'm not expecting anything like it."
+                    "fail": "No clue what this refers to. Nothing like it is due."
                   }
                 },
                 "requiredFactors": [
@@ -22922,13 +22922,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Rhys: Who's this? I don't work for people I haven't heard of."
+                    "fail": "Who's this? I don't work for people I haven't heard of."
                   },
                   "pretextRelevant": {
-                    "fail": "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it."
+                    "fail": "Not sure what this is about. One thing is due this week, and this isn't it."
                   },
                   "urgencyCalibrated": {
-                    "fail": "Rhys: Within the hour? Nobody I work for talks like that."
+                    "fail": "Within the hour? Nobody I work for talks like that."
                   }
                 },
                 "requiredFactors": [
@@ -22999,13 +22999,13 @@
                 },
                 "factorStrings": {
                   "senderTrust": {
-                    "fail": "Lorna: I don't know this sender. Hotel business comes from our own suppliers."
+                    "fail": "I don't know this sender. Hotel business comes from our own suppliers."
                   },
                   "pretextRelevant": {
-                    "fail": "Lorna: I don't know what this refers to. If it's a booking, ring the desk."
+                    "fail": "No clue what this refers to. If it's a booking, ring the desk."
                   },
                   "urgencyCalibrated": {
-                    "fail": "Lorna: Our suppliers don't rush me like that. I'll leave it."
+                    "fail": "Our suppliers don't rush me like that. I'll leave it."
                   }
                 },
                 "requiredFactors": [
@@ -23480,7 +23480,7 @@
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
-            "learnHint": "You can learn more attacks in the town."
+            "learnHint": "You can learn more attacks in the Back Office and the Laundry."
           },
           "resumeSpawn": [
             {

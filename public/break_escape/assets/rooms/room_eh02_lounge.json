@@ -484,7 +484,7 @@
          "draworder":"topdown",
          "id":13,
          "name":"Object Layer 1",
-         "objects":[{"height":48, "id":31, "name":"collision", "rotation":0, "type":"", "visible":true, "width":41, "x":503, "y":64}],
+         "objects":[{"height":48, "id":31, "name":"collision", "rotation":0, "type":"", "visible":true, "width":41, "x":506, "y":64}],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,

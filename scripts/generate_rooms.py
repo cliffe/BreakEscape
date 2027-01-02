@@ -3101,8 +3101,8 @@ def room_eh02_lounge():
     r.on(side, "mugs_tray1", 0.70, 0.25)
     r.on(corner, "pc12", 0.10, 0.15)
     r.on(corner, "m01_brass_lamp1", 0.65, 0.10)
-    # the scenario's glass-fronted bookcase (x 15.7, y 2 tiles) is solid
-    r.collision(503, 64, 41, 48)
+    # the scenario's glass-fronted bookcase (x 15.8, y 2 tiles) is solid
+    r.collision(506, 64, 41, 48)
     return r.build("room_eh02_lounge", "20x10")
 
 
