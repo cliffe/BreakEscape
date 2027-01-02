@@ -5124,7 +5124,7 @@ The clues are ordinary intel facts, so they come from systems you already know: 
 
 **A forum handle is never proof alone.** Sometimes an innocent shares a handle. Make a handle one clue among several, and write the profile rule so it needs a second (`all` over the handle and a codex, a login time or a badge) before it applies.
 
-**Favours may reward.** A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared. Set `favourGrants: "reward"` (in `social.deduction`) and a favour pays only its own reward and backfire, never the suspect's clues: it is then a tool earned by helping, not a shortcut to the case. `unlockFact` may be left out, and the favour is offered once the suspect has been met.
+**Favours may reward.** (Evidence cases. This section's "favour" is an errand; topic-clue cases use "quest" and "favour" for two different things, see [Quests, favours and influence](#quests-favours-and-influence-topic-clue-cases).) A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared. Set `favourGrants: "reward"` (in `social.deduction`) and a favour pays only its own reward and backfire, never the suspect's clues: it is then a tool earned by helping, not a shortcut to the case. `unlockFact` may be left out, and the favour is offered once the suspect has been met.
 
 **Stakes feed the end game.** The server writes globals the rest of the mission can read: `deduction_outcome_<suspect>`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved` and `deduction_closed`. An encounter, timer, aim, door gate, ink choice or closing card can use them. A wrong call can hasten or strengthen the end game: hidden foes placed in advance and revealed by `onClose` on a `condition` on `deduction_wrong_calls`, for example. A case whose wrong-call cost is a gate on these globals counts as `costly`: set `stakes.rigidity` to match (DL9 errors on a mismatch). Under `reveal: "end"` the outcome globals are not written before the close, so a wrong call cannot be felt early, except through stakes actions marked `"at": "verdict"`, which land at once (fixture C does this on purpose). Use `reveal: "now"` if it should. A stakes or `onEarn` condition the server runs may use only `globalVars` terms joined by `&&` and `||` (DL34 errors otherwise). An NPC may not unlock a room that `onClose` unlocks (DL35 errors), so an end-game room opens only from `onClose`. A wrong guess at a code or password never burns evidence. A wrong accusation can.
 
@@ -5553,7 +5553,7 @@ It is opt-in. The mode is on when `topicClues` is an object; without it nothing 
 - TC24: a clue that settles a person on its own (a profile that is one bare `has`, or a clue with `count` 1 whose holder always meets a profile) is named in no other profile.
 - TC27 (warning): set `"casebook": "book"` on `social.deduction`. Without it the casebook does not show what people said or where a clue came from.
 
-**Talking.** The ink hub offers one `#ask_about` choice; the engine builds the Who, then Topic menu (at most six choices, with Back). A suspect can be asked once the player holds one of their `openers`. List as openers every cell of theirs the player can find without talking (a reader row, a profile or post, a break-in, an errand), so the first clue found by any of those routes opens the questions; a cell earned only by asking cannot be an opener (TC9, an error). Asked questions disappear. Each new answer costs `askCost` threat, counts towards `askCap`, or both; a replayed answer is free. The answer is the clue's `said` line, or, when the speaker has `chat.frames` for that topic, a frame with the clue's `x` filled in. The server stores the first answer, so asking again on a reload reads the same. A frame must not hint at whether the answer is true, so give each speaker frames that suit every clue, and read each one with every `x`. No portrait shows the dealt belongings, so write them as things a person has or keeps, never wears.
+**Talking.** (A case with `influence` works differently on who can be asked and what it costs: see [Quests, favours and influence](#quests-favours-and-influence-topic-clue-cases).) The ink hub offers one `#ask_about` choice; the engine builds the Who, then Topic menu (at most six choices, with Back). A suspect can be asked once the player holds one of their `openers`. List as openers every cell of theirs the player can find without talking (a reader row, a profile or post, a break-in, an errand), so the first clue found by any of those routes opens the questions; a cell earned only by asking cannot be an opener (TC9, an error). Asked questions disappear. Each new answer costs `askCost` threat, counts towards `askCap`, or both; a replayed answer is free. The answer is the clue's `said` line, or, when the speaker has `chat.frames` for that topic, a frame with the clue's `x` filled in. The server stores the first answer, so asking again on a reload reads the same. A frame must not hint at whether the answer is true, so give each speaker frames that suit every clue, and read each one with every `x`. No portrait shows the dealt belongings, so write them as things a person has or keeps, never wears.
 
 An opener or story mark can also be an ordinary fact such as "she trusts you". The server must see it earned, so grant it from an NPC's ink, a flag reward, an item's `revealsFacts` or a server-run `grant_fact` list; a browser trigger (eventMappings, timers, minigame results) is a TC9 error. Give such a fact a `label` and no `text`: the player sees the label as a toast, and nothing is filed in the notepad as evidence about the person.
 
@@ -5880,7 +5880,111 @@ Once the server stamps the finale (go below), the doom level is settled: drift s
 
 An errand needs two `steps` (DL62). A relic errand may have none.
 
+### Quests, favours and influence (topic-clue cases)
+
+**Being built (2 January 2027), not on main yet.** This describes the agreed design; check it against the code before relying on it.
+
+| Word | Meaning |
+|---|---|
+| **Quest** | A suspect's main job. Every suspect has exactly one. It could really help the cult, and they have an honest reason. Two endings, all of their clues, moves the tide. |
+| **Favour** | A small one-time help. Only some suspects have one (two or three per mission). Raises influence, gives a small gift, nothing else. |
+| **Influence** | A small whole number per suspect, kept by the server and spent on asking them for clues. |
+
+This influence is not the `social.characters` bar ([Influence](#influence-socialcharacters-and-socialinfluencedisplay)). A mission that has both shows that one as **Mood**, and spending influence never touches it.
+
+Everything here is opt-in: without `topicClues.influence` a mission, and its saved copies, behave as before.
+
+#### Influence numbers
+
+These are defaults the owner may change. This is the one place they are listed.
+
+| What | Value | Set in |
+|---|---|---|
+| Start with each suspect (the Con Artist) | 1 (2) | `influence.start`, `startByRole` |
+| A clue about somebody else, about themselves | costs 1, 2 | `influence.cost.other`, `.self` |
+| First clue about them that the player finds (search, break-in, web, hack; not told, not a quest, favour or the opening clue) | +1 | `influence.find` |
+| A good moment in talk | +1 | the event's `by` |
+| Their favour | +2 | `influence.favour` |
+| Rude to them, or caught | -1 each | the event's `by` |
+| A false accusation: everybody else, once per innocent person, when it is settled | -1 | `influence.falseAccusation` |
+| Quest finished: cultist, honest | tide +20, -8 | `doom` sources `quest_cultist`, `quest_honest` |
+| Asking | no tide | leave `askCost` out |
+
+Influence never goes below 0. One moment, one lapse and one catch count per person, so nothing can be ground out. Hearing an answer again, a refusal and talk with no clue in it are free.
+
+#### Data
+
+A made-up example: Ash has a quest, Bram a quest and a favour (Bram's quest is left out here).
+
+```json
+"social": { "deduction": {
+  "topicClues": {
+    "influence": {
+      "start": 1,
+      "startByRole": { "con_artist": 2 },
+      "cost": { "other": 1, "self": 2 },
+      "find": 1,
+      "favour": 2,
+      "falseAccusation": -1,
+      "events": {
+        "ash": [
+          { "id": "ash_backed",  "kind": "moment", "by": 1,  "when": { "talk": true } },
+          { "id": "ash_snapped", "kind": "lapse",  "by": -1, "when": { "talk": true } },
+          { "id": "ash_caught",  "kind": "caught", "by": -1, "when": { "global": "ash_caught_you" } }
+        ]
+      }
+    }
+  },
+  "quests": {
+    "ash": { "kind": "quest", "title": "The harbour lamp", "want": "Ash wants the signal lamp working.", "room": "boathouse",
+             "steps": [ { "kind": "global", "id": "lamp_mended", "label": "Mend the lamp" } ],
+             "reward":   [ { "type": "doom_add", "source": "quest_honest" } ],
+             "onReveal": [ { "type": "quest_reveal", "npc": "ash" },
+                           { "type": "doom_add", "source": "quest_cultist" } ] }
+  },
+  "favours": {
+    "bram": { "kind": "favour", "title": "Bram's fuse", "want": "The radio's dead.", "room": "radio_hut",
+              "steps": [ { "kind": "global", "id": "fuse_reset", "label": "Reset the fuse" } ],
+              "reward": [ { "type": "give_item", "...": "a small gift" } ] }
+  }
+} }
+```
+
+`reward` also holds whatever the thank-you does, and `onReveal` whatever the villain speech does, as for any quest.
+
+- **`startByRole`** keys are the mission's own role ids.
+- **`events.<suspect>[]`**: a unique `id`, a `kind` (`moment`, `lapse`, `caught`), `by`, and one `when`: `{ "talk": true }` (the ink reports it), `{ "fact": "<fact id>" }` (the server already holds it) or `{ "global": "<name>" }` (that variable turns true). Several may be listed for one kind; only the first to happen counts. Each must be open to guilty and innocent alike, with the same words.
+- **With `influence`**, `askCap`, `openers` and `askCost` are ignored when asking, and the validator asks for them to be removed (`openers` may stay if the story reads `tc_open_*`).
+- **Quest**: finishing it pays all of that person's clues, both endings, so the clues' `routes` don't decide it. No `relic`. An `item` is allowed and is handed over. One or two `steps`; the step kind `global` means a named game variable is true, and the older kinds still work. Refusing gets no ending, reward or clues from that quest, and it stays open unless `closedBy` closes it. A tool as the reward works as in "A tool as the thank-you".
+- **Favour**: `"relic": true` (they want the keepsake dealt to them, from `topicClues.relics` and `relicIndex`), or one or two `steps`, or an `item`. It gives `influence.favour` and its `reward`: no clue, no tide, no `onReveal`, no `onBackfire`, no `unlockFact` on a cell. Gifts are small and all different within a mission.
+- **Tasks** for a quest or favour carry `"kind": "quest"` or `"kind": "favour"`, and `"suspect": "<id>"`.
+
+#### Ink
+
+| Tag | Does | Then readable |
+|---|---|---|
+| `#favour_ask:<s>` | They say what they want. Waited for. | `fav_<s>_taken`, `fav_<s>_wants` (the keepsake's clue id), `fav_<s>_refused` ("" or a reason) |
+| `#favour:<s>` | The favour is handed in. Waited for. | `fav_<s>_done`, `fav_<s>_refused` |
+| `#moment:<event id>` | Reports a moment or lapse. Not waited for. | `inf_<s>` |
+| `#kind:quest`, `#kind:favour` | The icon on a choice | |
+
+The server writes `inf_<s>`, `fav_<s>_taken`, `_wants`, `_ready` (keepsake in the bag, or steps done) and `_done`; ink only reads them. `tc_open_<s>` is true while `inf_<s>` is 1 or more. Declare each one you read in `globalVariables` and in the ink, as with `pq_*`. Quests keep the existing tags and `pq_<s>_*` variables. Asking stays the same `#ask_about` choice, and ink never charges influence itself.
+
+#### What the player sees
+
+"Influence 2" by the person's name, and the cost on each choice before it is picked ("(1 influence)"). A choice they can't afford is greyed and says what would help, naming only what is still open. Changes show as "+1 Influence: <name>" or "-1 Influence: <name>". A quest has an hourglass icon and a favour an open hand; the icons never differ with guilt.
+
+#### Server and validator
+
+Influence is kept in the saved game's case record, written only by the server, and a spend is saved with the answer, so a reload can't refund it. There is no database change. Moments are reported by the browser, so each counts once, from the written list. An ask with too little influence spends nothing, and so does one where the person has nothing left to tell.
+
+For a mission with `influence`, **errors** are: a quest, favour or task without `kind`, or the two differing; a suspect without exactly one quest; a quest without both endings; a quest with `relic`; a favour with `onReveal`, `onBackfire`, a tide action or a clue; a favour with no way to finish it; two favours with the same gift; an event with an unknown suspect, a repeated id, no single `when`, a `by` of the wrong sign, or a fact or variable that doesn't exist; `#moment`, `#favour` or `#favour_ask` naming something that doesn't exist. **Warnings**: fewer than two or more than three favours; a suspect with no `moment`; `askCap` or `askCost` left in.
+
+Design rules and a checklist for a new mission: `.claude/skills/mission-approach-variety/references/side-quests.md`.
+
 ### Relic quests (`"relic": true` in a topic-clue case)
+
+**With `influence` on, a keepsake is a favour, never a quest:** `"relic": true` goes on the `favours` entry, which is asked with `#favour_ask` (read `fav_<s>_wants`) and gives no clue ([above](#quests-favours-and-influence-topic-clue-cases)). The rest of this section is the form without influence.
 
 A relic quest is a suspect's quest whose wanted thing comes from the deal. Each person asks for the relic of the interest in their errand cell (`tc_<s>_interests_1` by default), so the hand-in earns exactly the interest the relic names. The deal orders each person's two interests so that no two people want the same relic: one relic per interest, every game. Requests are always true, cultists included. There is no opener, cap or cost.
 

@@ -4,8 +4,8 @@ Check the README section before using a setting; this list says what exists and 
 
 | Approach (id) | Kind | What the player does | Settings to look up | What makes it a "no" |
 |---|---|---|---|---|
-| Talking (`talk`) | P | Asks the person, or asks others about them | deduction cases: topic clues, openers, errands | They don't answer that topic, or not yet |
-| Errand (`errand`) | P | Does them a favour | `social.deduction.quests` | They want nothing, or do it themselves |
+| Talking (`talk`) | P | Asks the person, or asks others about them | deduction cases: topic clues, quests, openers or influence | They don't answer that topic, or not yet |
+| Quest (`errand`, the checker's id) | P | Does their main job | `social.deduction.quests` | They want nothing, or do it themselves |
 | Phishing email (`phish`) | P | Writes a message that must convince this person | `social.phishTargets`, `social.mailClient` | Nothing personal online to make it convincing; checks the sender; reports it |
 | QR card or fake page (`qr`) | P | Gets a login through a card or a copied page | `social.landingPages`, message kind `qr` | Reads the address first; never scans codes |
 | Phone pretext (`call`) | P | Rings pretending to be someone | `social.pretextNpcs` | Rings back on the known number |

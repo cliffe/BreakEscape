@@ -64,7 +64,7 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | H11 | Step up from a session | ? | ? | ? | ? |
 | D3 | Keylogger and take-back | full | full | full | full |
 
-## People, phishing, Mythos, favours
+## People, phishing, Mythos, quests
 
 | Id | Feature | L | I | S | R |
 |---|---|---|---|---|---|
@@ -80,11 +80,16 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | M8 | Mythos at people | planned | none | none | none |
 | M9 | Mythos hints | planned | none | none | none |
 | M10 | Mythos clues are hearsay | planned | none | none | none |
-| F1–F3 | Favours, rewards, drops | full | full | full | full |
+| F1–F3 | Quests, rewards, drops | full | full | full | full |
 | F4 | Token file on a PC | full | none | none | none |
+| F5 | Favours | planned | planned | planned | planned |
+| T5 | Influence | planned | planned | planned | planned |
+| T6 | Drawing people away | planned | planned | planned | planned |
 | C1 | NPCs blocking | planned | none | none | none |
 | T4 | People reading email | ? | ? | none | none |
 | W1 | Outdoor areas load ahead | none | none | none | planned |
+
+Per mission, T6 records: who can be asked and how, where they go (one door from their desk's room), what they say if they can't come, who locks and who leaves it open, what the food is, where it's found, which two it tempts and who it doesn't, and what each desk gives.
 
 T3, M10 and M11 aren't on main, so no mission uses them yet. M11 has no row: it follows M10.
 
@@ -106,12 +111,12 @@ Lodge: A18, A20, A21, N4, N6 and H7 are true once #1427, #1428 and #1444 land. A
 - **N7 outages (I, S)**: tide events already cut the power there.
 - **N9, N11 (I, R)**: one patch panel in the game is enough, and the ship is where one belongs.
 - **N10 keystroke stick**: the drop box, Wi-Fi and access point already give footholds.
-- **N1 (I)**, **N3 (L, I)**, **A5 (S, R)**, **A20 (I)**: no place for it in that setting; revisit when the mission's favours are settled.
+- **N1 (I)**, **N3 (L, I)**, **A5 (S, R)**, **A20 (I)**: no place for it in that setting; revisit when the mission's quests are settled.
 - **S1–S3 and S6 phishing, T4 reading email (S, R)**: nobody there can be emailed yet.
 - **W1 loading ahead (L, I, S)**: no outdoor areas there joined by doorways or gaps.
 - **S4 attachments (L)**: the guests read mail on their phones, so there is no guest computer to take over.
 - **S4 attachments (I, S, R)**, **M9 hints (I, S, R)**: for later; the feature hasn't landed.
 - **M8 Mythos at people, M10 hearsay (I, S, R)**: M8 waits until the rule that Mythos's clues are hearsay (M10) is on main; M10 only applies with M8.
-- **F4 token file (I, S, R)**: tokens come as a favour's reward there.
+- **F4 token file (I, S, R)**: tokens come as a quest's reward there.
 - **O2 parts that hide (I, S, R)**: hasn't landed, and nothing there needs it yet.
 - **C1 blocking (I, S, R)**: held until the owner has tried it.

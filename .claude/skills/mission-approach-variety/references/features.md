@@ -28,7 +28,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 | Simulation only: made-up people, machines, products, addresses and ids. No working exploit code, no real product flaws, no real company named, no text that works as a ready-to-send lure outside the game. No real language model in the game. | 1 Jan |
 | On screen, "vulnerability" (never "weak spot"). When a person speaks, "weakness". | 31 Dec, 1 Jan |
 | "Compromised", not "got in". | 1 Jan |
-| Each device type is either a favour's reward, or starts with the investigator roles, or both. | 31 Dec |
+| Each device type is either a quest's reward, or starts with the investigator roles, or both. | 31 Dec |
 
 ---
 
@@ -37,7 +37,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 ### T1 Talking, and asking about anyone
 - **Does**: ask a person about themselves, or about anyone else.
 - **Use / skip**: always. It fills gaps when a tool fails on someone. Alone it never settles a suspect.
-- **Rules**: social engineering lets the player ask about any character, which fills gaps (1 Jan).
+- **Rules**: social engineering lets the player ask about any character, which fills gaps (1 Jan). With influence on (T5), each new question spends it.
 - **Set**: `social.deduction` (`topicClues`, `witnesses`); README, deduction cases.
 - **Status**: on main.
 
@@ -61,6 +61,36 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02). They read on their phone or their PC; a muffled buzz, unlike the player's own phone, can bring a faster reply; they use the phone pose to read and answer (1 Jan, evening). The buzz, the read and the timing are the same whether or not the email works. Only what the player sends is read.
 - **Set**: `inRoom` (a person NPC id) on a phish target, or on a `social.mailClient.contacts[]` entry (opt-in; a contact with `targetId` takes the target's link); `readOn: "phone"` for someone who never signs in at a computer. `emailReplyDelay` must be over 5 seconds for a read to show. README, phishing, "Seen reading it"; example `test_mail_read`.
 - **Status**: built, landing, not on main yet. Phish targets: #1455. Ordinary mail contacts: branch `se1/mail-contacts`, no pull request yet.
+
+### T5 Influence
+- **Does**: each suspect has a small number the player can see. Asking them for a clue spends it: more for a clue about themselves than about somebody else. It goes up once for finding something out about them, once for a good moment in talk and for their favour; it goes down for a lapse, being caught and a false accusation.
+- **Use / skip**: deduction missions with topic clues. It replaces the limit on answers, the tide cost for asking and the need for an opener.
+- **Rules**: getting a clue by asking needs and spends influence (owner, 2 Jan). Nothing repeats, so there is nothing to grind. One moment, one lapse and one catch count per person. Every way of raising it stays open, and nothing differs with guilt. Every role can finish without raising it; nobody finishes by talking alone. It is separate from the feelings bar, shown as Mood, which spending never touches.
+- **Set**: `social.deduction.topicClues.influence`. The numbers are defaults the owner may change, in one table: README, "Quests, favours and influence".
+- **Status**: being built (2 Jan), not on main.
+
+### T6 Drawing people away from their desks
+- **Does**: gets somebody out of a room so the player can use what they leave behind. Ask them to come somewhere (a phone call, or a word face to face), or put food down somewhere else.
+- **Use / skip**: use on staff first, one or two people per mission, at least one careful and one careless. Skip for anybody the story holds in place in some games and not in others.
+- **Asking**: needs a reason that fits that person, found beforehand. Sure, aimed at one person, 60 to 90 seconds plus the walk, and a spoken warning before they return. **Email as the way of asking is not approved**: ask before building it.
+- **Food**: needs no research. Draws whoever is hungry and has seen it or been told. About 20 seconds plus the walk, no warning, one slice each. One cake can draw two at once.
+- **Payoffs**: careless people leave the screen open, so the player just sits down. Careful people lock it or sign out, so the player fits a keylogger and has the password once they return. Both are main routes of equal worth. Away from a PC the gain is smaller: an empty room, a drawer, an unwatched door.
+- **Teaches**: an open screen beats any password, locking it is what stops you, and a locked screen doesn't help if somebody has been at the keyboard.
+- **Rules**:
+  1. Somebody comes only when the reason fits them, or when they're hungry and know the food is there.
+  2. One screen habit and one appetite per person, the same in every game, each shown beforehand by something from their own life.
+  3. Staff first. Suspects only in pairs with opposite habits.
+  4. Never a sign of guilt: same habit, same refusal and same busy line in every game.
+  5. Nothing closes. A miss says what didn't fit and can be tried again at once. Food that draws nobody can be moved. Food is never the only way to anything.
+  6. Every careful person with a PC has the keylogger route, and its password opens something worth having.
+  7. Food stays shorter and less sure than asking, and keeps no return warning, so both stay worth using.
+  8. The ask names a place, never what is on the PC. The clue never names the approach.
+  9. A reload returns everybody to their desk and keeps what the player took. No trip waits to start later.
+  10. No decoys. Trips never overlap a tide event or block a doorway.
+  11. Pick a place one door from the room their desk is in: people can't walk further through rooms nobody has opened yet. List the room in `needsKnownRooms`. Plan this when choosing the reason, because the reason names the place.
+  12. Nobody stays put in silence. If they can't come, they say so by the route the player used, in one fixed line for that person whatever the cause ("Sorry, I can't get away just now."). A call they can't answer says "No answer." Each also has a fixed line for turning back ("I've had to turn back.") and for being asked face to face while already out ("I'm already on that."), the same in every deal. Somebody knocked out on the way says nothing. Food trips keep the "heading back" warning too.
+- **Set**: food is in the engine (a fridge and dropped food; README, "Who takes the dropped food"). Asking has no settings yet.
+- **Status**: food on main. Calls and a face-to-face word approved, not built (after the 4 January release). Email not approved.
 
 ---
 
@@ -224,8 +254,8 @@ Setting names are in ACCESS under each id.
 Lockpick (`lockpick`, lock `lockType: "key"`), fingerprint kit (`fingerprint_kit`, `lockType: "biometric"`, PIN pad `dustable`), PIN cracker (`pin-cracker`; use sparingly, owner rule), card copier (A3), Bluetooth scanner (`bluetooth_scanner`, `lockType: "bluetooth"`), USB sticks (`usbClass`, `grant_foothold`), code device (`code_device`). All on main. `references/approaches.md` says what makes each say no.
 
 ### D5 Who starts with which device
-- **Rules**: each device type is a favour's reward and/or starts with the investigator roles (31 Dec). Not everyone starts with a lockpick (1 Jan). A role's starting tools must between them reach most suspects (skill rule 2).
-- **Set**: `playerRoles[].items`, `startGlobals`; favour rewards in `social.deduction.quests`. `references/side-quests.md`.
+- **Rules**: each device type is a quest's reward and/or starts with the investigator roles (31 Dec). Not everyone starts with a lockpick (1 Jan). A role's starting tools must between them reach most suspects (skill rule 2).
+- **Set**: `playerRoles[].items`, `startGlobals`; quest rewards in `social.deduction.quests`. `references/side-quests.md`.
 - **Status**: on main.
 
 ---
@@ -329,8 +359,8 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: machine prices on main; people and hint prices landing with M8 and M9.
 
 ### M5 Top-ups
-- **Does**: more tokens from a favour or a token file taken from a PC.
-- **Rules**: more tokens is a fine favour reward; finding them as a file on a PC is a fine alternative (1 Jan 02:00). At most one favour and one find give tokens per mission (checker). Help says more can be found, never where.
+- **Does**: more tokens from a quest or a token file taken from a PC.
+- **Rules**: more tokens is a fine quest reward; finding them as a file on a PC is a fine alternative (1 Jan 02:00). At most one quest and one find give tokens per mission (checker). Help says more can be found, never where.
 - **Set**: `topUps: true`; an item's or a task's `addGlobal` on the `tokensGlobal`; `finds:` in the table.
 - **Status**: on main.
 
@@ -352,10 +382,10 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: on main, switched off: no mission sets `people` yet. Stopping early, sources and the phone layout are built and landing (branch `hack1/mail-sources`). Example `test_hack_people`.
 
 ### M9 Hints on objects
-- **Does**: arm Mythos and tap a locked door, box, pad or reader: one or two plain lines say what kind of lock it is and where to look for what opens it (for a lockpick, the room of the person whose favour gives one). Locks it can speak about get purple corner brackets, and the Notebook keeps one entry per lock. Teaches the player to identify a control before choosing how to get past it.
+- **Does**: arm Mythos and tap a locked door, box, pad or reader: one or two plain lines say what kind of lock it is and where to look for what opens it (for a lockpick, the room of the person whose quest gives one). Locks it can speak about get purple corner brackets, and the Notebook keeps one entry per lock. Teaches the player to identify a control before choosing how to get past it.
 - **Use / skip**: on in every mission that sets `networkView.assistant`. Use `mythosHint: false` on a lock the player should work out alone.
 - **Rules**: one layer only; must say more than the free "it's locked" (1 Jan 14:55). Costs 100 tokens, asked once with the balance shown; asking again about the same lock is free, and so is a lock the player can already open or one with nothing useful to add or where Mythos can't tell where the code is kept. Not all-knowing: each hint names a source the player could have checked; the person's room is the one exception. A person not yet met and a room not yet entered aren't named. No codes, passwords, keys, guilt or what a clue points to. Every role. Only key, PIN, password and badge locks get hints.
-- **Set**: lock `mythosHint: false`; `networkView.assistant.hintGivers` (`giver`, `item`, `how`: favour, ask or copy, `roles`, `favour`, `opens`, `openedBy`, `closedBy`). In a mission with `playerRoles`, a hint names a person only through this list, unless they have been knocked out. README; example `test_mythos_hints`.
+- **Set**: lock `mythosHint: false`; `networkView.assistant.hintGivers` (`giver`, `item`, `how`: favour (the engine's value for a quest), ask or copy, `roles`, `favour`, `opens`, `openedBy`, `closedBy`). In a mission with `playerRoles`, a hint names a person only through this list, unless they have been knocked out. README; example `test_mythos_hints`.
 - **Status**: on main.
 
 ### M10 Clues from Mythos are hearsay
@@ -372,17 +402,17 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 
 ---
 
-## 7. Favours and rewards
+## 7. Quests, favours and rewards
 
 Full rules in `references/side-quests.md`.
 
-### F1 Favours with stakes
-- **Does**: each suspect asks one favour; doing it gives their clues and a reward.
-- **Rules**: every suspect has one, non-suspects may too (1 Jan 02:00). The reward is the tool for the suspect's existing favour, no second errand (1 Jan). Favours have variety and consequences, and ultimately help the cult; what's at stake can't be trivial (1 Jan). Doing a cultist's favour reveals their clues and moves the tide, as the engine already does (1 Jan). A cultist gives a short evil speech after being helped.
-- **Set**: `social.deduction.quests` (`title`, `want`, `item`, `handOver`, `reward`, `steps`).
-- **Status**: on main; each mission's favours are in its own PR (#1415, #1421, #1428, #1429, #1430).
+### F1 Quests
+- **Does**: each suspect has one main job, which could help the cult and which they have an honest reason for. Finishing it gives all their clues, then a thank-you or a short villain speech with the tide rising, dealt each game.
+- **Rules**: every suspect has exactly one (owner, 2 Jan). Non-suspects may ask for something too (1 Jan 02:00). What's at stake can't be trivial (1 Jan). Refusing gets no ending, tool or clues from that quest.
+- **Set**: `social.deduction.quests`, with `"kind": "quest"` where influence is on. README, "Quests, favours and influence".
+- **Status**: quests on main; all-clues, the tags, the `global` step and the tide amounts being built (2 Jan).
 
-### F2 Named rewards
+### F2 Named rewards (quests)
 - **Rules**: the player is told the reward before agreeing. It's an item the person holds and hands over (1 Jan 02:00). No reward is given by two people in one mission (1 Jan, lodge). Tokens or food are fine rewards.
 - **Status**: on main.
 
@@ -396,6 +426,13 @@ Full rules in `references/side-quests.md`.
 - **Rules**: owner, 1 Jan 02:00. At most one per mission.
 - **Set**: an item with `addGlobal` on the `tokensGlobal`; `finds:` in the table.
 - **Status**: on main.
+
+### F5 Favours
+- **Does**: a small one-time help for two or three suspects. Raises their influence and gets a small gift. A keepsake to find is the typical one.
+- **Use / skip**: missions with influence on. Never for a clue or anything tied to guilt.
+- **Rules**: not every suspect has one; tagged in the data and given its own icon (owner, 2 Jan).
+- **Set**: `social.deduction.favours`, `"kind": "favour"`. README, "Quests, favours and influence".
+- **Status**: being built (2 Jan), not on main.
 
 ---
 
@@ -457,4 +494,4 @@ Don't propose these again.
 | "What they saw" | in the ideas backlog, not now | 1 Jan 16:55 |
 | Mythos in other games (LtH, SIS, labs, Cyber Aware) | EH only without the owner's yes | 1 Jan 14:50 |
 
-Not yet answered, so ask before building: an email that calls someone away from an open screen; Mythos doing the fake-page kind of phishing (approved work Q1, Q2).
+Not yet answered, so ask before building: email as the way of calling someone away from an open screen; Mythos doing the fake-page kind of phishing (approved work Q1, Q2).

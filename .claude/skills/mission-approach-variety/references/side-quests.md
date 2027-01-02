@@ -1,31 +1,61 @@
-# Favours and side quests
+# Quests and favours
 
-A favour is something a person asks of the player. Design it together with the ways to get clues, because it is one of them:
+Two things a person can ask of the player. They were once treated as one; keep them apart.
 
-| Doing a suspect's favour gives | So the design question is |
+- A **quest** is the suspect's main job. **Every suspect has exactly one.** What they want could really help the cult, and they have an honest reason for wanting it (study, a hobby, family). Finishing it gives **all** of their clues, then either a thank-you or a short villain speech with the tide rising. Which of the two is dealt afresh each game, so every suspect has both written.
+- A **favour** is a small one-time help. **Only some suspects have one** (two or three per mission). It raises their **influence**, which the player spends to ask them for clues, and gets a small gift. Nothing else.
+
+Status (2 Jan 2027): quests are on main. Favours and influence are being built. The data fields, and the one table of numbers, are in `README_scenario_design.md`, "Quests, favours and influence". A mission without `topicClues.influence` has quests only and behaves as before.
+
+## Telling them apart
+
+| | Quest | Favour |
+|---|---|---|
+| Who has one | Every suspect, exactly one | Two or three suspects |
+| Could it help the cult? | Yes, plainly | No |
+| What the player gets | All five of that person's clues, and usually a reward | Influence and a small gift |
+| Endings | Two: thank-you, or villain speech | One, the same for everybody |
+| Tide | Up if they're a cultist, down a little if not | Never moves |
+| Shows guilt? | Afterwards, yes | Never |
+| Keepsake fetch (`relic`) | Never, with influence on | Yes, a natural favour |
+| Tag, on the entry and its task | `"kind": "quest"` | `"kind": "favour"` |
+| Ink choice tag | `#kind:quest` | `#kind:favour` |
+| Icon | Hourglass: "Quest: this could change things" | Open hand: "Favour: this raises their influence" |
+
+Icons are the same for guilty and innocent. A task carries `"kind"` and `"suspect"`.
+
+The test: if doing it for the wrong person would matter to the night, it is a quest. If all that hangs on it is whether they'll talk more, it is a favour. Old code and notes say "errand" or "favour" for quests; new text uses the words above.
+
+## Quests
+
+Design the quest together with the ways to get clues, because it is one of them:
+
+| Doing a suspect's quest gives | So the design question is |
 |---|---|
-| Clues about that suspect | Is this worth it, compared with breaking in, asking around or hacking? |
+| All their clues | Is this worth it, compared with breaking in, asking around or hacking? |
 | A tool another role starts with | Who else does it work on? |
 | Sometimes, trouble: they were one of the enemy | Did the player have a fair chance to wonder? |
 
-A good favour makes the player weigh all three.
+A good quest makes the player weigh all three.
 
-## The rules
+### The rules
 
-1. Every suspect has exactly one, and the tool is the reward for it. Never add a second errand beside a favour they already ask. Other people get one where it suits them.
-2. The reward is a tool some role starts with, tokens, or food (`food`: anything that restores health, so every role can use it, and it needs no `has_it`). Food opens nothing, so keep it to one person, for somebody who would plausibly hand it over and no other reward fits. Across the mission, rewards cover most of the roles' tools, and no reward is given by two people in one mission (everyone who gives one counts, suspect or not). A suspect's tool works on at least two other suspects, since the favour has already given their own clues.
+1. Every suspect has exactly one quest. A person never asks for a second main job. If they also have a favour, it is visibly smaller and tagged as a favour.
+2. The reward is a tool some role starts with, tokens, or food (`food`: anything that restores health, so every role can use it, and it needs no `has_it`). Food opens nothing, so keep it to one person, for somebody who would plausibly hand it over and no other reward fits. Across the mission, quest rewards cover most of the roles' tools, and no reward is given by two people (everyone who gives one counts, suspect or not). A suspect's tool works on at least two other suspects, since the quest has already given their own clues.
 3. The player hears the reward before agreeing: one plain line from the person, and the task shows "Reward: <item>".
 4. The person holds the item from the start and hands it over when the quest is done. If the player accuses them and knocks them out, they drop it with everything else.
 5. Until the hand-over, nothing changes with guilt: same quest, same promised reward, same lines in every deal. What happens afterwards may differ.
 6. Each takes 2 to 4 minutes, is optional, and never blocks the ending. It shows something about the person or the story.
-7. Keep favours the mission already has, and give them a fitting reward. If they're all "find my lost thing", the variety comes from where the thing is and what it takes to get it.
-8. The promise is kept. The player gets the tool whoever the person turns out to be. What they gamble is the trouble that may follow.
+7. Keep what the mission already asks of the player, unless it is a keepsake fetch or couldn't help the cult: those become favours, and the person gets a proper quest.
+8. The promise is kept. The player gets the reward whoever the person turns out to be. What they gamble is the trouble that may follow.
+9. Refusing is free and gets nothing: no ending, no reward, no clues from that quest. It stays open unless the story closes it (`closedBy`). The clues can still be had other ways.
+10. One or two steps. A step may be "a named game variable is true" (`global`).
 
-## Something at stake
+### Something at stake
 
 Which rules apply depends on whether the mission has a hidden enemy (a cult, say, with members among the suspects).
 
-### Without a hidden enemy
+#### Without a hidden enemy
 
 "Fetch my book from the next room" is a chore. Give most quests at least one of these:
 
@@ -36,25 +66,25 @@ Which rules apply depends on whether the mission has a hidden enemy (a cult, say
 
 Then show what it led to, a while later: the robbed person's remark, a changed scene, a line in the epilogue.
 
-### With a hidden enemy
+#### With a hidden enemy
 
-Every favour hands over something the enemy's plan needs tonight. An innocent person wants it for an honest reason, a guilty one wants it for the plan, and the player can't tell which. In the cult example, the keepsakes are wanted for the rite.
+Every quest hands over something the enemy's plan needs tonight. An innocent person wants it for an honest reason, a guilty one wants it for the plan, and the player can't tell which. In a cult mission that is an old book, a lamp for signalling, a repaired machine.
 
 - **A different part for each.** One calls something, one opens something, one wakes something, one is the piece that stops it. The player can learn the part from something they read or hear, as well as from the line before the yes.
 - **The risk, said before the yes.** One plain line of what goes wrong if they've picked the wrong person: "If Bram's with them, you'll have sent the only lookout home." The same words in every deal.
 - **A cost of its own in the doing.** Danger, a door left open to the sea, a protection taken down, someone put at risk. A lie or a broken promise counts when it puts somebody in danger. Embarrassment, paperwork and being told off aren't enough.
 - **Saying no costs the tool, never the clue.** There is always another way to the clue.
 
-#### The hand-over
+##### The hand-over
 
 Nothing before the hand-over differs between a guilty person and an innocent one.
 
-- **Guilty.** They keep their word and give the tool first. Then they drop the act: three to five short lines in their own voice saying what the player has just given them and what it will do tonight, and they go. Plain meaning, no riddles. Each suspect's speech is different: proud, tender, bored, frightened but sure. The world visibly answers at the same moment: the tide jumps, the lights dip, something knocks under the floor.
+- **Guilty.** They keep their word and give any reward first. Then they drop the act: three to five short lines in their own voice saying what the player has just given them and what it will do tonight, and they go. Plain meaning, no riddles. Each suspect's speech is different: proud, tender, bored, frightened but sure. The world visibly answers at the same moment: the tide jumps, the lights dip, something knocks under the floor.
 - **Innocent.** The player hears that it mattered too: the thing is now out of the enemy's reach, and the person is relieved or shaken to know it. Don't say how many suspects are left.
 
-## Kinds of errand
+### Kinds of quest
 
-No kind more than twice in a mission; with five or more quests, use at least four kinds.
+These are the `kind` values in the approaches table, not the `quest`/`favour` tag in the mission file. No kind more than twice in a mission; with five or more quests, use at least four kinds.
 
 | Kind (`kind`) | Example |
 |---|---|
@@ -67,31 +97,32 @@ No kind more than twice in a mission; with five or more quests, use at least fou
 
 A `skill` quest is a good place for the player's role to shine: the locksmith picks the box, the technician recovers the file.
 
-## Choosing the reward
+### Choosing the reward
 
 Start from who the person is, then ask what they would plausibly have. A former locksmith's assistant has picks. Whoever runs the newsletter has a mailing-list login, which is the phishing tool. The club treasurer cleared out the IT cupboard and kept a laptop. Write this reason in `held_as`. If no tool fits the person, give tokens rather than force one.
 
-## The line that names the reward
+### The line that names the reward
 
 One sentence, before the player says yes, naming the item: "Fix that printer and you can have my old lock picks." Keep it in the person's voice. Put it in `told`.
 
-## If the player already has the tool
+### If the player already has the tool
 
 Say so up front, in the same conversation: "Already carry picks? Then take the tokens from the tips jar." Tokens are the usual stand-in. A tool that gets used up can simply come with more uses. Put it in `has_it`.
 
-## If the person is knocked out first
+### If the person is knocked out first
 
-They drop everything they hold, reward included. The player gets the tool without the errand and loses the person's goodwill and whatever the quest would have shown about them. Check that the dropped item is the same item, with the same name, as the reward.
+They drop everything they hold, reward included. The player gets the tool without doing the quest, and loses the person's goodwill and what the quest would have given, clues included. Check that the dropped item is the same item, with the same name, as the reward.
 
-## Tokens
+### Tokens
 
 At most one quest and one find per mission give tokens, the same amount each (in Eldritch Hacker, 1,400 mythos tokens). A find is something taken from a place rather than given by a person, usually a file the player copies from a PC they have got into. List finds under `finds:` with `what`, `where` and `reward`.
 
-## Common mistakes
+### Common mistakes
 
 - **A reward that hints at guilt.** An item only one side of the story would own, or a reason for holding it that sounds shady. Rewrite `held_as` until it fits an ordinary life.
 - **A quest the ending depends on.** If the case can't be finished without it, it isn't a side quest. Move the clue elsewhere.
-- **A second errand.** The person already asks for something, and now they ask for something else. Put the tool on the first.
+- **Two main jobs.** The person has a quest and then asks for something just as big. One is the quest; the other is cut, or shrunk to a favour.
+- **A keepsake fetch as the quest.** Make it a favour and write a quest that could help the cult.
 - **A chore.** Nobody minds, nothing is in the way, and nothing comes of it.
 - **Trivial stakes.** With a hidden enemy, the worst that can happen is a red face, a form or a telling-off.
 - **A villain's speech that is a riddle, or the same as another's.** The player should understand at once what they've done, and hear who did it to them.
@@ -99,18 +130,46 @@ At most one quest and one find per mission give tokens, the same amount each (in
 - **A reward that opens nothing new.** Every role already has it, or it works on nobody left to investigate by the time the player earns it.
 - **A reward the player only hears about afterwards.** They can't choose a quest they don't know the value of.
 
-## Building it
+### Building a quest
 
-Read "A tool as the thank-you" and "Relic quests" in `README_scenario_design.md` first. In short, for a suspect in a deduction case:
+Read "A tool as the thank-you" and "Quests, favours and influence" in `README_scenario_design.md` first. In short, for a suspect in a deduction case:
 
 - The tool is in the giver's `itemsHeld`, with `giveRequires: { "serverGlobal": "pq_<suspect>_handed" }`, and `"koDrop": true` so that knocking them out drops it.
 - The ink hands it over straight after the hand-in, before the speech that follows, so closing the chat early can't lose it. One line serves everybody: the server sets `pq_<suspect>_handed` whichever side they are on, and still allows the gift after they leave.
-- Don't put the tool in the favour's `reward` or `onReveal` list as a `give_item`. The server refuses it.
+- Don't put the tool in the quest's `reward` or `onReveal` list as a `give_item`. The server refuses it.
 - The person names the reward before the player agrees, and the task says "Reward: <item>".
-- Whatever guards the wanted thing must be passable without this favour's own reward. The validator checks this.
-- Later consequences hang on what the player did (took it, asked for it, chose a side), not on who was guilty, unless the favour has been handed in.
+- With influence on, `reward` ends with a `doom_add` from `quest_honest` and `onReveal` with one from `quest_cultist`.
+- Whatever guards the wanted thing must be passable without this quest's own reward. The validator checks this.
+- Later consequences hang on what the player did (took it, asked for it, chose a side), not on who was guilty, unless the quest has been handed in.
+
+## Favours
+
+1. Two or three suspects per mission have one. More, and talking alone gets closer to finishing the case.
+2. Small: a minute or two. A keepsake to find (`"relic": true`), one or two short steps, or an item.
+3. It gives influence and a small gift. No clue, no tide, no villain speech, nothing that differs with guilt.
+4. The gift is something small, and different from the other favours' gifts. The quest reward rules above don't apply.
+5. Optional, and never the only way to anything. Every role must be able to finish the mission without raising influence, and nobody finishes by talking alone.
+6. It suits the person, and isn't a second quest in disguise: nothing is at stake beyond the help itself.
+
+## Influence and quests
+
+Starting a quest or a favour costs no influence; asking somebody for a clue does. Write for each suspect one **good moment** and one **rude or clumsy one** in their conversation, open to guilty and innocent alike with the same words. The numbers, and what else raises or lowers influence, are in the README table.
+
+## Checklist for a new mission
+
+- [ ] Every suspect has one quest: it could help the cult, they have an honest reason, and both endings are written.
+- [ ] No quest is a keepsake fetch.
+- [ ] Two or three favours, each with a different small gift.
+- [ ] `kind` on every quest, favour and task; `#kind:` on the choices.
+- [ ] A good moment and a lapse for each suspect, the same words whatever their guilt.
+- [ ] The doom sources `quest_cultist` and `quest_honest` exist.
+- [ ] No `askCap` or `askCost` left in.
+- [ ] Every role can finish without raising influence (replayed, not only worked out on paper).
+- [ ] The validator passes, and one cultist quest, one honest quest and one favour are played through.
 
 ## In the table
+
+The approaches table lists quests under `quests:`. The checker wants exactly one per suspect, so put favours under a separate `favours:` key (person, what they want, gift), which the checker doesn't read: count them by eye.
 
 ```yaml
 hidden_enemy: true   # top level; leave out if the mission has none
