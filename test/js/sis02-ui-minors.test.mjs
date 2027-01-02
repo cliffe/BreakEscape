@@ -192,14 +192,14 @@ test('m2: the SIS Compare dialog focuses its X, and Compare and Confirm hand foc
 });
 
 // ---- m7: the SIS Compare dialog -----------------------------------------------------------------
-test('m7: the SIS overlay is opaque, names the GNF pixel font, has a 2px frame', () => {
+test('m7: the SIS overlay is opaque, names the GNF pixel font, has the theme pixel frame', () => {
     const c = css('sis-config-threshold-minigame.css');
     const ov = ruleBody(c, '.sis-overlay');
     const bg = (ov.match(/background:\s*([^;]+);/) || [])[1] || '';
     assert.ok(/^#[0-9a-f]{6}$/i.test(bg.trim()), 'opaque hex background, got ' + bg);
     assert.ok(/font-family:\s*'GNF'/.test(ov), 'overlay names GNF');
     const modal = ruleBody(c, '.sis-modal');
-    assert.ok(/border:\s*2px solid/.test(modal), 'modal has a 2px border');
+    assert.ok(/border-image-source:\s*var\(--ui-frame-image\)/.test(modal), 'modal has the theme frame');
     assert.ok(/font-family:\s*'GNF'/.test(modal), 'modal names GNF');
     assert.ok(!/border-radius:\s*[1-9]/.test(modal), 'no radius');
 });
