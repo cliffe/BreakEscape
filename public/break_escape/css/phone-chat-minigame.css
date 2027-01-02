@@ -691,22 +691,36 @@
     color: var(--dm-on-accent);
 }
 
-/* Item L: a stub-only thread whose contact can be rung points at the header Call button.
+/* Item L: a stub-only thread whose contact can be rung offers the header's call here too.
    UI text, not a message: it sits in the choice list, above the stub. */
 .phone-call-hint {
     display: flex;
+    flex-shrink: 0;
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
     align-items: center;
     justify-content: center;
     gap: 6px;
     padding: 4px 10px;
-    border: 2px dashed rgba(0, 0, 0, 0.35);
+    border: 2px solid rgba(0, 0, 0, 0.5);
+    border-radius: 0;
     background: transparent;
-    color: rgba(0, 0, 0, 0.65);
+    color: rgba(0, 0, 0, 0.75);
     font-family: 'GNF', monospace;
     font-size: 16px;
     line-height: 1.3;
     text-align: center;
-    pointer-events: none;
+    cursor: pointer;
+}
+
+.phone-call-hint:hover {
+    background: rgba(46, 158, 79, 0.18);
+}
+
+.phone-call-hint:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
 }
 
 .phone-call-hint-glyph {
@@ -2892,8 +2906,12 @@
 /* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), with its reason
    on the button (VT323, smaller than the label; it wraps, never clipped); a hidden one stays in the DOM so the number labels keep their place. */
 .choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
-.choice-button[data-reason] { opacity: 0.6; filter: grayscale(1); }
-.choice-button[data-reason]::after { content: attr(data-reason); display: block; font-family: 'VT323', monospace; font-size: 16px; line-height: 16px; }
+/* With a reason the fade is on the label's colour, not the whole button, so the reason reads at full strength */
+.choice-button[data-reason] { --greyed-ink: #000; opacity: 1; filter: grayscale(1); color: color-mix(in srgb, var(--greyed-ink) 60%, transparent); border-color: color-mix(in srgb, var(--greyed-ink) 60%, transparent); }
+.phone-social-theme .choice-button[data-reason] { --greyed-ink: var(--dm-ink); }
+.phone-terminal-theme .choice-button[data-reason] { --greyed-ink: #00ff41; border-color: rgba(0, 255, 65, 0.15); }
+.choice-button[data-reason] .choice-kind-slot { opacity: 0.6; }
+.choice-button[data-reason]::after { content: attr(data-reason); display: block; color: var(--greyed-ink); opacity: 1; font-family: 'VT323', monospace; font-size: 18px; line-height: 18px; }
 /* a kind row is a flex row: the reason takes a row of its own under the icon and label */
 .choice-button.choice-kind-row[data-reason] { flex-wrap: wrap; row-gap: 2px; }
 .choice-button.choice-kind-row[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; }
@@ -2983,6 +3001,23 @@
     background: #b3302b;
     border: 2px solid rgba(0, 0, 0, 0.5);
     cursor: pointer;
+}
+
+/* A connected call to someone in the building: the phone sits at one side and the room shows.
+   The container still covers the screen and takes every tap. The width matches _dock() in
+   phone-chat-minigame.js: 458px for the phone and its X, and 320px clear beside them. Narrower, no change. */
+@media (min-width: 778px) {
+    .minigame-container.phone-call-docked.phone-call-docked { background: transparent; padding: 0 8px; }
+    .minigame-container.phone-call-docked.phone-call-docked-left { align-items: safe flex-start; }
+    .minigame-container.phone-call-docked.phone-call-docked-right { align-items: safe flex-end; }
+    .minigame-container.phone-call-docked.phone-call-docked > .minigame-game-container {
+        width: 400px;
+        margin: 20px 0;
+        background: transparent;
+    }
+    /* the X stays beside the phone */
+    .minigame-container.phone-call-docked-left.phone-call-docked > .minigame-close-button { left: 420px; right: auto; }
+    .minigame-container.phone-call-docked-right.phone-call-docked > .minigame-close-button { right: 420px; }
 }
 
 /* Calling someone in the building who can see you (screen text, not a message) */

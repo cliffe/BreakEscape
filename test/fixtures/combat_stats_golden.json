@@ -8045,7 +8045,9 @@
     "eli",
     "fay",
     "gus",
-    "hana"
+    "hana",
+    "ivor",
+    "lena"
    ]
   },
   "test_missing_knot": {
@@ -8108,12 +8110,34 @@
    },
    "defaultNpcs": []
   },
+  "test_mythos_hearsay": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "mh_desmond",
+    "mh_halina",
+    "mh_jun",
+    "mh_kwame",
+    "mh_noor"
+   ]
+  },
   "test_mythos_hints": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "aroha",
     "mateusz"
+   ]
+  },
+  "test_mythos_mail": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "mm_agnes",
+    "mm_folake",
+    "mm_idris",
+    "mm_meilin",
+    "mm_ravi"
    ]
   },
   "test_needs_attack": {

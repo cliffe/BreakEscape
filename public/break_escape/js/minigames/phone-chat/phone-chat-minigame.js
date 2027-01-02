@@ -28,7 +28,7 @@ import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
-import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } from './phone-ring-view.js';
+import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, fightingText, angryText, angryForGoodText, isOnScreen } from './phone-ring-view.js';
 import { startSightFlash, FLASH_MS } from '../../systems/callee-sight-flash.js';
 
 // (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
@@ -326,6 +326,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 const npcId = contactItem.dataset.npcId;
                 if (this.openJudgedContact(npcId)) return;
                 this.openConversation(npcId);
+                // "Call to talk" can come up where the row was: a double tap must not ring
+                window.MinigameFramework?.viewSwapped?.(this);
             }
         });
 
@@ -591,6 +593,8 @@ export class PhoneChatMinigame extends MinigameScene {
             // Track NPC context for tag processing and minigame return flow
             window.currentConversationNPCId = this.currentNPCId;
             window.currentConversationMinigameType = 'phone-chat';
+            // A connected call reopened after a panel docks again (one still to dial docks when answered)
+            if (!this.params?.dial) this._dock?.();
             // An outgoing call dials first: it opens the story only once someone answers
             if (this.params?.ringerCall?.direction === 'outgoing' && this.params.dial) {
                 this._runDial();
@@ -697,6 +701,7 @@ export class PhoneChatMinigame extends MinigameScene {
             this.ui.showNotification('Contact not found', 'error');
             // C-PH4: fall back to the contact list so the player sees the list (or its empty
             // state) instead of a blank screen behind the toast.
+            this._undock?.();
             this.ui.showContactList(this.phoneId);
             return;
         }
@@ -705,6 +710,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const closed = window.talkClosed;
         if (!this.params?.ringerCall && !this._outgoingConnected && closed?.phoneTalkClosed?.(npcId) === true) {
             this.ui.showNotification(closed.talkClosedLine?.() || 'Not now.', 'info', 4000);
+            this._undock?.();
             this.ui.showContactList(this.phoneId);
             return;
         }
@@ -2762,6 +2768,12 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._threadNotice(npcId, seenText)) this._flashSight(npcId);
     }
 
+    /** The ringer refused the call (phone-ringer-dom.js callRefusal): say why, the same way. */
+    showCallRefusal(npcId, reason) {
+        this._seenRefused = true;
+        this._threadNotice(npcId, { fighting: fightingText, angry: angryText }[reason] || angryForGoodText);
+    }
+
     /** One screen line under the thread, replacing any other. Returns true when it was drawn. */
     _threadNotice(npcId, text) {
         const box = this.ui?.elements?.messagesContainer;
@@ -2887,6 +2899,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._endedByCall = true;
         // 'seen' leaves no row, like the refused press; 'busy' takes the ringer's no-answer row
         this._noAnswer = result === 'busy';
+        this._busy = result === 'busy';   // its call row says "Busy" (phone-ringer-dom.js)
         this._callEndedPending = true;
         this.ui?.setCallStatus?.('noanswer');
         const label = this.container?.querySelector?.('#call-status-bar .call-status-label');
@@ -2910,11 +2923,13 @@ export class PhoneChatMinigame extends MinigameScene {
     _openRingView(npcId) {
         const npc = window.npcManager?.getNPC?.(npcId);
         if (!npc?.inRoom || !this.container) return;
+        const edge = bannerEdge(screenFractionOf(npc.inRoom));
         this._ringView = openRingView(this.container, {
             name: this._shownName(npc),
-            edge: bannerEdge(screenFractionOf(npc.inRoom)),
+            edge,
             onHangUp: () => this.closeConversation()
         });
+        if (npc.callView !== false) window.phoneCallCamera?.start?.(npc.inRoom, { side: edge });
         this.roomVisible = true;   // npc-world-bubbles: their phone bubble draws over the room
     }
 
@@ -2941,6 +2956,47 @@ export class PhoneChatMinigame extends MinigameScene {
         stop?.();
         this._ringView?.end();
         this._ringView = null;
+        this.roomVisible = !!this._dockQuery?.matches;   // a docked phone leaves the room on show
+    }
+
+    /**
+     * A connected outgoing call to someone in the building: the phone sits at the side away from
+     * them and the room shows. The CSS and this query share one width, so turning the window works.
+     * The side is chosen once and kept on the call, which a reopen after a panel carries over.
+     */
+    _dock() {
+        const call = this.params?.ringerCall;
+        if (this._docked || call?.direction !== 'outgoing' || !this.container) return;
+        if (!this.ui?.isCallMode || this.ui.isTerminalTheme) return;
+        const contact = window.npcManager?.getNPC?.(this.currentNPCId);
+        const personId = contact?.inRoom;
+        if (!personId || contact.callView === false) return;
+        if (!call.dockSide) {
+            const x = window.phoneCallCamera?.personScreenX?.(personId);
+            call.dockSide = x > 0.6 && x <= 1 ? 'left' : 'right';
+        }
+        const query = window.matchMedia?.('(min-width: 778px)') || null;
+        this._docked = true;
+        this._dockQuery = query;
+        this.container.classList.add('phone-call-docked', `phone-call-docked-${call.dockSide}`);
+        this._dockChange = () => {
+            this.roomVisible = !!query?.matches || !!this._ringView;
+            if (query?.matches) window.phoneCallCamera?.start?.(personId, { side: call.dockSide });
+            else window.phoneCallCamera?.stop?.();   // the phone covers the screen
+        };
+        query?.addEventListener?.('change', this._dockChange);
+        this._dockChange();
+    }
+
+    /** Every way out of the call view: the phone back to the middle, the camera back. Safe to call twice. */
+    _undock() {
+        window.phoneCallCamera?.stop?.();
+        if (!this._docked) return;
+        this._docked = false;
+        this._dockQuery?.removeEventListener?.('change', this._dockChange);
+        this._dockQuery = null;
+        this._dockChange = null;
+        this.container?.classList.remove('phone-call-docked', 'phone-call-docked-left', 'phone-call-docked-right');
         this.roomVisible = false;
     }
 
@@ -2962,6 +3018,7 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         this._pickingUp = false;
         this._endingVisit = null;   // a connected call is a new visit (openConversation resets too)
+        this._dock?.();
         this.openConversation(npcId);
     }
 
@@ -4252,8 +4309,17 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         
+        // A voiced call ended by the player: the phone stays open, and whatever is opened next is a text
+        // thread, not a call (it drew ON CALL over the next contact's messages, and would have voiced them)
+        if (this.ui.isCallMode) {
+            this.params.voiced = false;
+            this.ui.leaveCallMode?.();
+            this._registerWithRinger();   // skipped when it opened as a call: a call now rings inside it
+        }
+
         // Show contact list
         this.ui.showContactList(this.phoneId);
+        window.MinigameFramework?.viewSwapped?.(this);   // nor does a double tap on Back open a row
         // A bark held because its contact's thread was open can show now (npc-barks.js)
         window.barkSystem?.drainDeferredBarks?.();
     }
@@ -4385,6 +4451,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const npcName = this._shownName(npc);
         let content = `CONVERSATION WITH ${npcName.toUpperCase()}\n`;
         content += `${'='.repeat(30)}\n\n`;
+        let opening = '';   // the heading and the first line: what makes a later save the same thread
         
         messages.forEach(original => {
             const message = { ...original, ...displayPhoneLine(original.type, original.text, npc) };
@@ -4396,7 +4463,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 content += `[${message.text}]\n\n`;
             } else if (message.type === 'choice') {
                 content += `> ${message.text}\n\n`;
-            }
+            } else return;
+            opening = opening || content;
         });
         
         content += `${'='.repeat(30)}${this.noteFooter()}`;
@@ -4415,7 +4483,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 type: 'note',
                 name: `Chat: ${npcName}`,
                 text: content,
-                observations: `Conversation history with ${npcName}.`
+                observations: `Conversation history with ${npcName}.`,
+                updatesNoteFrom: opening
             }
         };
         
@@ -4476,6 +4545,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._callVoice = null;
         window.phoneRinger?.unregisterPhone?.(this);
         this._stopDial?.();          // a dial still running (the call closed while ringing)
+        this._undock?.();
         if (this._callWatch) { window.eventDispatcher?.off?.('global_variable_changed:*', this._callWatch); this._callWatch = null; }
         this._unwatchChoiceGlobals?.();
         this._endSocialRun();      // end any live influence run (00 §8)

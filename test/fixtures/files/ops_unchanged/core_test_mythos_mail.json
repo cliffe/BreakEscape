@@ -1,0 +1,4290 @@
+{
+  "name": "core_test_mythos_mail",
+  "clock": "2026-01-15T12:00:00Z",
+  "description": "Ops core plan section 10 part 1: test_mythos_mail through the network routes, captured before any ops-core edit.",
+  "scenario": {
+    "scenario_brief": "TEST: Mythos reads mail\n\nThe petty cash tin has gone from Orrery Lane Print Co-op. Four people had the run of the place, and one of them took it. Taker: Was in the paper store at six, and took a poster tube out. Find the clues: get into the mail you can, ask Folake in the front shop, read Pinboard on your laptop and look round. Then make your final call in the casebook. Anyone you name will be asked about it; anyone you don't is cleared. Everyone here is invented.",
+    "show_scenario_brief": "once",
+    "endGoal": "Test only: make the final call in the casebook.",
+    "startRoom": "mm_shop",
+    "startPosition": {
+      "x": 5,
+      "y": 7
+    },
+    "player": {
+      "id": "player",
+      "displayName": "Agent",
+      "spriteSheet": "female_hacker_hood_v2"
+    },
+    "disableAttacks": true,
+    "globalVariables": {
+      "se_osint_state": {},
+      "acct_mm_ravi": false,
+      "phish_mm_ravi_attempts": 0,
+      "mm_tokens": 6400,
+      "player_role": "",
+      "se_intel_mm_meilin_where": false,
+      "se_intel_mm_ravi_where": false,
+      "se_intel_mm_idris_where": false,
+      "se_intel_mm_agnes_where": false,
+      "se_intel_mm_meilin_carry": false,
+      "se_intel_mm_idris_carry": false,
+      "se_intel_mm_ravi_carry": false,
+      "se_intel_mm_agnes_carry": false,
+      "se_intel_mm_idris_home": false,
+      "se_intel_mm_meilin_home": false,
+      "se_intel_mm_ravi_home": false,
+      "se_intel_mm_agnes_home": false,
+      "se_intel_mm_fuel_card": false,
+      "deduction_closed": false,
+      "deduction_wrong_calls": 0,
+      "deduction_verdict_mm_agnes": "",
+      "deduction_outcome_mm_agnes": "",
+      "deduction_decidable_mm_agnes": false,
+      "deduction_verdict_mm_idris": "",
+      "deduction_outcome_mm_idris": "",
+      "deduction_decidable_mm_idris": false,
+      "deduction_verdict_mm_ravi": "",
+      "deduction_outcome_mm_ravi": "",
+      "deduction_decidable_mm_ravi": false,
+      "deduction_verdict_mm_meilin": "",
+      "deduction_outcome_mm_meilin": "",
+      "deduction_decidable_mm_meilin": false
+    },
+    "networkView": {
+      "assistant": {
+        "name": "Mythos",
+        "tokens": 6400,
+        "tokensGlobal": "mm_tokens",
+        "people": true
+      }
+    },
+    "objectives": [
+      {
+        "aimId": "mm_tin",
+        "title": "The missing tin",
+        "description": "Test only. Gather clues, then make your call in the casebook.",
+        "status": "active",
+        "order": 0,
+        "missionConclusion": true,
+        "concludeRequires": {},
+        "conclusionScreen": {
+          "type": "success",
+          "title": "Case closed",
+          "body": "Your call is in. The debrief has the details."
+        },
+        "tasks": [
+          {
+            "taskId": "mm_solved",
+            "title": "Get every call right",
+            "type": "manual",
+            "status": "active"
+          },
+          {
+            "taskId": "mm_closed",
+            "title": "Make your call in the casebook",
+            "type": "manual",
+            "status": "active"
+          }
+        ]
+      }
+    ],
+    "triggers": [
+      {
+        "id": "t_mm_signout",
+        "on": "item_picked_up:notes",
+        "where": {
+          "itemId": "mm_signout"
+        },
+        "actions": [
+          {
+            "type": "grant_facts",
+            "facts": [
+              "mm_meilin_home",
+              "mm_ravi_home",
+              "mm_agnes_home"
+            ],
+            "place": "the sign-out book in the front shop"
+          }
+        ]
+      },
+      {
+        "id": "t_mm_camera",
+        "on": "item_picked_up:notes",
+        "where": {
+          "itemId": "mm_camera"
+        },
+        "actions": [
+          {
+            "type": "grant_facts",
+            "facts": [
+              "mm_agnes_where"
+            ],
+            "place": "the door camera notes in the print room"
+          }
+        ]
+      }
+    ],
+    "social": {
+      "people": [
+        {
+          "id": "mm_agnes",
+          "kind": "cast",
+          "address": "agnes@orrerylane.example",
+          "name": "Agnes Whitcombe",
+          "role": "Bookkeeper, 63",
+          "forms": {
+            "first": "Agnes",
+            "full": "Agnes Whitcombe"
+          }
+        },
+        {
+          "id": "mm_idris",
+          "kind": "cast",
+          "address": "idris@orrerylane.example",
+          "name": "Idris Bello",
+          "role": "Press operator, 28",
+          "forms": {
+            "first": "Idris",
+            "full": "Idris Bello"
+          }
+        },
+        {
+          "id": "mm_ravi",
+          "kind": "cast",
+          "address": "ravi@orrerylane.example",
+          "name": "Ravi Sandhu",
+          "role": "Delivery driver, 45",
+          "forms": {
+            "first": "Ravi",
+            "full": "Ravi Sandhu"
+          }
+        },
+        {
+          "id": "mm_meilin",
+          "kind": "cast",
+          "address": "meilin@orrerylane.example",
+          "name": "Mei-Lin Chau",
+          "role": "Apprentice, 20",
+          "forms": {
+            "first": "Mei-Lin",
+            "full": "Mei-Lin Chau"
+          }
+        },
+        {
+          "id": "mm_folake",
+          "kind": "cast",
+          "address": "folake@orrerylane.example",
+          "name": "Folake Adeyinka",
+          "role": "Cleaner, 52",
+          "forms": {
+            "first": "Folake",
+            "full": "Folake Adeyinka"
+          }
+        },
+        {
+          "id": "mm_brackwell",
+          "kind": "sender",
+          "address": "cards@brackwell-fuel.example",
+          "forms": {
+            "full": "Brackwell Fuel Cards"
+          }
+        }
+      ],
+      "intelFacts": {
+        "mm_meilin_where": {
+          "text": "Mei-Lin was in the paper store at six.",
+          "label": "Mei-Lin: in the paper store",
+          "subject": "mm_meilin",
+          "source": "hl_meilin_where",
+          "deduction": {
+            "suspect": "mm_meilin",
+            "clue": "in_store",
+            "routes": [
+              {
+                "via": "mail",
+                "room": "mm_office"
+              },
+              {
+                "via": "npc",
+                "id": "mm_folake"
+              }
+            ]
+          }
+        },
+        "mm_ravi_where": {
+          "text": "Ravi was at the back door at six.",
+          "label": "Ravi: at the back door",
+          "subject": "mm_ravi",
+          "source": "hl_ravi_where",
+          "deduction": {
+            "suspect": "mm_ravi",
+            "clue": "at_back_door",
+            "routes": [
+              {
+                "via": "mail",
+                "room": "mm_office"
+              }
+            ]
+          }
+        },
+        "mm_idris_where": {
+          "text": "Idris was at the guillotine at six.",
+          "label": "Idris: at the guillotine",
+          "subject": "mm_idris",
+          "source": "mm_post_idris_where",
+          "deduction": {
+            "suspect": "mm_idris",
+            "clue": "at_guillotine",
+            "routes": [
+              {
+                "via": "osint"
+              }
+            ]
+          }
+        },
+        "mm_agnes_where": {
+          "text": "The door camera has Agnes in the front shop at six.",
+          "label": "Agnes: in the front shop",
+          "subject": "mm_agnes",
+          "source": "mm_camera",
+          "deduction": {
+            "suspect": "mm_agnes",
+            "clue": "in_shop",
+            "routes": [
+              {
+                "via": "trigger",
+                "id": "t_mm_camera",
+                "place": "the door camera notes in the print room"
+              }
+            ]
+          }
+        },
+        "mm_meilin_carry": {
+          "text": "Mei-Lin took a poster tube out.",
+          "label": "Mei-Lin: a poster tube",
+          "subject": "mm_meilin",
+          "source": "hl_meilin_carry",
+          "deduction": {
+            "suspect": "mm_meilin",
+            "clue": "poster_tube",
+            "routes": [
+              {
+                "via": "mail",
+                "room": "mm_office"
+              },
+              {
+                "via": "npc",
+                "id": "mm_folake"
+              }
+            ]
+          }
+        },
+        "mm_idris_carry": {
+          "text": "Idris left with a tool bag.",
+          "label": "Idris: a tool bag",
+          "subject": "mm_idris",
+          "source": "hl_idris_carry",
+          "deduction": {
+            "suspect": "mm_idris",
+            "clue": "tool_bag",
+            "routes": [
+              {
+                "via": "mail",
+                "room": "mm_office"
+              }
+            ]
+          }
+        },
+        "mm_ravi_carry": {
+          "text": "Ravi left with a cake tin.",
+          "label": "Ravi: a cake tin",
+          "subject": "mm_ravi",
+          "source": "mm_post_ravi_carry",
+          "deduction": {
+            "suspect": "mm_ravi",
+            "clue": "cake_tin",
+            "routes": [
+              {
+                "via": "osint"
+              }
+            ]
+          }
+        },
+        "mm_agnes_carry": {
+          "text": "Agnes left with a tote bag.",
+          "label": "Agnes: a tote bag",
+          "subject": "mm_agnes",
+          "source": "mm_folake",
+          "deduction": {
+            "suspect": "mm_agnes",
+            "clue": "tote_bag",
+            "routes": [
+              {
+                "via": "npc",
+                "id": "mm_folake"
+              }
+            ]
+          }
+        },
+        "mm_idris_home": {
+          "text": "Idris took the tram home.",
+          "label": "Idris: took the tram",
+          "subject": "mm_idris",
+          "source": "hl_idris_home",
+          "deduction": {
+            "suspect": "mm_idris",
+            "clue": "by_tram",
+            "routes": [
+              {
+                "via": "mail",
+                "room": "mm_office"
+              }
+            ]
+          }
+        },
+        "mm_meilin_home": {
+          "text": "The sign-out book has Mei-Lin walking home.",
+          "label": "Mei-Lin: walked home",
+          "subject": "mm_meilin",
+          "source": "mm_signout",
+          "deduction": {
+            "suspect": "mm_meilin",
+            "clue": "on_foot",
+            "routes": [
+              {
+                "via": "trigger",
+                "id": "t_mm_signout",
+                "place": "the sign-out book in the front shop"
+              }
+            ]
+          }
+        },
+        "mm_ravi_home": {
+          "text": "The sign-out book has Ravi driving home in the van.",
+          "label": "Ravi: took the van",
+          "subject": "mm_ravi",
+          "source": "mm_signout",
+          "deduction": {
+            "suspect": "mm_ravi",
+            "clue": "by_van",
+            "routes": [
+              {
+                "via": "trigger",
+                "id": "t_mm_signout",
+                "place": "the sign-out book in the front shop"
+              }
+            ]
+          }
+        },
+        "mm_agnes_home": {
+          "text": "The sign-out book has Agnes getting a lift.",
+          "label": "Agnes: got a lift",
+          "subject": "mm_agnes",
+          "source": "mm_signout",
+          "deduction": {
+            "suspect": "mm_agnes",
+            "clue": "by_lift",
+            "routes": [
+              {
+                "via": "trigger",
+                "id": "t_mm_signout",
+                "place": "the sign-out book in the front shop"
+              }
+            ]
+          }
+        },
+        "mm_fuel_card": {
+          "text": "Ravi is waiting for Brackwell Fuel Cards to email a link for the new card.",
+          "subject": "mm_ravi",
+          "source": "mm_post_ravi_card",
+          "provides": [
+            {
+              "type": "name",
+              "about": "recipient",
+              "value": "ravi_first",
+              "label": "Ravi",
+              "kind": "generic"
+            },
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "mm_brackwell_full",
+              "label": "Brackwell Fuel Cards",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "mm_brackwell_address",
+              "label": "cards@brackwell-fuel.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "card_link",
+              "label": "the card sign-up link",
+              "kind": "distinctive"
+            }
+          ]
+        }
+      },
+      "osint": {
+        "title": "Browser",
+        "sites": [
+          {
+            "id": "pinboard",
+            "url": "pinboard.example",
+            "type": "social",
+            "name": "Pinboard",
+            "profiles": [
+              {
+                "person": "mm_idris",
+                "npc": "mm_idris",
+                "handle": "@idris_inks",
+                "posts": [
+                  {
+                    "id": "mm_post_idris_where",
+                    "text": "Six o'clock, still feeding the guillotine. Four hundred menus, all slightly crooked.",
+                    "fact": "mm_idris_where"
+                  },
+                  {
+                    "id": "mm_post_idris_carry",
+                    "text": "The bike chain has beaten me again. Good job I carry the whole tool bag home these days."
+                  },
+                  {
+                    "id": "mm_post_idris_plants",
+                    "text": "The spider plant in the print room has had babies. Form a queue."
+                  }
+                ]
+              },
+              {
+                "person": "mm_ravi",
+                "npc": "mm_ravi",
+                "handle": "@ravi_on_the_road",
+                "posts": [
+                  {
+                    "id": "mm_post_ravi_carry",
+                    "text": "Left work clutching the cake tin. Empty, sadly. You lot are animals.",
+                    "fact": "mm_ravi_carry"
+                  },
+                  {
+                    "id": "mm_post_ravi_card",
+                    "text": "Fuel card's expiring. Brackwell Fuel Cards say they'll email me a link to sign up for the new one. Any day now, apparently.",
+                    "fact": "mm_fuel_card"
+                  },
+                  {
+                    "id": "mm_post_ravi_radio",
+                    "text": "Same song three times between the depot and the bakery. A new record."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "deduction": {
+        "title": "The tin from the front shop",
+        "boardView": "icons",
+        "casebook": "book",
+        "verdictNoun": {
+          "guilty": "Taker",
+          "clear": "Not the taker"
+        },
+        "suspects": [
+          "mm_agnes",
+          "mm_idris",
+          "mm_ravi",
+          "mm_meilin"
+        ],
+        "slots": [
+          {
+            "id": "where",
+            "label": "Where they were at six",
+            "icon": "slot-where",
+            "perSuspect": "exactlyOne"
+          },
+          {
+            "id": "carry",
+            "label": "What they took out",
+            "icon": "slot-carry",
+            "perSuspect": "exactlyOne"
+          },
+          {
+            "id": "home",
+            "label": "How they got home",
+            "icon": "slot-when",
+            "perSuspect": "exactlyOne"
+          }
+        ],
+        "clues": {
+          "in_store": {
+            "slot": "where",
+            "label": "in the paper store",
+            "icon": "shelf",
+            "count": 1
+          },
+          "at_back_door": {
+            "slot": "where",
+            "label": "at the back door",
+            "icon": "door-closed",
+            "count": 1
+          },
+          "at_guillotine": {
+            "slot": "where",
+            "label": "at the guillotine",
+            "icon": "flask",
+            "count": 1
+          },
+          "in_shop": {
+            "slot": "where",
+            "label": "in the front shop",
+            "icon": "lightbulb",
+            "count": 1
+          },
+          "poster_tube": {
+            "slot": "carry",
+            "label": "a poster tube",
+            "icon": "concertina",
+            "count": 1
+          },
+          "tool_bag": {
+            "slot": "carry",
+            "label": "a tool bag",
+            "icon": "key-hook",
+            "count": 1
+          },
+          "cake_tin": {
+            "slot": "carry",
+            "label": "a cake tin",
+            "icon": "amphora",
+            "count": 1
+          },
+          "tote_bag": {
+            "slot": "carry",
+            "label": "a tote bag",
+            "icon": "briefcase",
+            "count": 1
+          },
+          "by_tram": {
+            "slot": "home",
+            "label": "took the tram home",
+            "icon": "station",
+            "count": 1
+          },
+          "on_foot": {
+            "slot": "home",
+            "label": "walked home",
+            "icon": "leaf",
+            "count": 1
+          },
+          "by_van": {
+            "slot": "home",
+            "label": "drove home in the van",
+            "icon": "compass",
+            "count": 1
+          },
+          "by_lift": {
+            "slot": "home",
+            "label": "got a lift home",
+            "icon": "key",
+            "count": 1
+          }
+        },
+        "profiles": [
+          {
+            "id": "taker",
+            "label": "Taker",
+            "text": "Was in the paper store at six, and took a poster tube out.",
+            "rule": {
+              "all": [
+                {
+                  "has": "in_store"
+                },
+                {
+                  "has": "poster_tube"
+                }
+              ]
+            }
+          }
+        ],
+        "solution": {
+          "mm_agnes": null,
+          "mm_idris": null,
+          "mm_ravi": null,
+          "mm_meilin": "taker"
+        },
+        "guiltyCount": 1,
+        "allowEarly": [
+          "mm_agnes",
+          "mm_idris",
+          "mm_ravi",
+          "mm_meilin"
+        ],
+        "earlyCollapse": {
+          "maxGuilty": 1
+        },
+        "_why": "Test mission: clues by mail, by asking, from a feed and from notes, so each route can be checked against another.",
+        "brief": {
+          "source": "scenario_brief"
+        },
+        "verdicts": {
+          "allowed": [
+            "final"
+          ],
+          "when": "final",
+          "reveal": "end",
+          "finalCall": {
+            "requiresAll": true
+          }
+        },
+        "stakes": {
+          "rigidity": "light",
+          "disclosure": "brief",
+          "briefText": "Anyone you name will be asked about it; anyone you don't is cleared.",
+          "onRightGuilty": [],
+          "onWrongGuilty": [],
+          "onMissedGuilty": [],
+          "onRightClear": [],
+          "solvedTask": "mm_solved",
+          "onClose": [
+            {
+              "type": "complete_task",
+              "taskId": "mm_closed"
+            }
+          ]
+        },
+        "closeRoute": "How this case closes: make the final call in the casebook in the front shop.",
+        "nudge": true,
+        "debrief": {
+          "closingLine": "One person fitted both halves of the profile. The rest had ordinary evenings."
+        }
+      },
+      "templates": {
+        "from_named": {
+          "part": "from",
+          "text": "{sender_name} <{sender_address}>",
+          "slots": [
+            {
+              "id": "sender_name",
+              "label": "Name",
+              "type": "name",
+              "about": "sender"
+            },
+            {
+              "id": "sender_address",
+              "label": "Address",
+              "type": "address"
+            }
+          ]
+        },
+        "greet_generic": {
+          "part": "greeting",
+          "text": "Hi,",
+          "slots": []
+        },
+        "greet_named": {
+          "part": "greeting",
+          "text": "Hi {name},",
+          "slots": [
+            {
+              "id": "name",
+              "label": "Name",
+              "type": "name",
+              "about": "recipient"
+            }
+          ]
+        },
+        "pretext_move": {
+          "part": "pretext",
+          "text": "Just checking you got the note about the office move.",
+          "urgency": "low",
+          "slots": []
+        },
+        "ask_click": {
+          "part": "ask",
+          "text": "Can you open it and check it?",
+          "urgency": "low",
+          "slots": []
+        },
+        "pretext_link": {
+          "part": "pretext",
+          "text": "Here is {document} for your account.",
+          "urgency": "low",
+          "slots": [
+            {
+              "id": "document",
+              "label": "Document",
+              "type": "document"
+            }
+          ]
+        },
+        "ask_link": {
+          "part": "ask",
+          "text": "Please sign in through the link to set up your new card.",
+          "urgency": "low",
+          "slots": []
+        }
+      },
+      "phishTargets": [
+        {
+          "id": "mm_ravi",
+          "address": "ravi@orrerylane.example",
+          "displayName": "Ravi Sandhu",
+          "subjects": [
+            {
+              "id": "s_card",
+              "text": "Your new fuel card",
+              "topic": "transport"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "transport"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "card_link"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "mm_brackwell"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant",
+            "linkCredible"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_generic",
+              "greet_named"
+            ],
+            "pretext": [
+              "pretext_link",
+              "pretext_move"
+            ],
+            "ask": [
+              "ask_link",
+              "ask_click"
+            ]
+          },
+          "replies": {
+            "landed": "Brilliant, signed in and done. Cheers."
+          },
+          "outcome": {
+            "setGlobal": {
+              "acct_mm_ravi": true
+            }
+          },
+          "expectedLink": {
+            "brandId": "brackwell",
+            "realDomain": "brackwell-fuel.example"
+          }
+        }
+      ],
+      "mailClient": {
+        "mailboxes": [
+          {
+            "id": "me"
+          },
+          {
+            "id": "mm_agnes_box",
+            "owner": "mm_agnes"
+          },
+          {
+            "id": "mm_idris_box",
+            "owner": "mm_idris"
+          },
+          {
+            "id": "mm_ravi_box",
+            "owner": "mm_ravi"
+          }
+        ],
+        "accounts": [
+          {
+            "id": "me",
+            "address": "visitor@testbox.example",
+            "displayName": "Your test mail",
+            "kind": "given",
+            "person": null,
+            "mailbox": "me",
+            "spoofsFrom": true
+          },
+          {
+            "id": "mm_acct_agnes",
+            "kind": "given",
+            "mailbox": "mm_agnes_box",
+            "address": "agnes@orrerylane.example",
+            "displayName": "Agnes Whitcombe",
+            "person": "mm_agnes"
+          },
+          {
+            "id": "mm_acct_idris",
+            "kind": "given",
+            "mailbox": "mm_idris_box",
+            "address": "idris@orrerylane.example",
+            "displayName": "Idris Bello",
+            "person": "mm_idris"
+          },
+          {
+            "id": "mm_acct_ravi",
+            "kind": "found",
+            "mailbox": "mm_ravi_box",
+            "address": "ravi@orrerylane.example",
+            "displayName": "Ravi Sandhu",
+            "person": "mm_ravi",
+            "unlockedBy": "acct_mm_ravi"
+          }
+        ],
+        "contacts": [
+          {
+            "id": "mm_ravi",
+            "person": "mm_ravi",
+            "name": "Ravi Sandhu",
+            "addresses": [
+              "ravi@orrerylane.example"
+            ],
+            "role": "Delivery driver",
+            "targetId": "mm_ravi"
+          }
+        ],
+        "seededMessages": [
+          {
+            "id": "m_ag_1",
+            "mailbox": "mm_agnes_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Folake Adeyinka",
+              "address": "folake@orrerylane.example"
+            },
+            "to": "agnes@orrerylane.example",
+            "subject": "Paper store light",
+            "body": "Agnes, the paper store light was left on again. Mei-Lin was in there when the clock struck six, so I didn't like to switch it off on them. Could you put a note up? Folake",
+            "time": "18:20",
+            "unread": true,
+            "highlights": [
+              {
+                "id": "hl_meilin_where",
+                "text": "Mei-Lin was in there when the clock struck six",
+                "grants": "mm_meilin_where"
+              }
+            ]
+          },
+          {
+            "id": "m_ag_2",
+            "mailbox": "mm_agnes_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Orrery Lane rota",
+              "address": "rota@orrerylane.example"
+            },
+            "to": "agnes@orrerylane.example",
+            "subject": "Next week's rota",
+            "body": "Early shift: Idris, Monday to Wednesday. Late shift: Mei-Lin, Thursday and Friday. Ravi has the van all week. Tell me by Friday if anything clashes.",
+            "time": "17:05",
+            "unread": true
+          },
+          {
+            "id": "m_ag_3",
+            "mailbox": "mm_agnes_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Ravi Sandhu",
+              "address": "ravi@orrerylane.example"
+            },
+            "to": "agnes@orrerylane.example",
+            "subject": "Borrowed spanner",
+            "body": "Agnes, if anyone's after the big spanner, ask Idris. I watched Idris zip it into their tool bag and take the whole lot home tonight. Ravi",
+            "time": "18:32",
+            "unread": true,
+            "highlights": [
+              {
+                "id": "hl_idris_carry",
+                "text": "zip it into their tool bag and take the whole lot home",
+                "grants": "mm_idris_carry"
+              }
+            ]
+          },
+          {
+            "id": "m_ag_4",
+            "mailbox": "mm_agnes_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Idris Bello",
+              "address": "idris@orrerylane.example"
+            },
+            "to": "agnes@orrerylane.example",
+            "subject": "Overtime",
+            "body": "Can the overtime go on this month's pay? I've had to leave my bike at home, so I hopped on the tram tonight and the fares add up. Thanks, Idris",
+            "time": "19:10",
+            "unread": true,
+            "highlights": [
+              {
+                "id": "hl_idris_home",
+                "text": "I hopped on the tram tonight",
+                "grants": "mm_idris_home"
+              }
+            ]
+          },
+          {
+            "id": "m_ag_5",
+            "mailbox": "mm_agnes_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Harbour Paper Supplies",
+              "address": "orders@harbourpaper.example"
+            },
+            "to": "agnes@orrerylane.example",
+            "subject": "Order 318 on its way",
+            "body": "Your two reams of cream card and one box of envelopes left us this afternoon. Delivery is due Tuesday morning.",
+            "time": "16:12",
+            "unread": true
+          },
+          {
+            "id": "m_ag_6",
+            "mailbox": "mm_agnes_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Mei-Lin Chau",
+              "address": "meilin@orrerylane.example"
+            },
+            "to": "agnes@orrerylane.example",
+            "subject": "Training day",
+            "body": "I've booked the screen printing course for the 14th. The receipt is in your tray. Mei-Lin",
+            "time": "09:40"
+          },
+          {
+            "id": "m_ag_7",
+            "mailbox": "mm_agnes_box",
+            "folder": "sent",
+            "from": {
+              "name": "Agnes Whitcombe",
+              "address": "agnes@orrerylane.example"
+            },
+            "to": "idris@orrerylane.example",
+            "subject": "Timesheets",
+            "body": "Timesheets by Friday, please. Yes, all of them. Agnes",
+            "time": "11:02",
+            "fromAccount": "mm_acct_agnes"
+          },
+          {
+            "id": "m_id_1",
+            "mailbox": "mm_idris_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Agnes Whitcombe",
+              "address": "agnes@orrerylane.example"
+            },
+            "to": "idris@orrerylane.example",
+            "subject": "Re: Timesheets",
+            "body": "Got yours, thank you. You've written Saturday twice.",
+            "time": "12:15"
+          },
+          {
+            "id": "m_id_2",
+            "mailbox": "mm_idris_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Harbour Paper Supplies",
+              "address": "orders@harbourpaper.example"
+            },
+            "to": "idris@orrerylane.example",
+            "subject": "Sample swatches",
+            "body": "The swatch book you asked for is in the post.",
+            "time": "10:03"
+          },
+          {
+            "id": "m_id_3",
+            "mailbox": "mm_idris_box",
+            "folder": "sent",
+            "from": {
+              "name": "Idris Bello",
+              "address": "idris@orrerylane.example"
+            },
+            "to": "meilin@orrerylane.example",
+            "subject": "Guillotine",
+            "body": "Blade guard stays down. Come and find me and I'll show you how to set the stop.",
+            "time": "14:25",
+            "fromAccount": "mm_acct_idris"
+          },
+          {
+            "id": "m_ra_1",
+            "mailbox": "mm_ravi_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Folake Adeyinka",
+              "address": "folake@orrerylane.example"
+            },
+            "to": "ravi@orrerylane.example",
+            "subject": "Your poster tube question",
+            "body": "You asked who had the last poster tube. Mei-Lin walked out with it under one arm tonight. You'll have to order more. Folake",
+            "time": "18:41",
+            "unread": true,
+            "highlights": [
+              {
+                "id": "hl_meilin_carry",
+                "text": "Mei-Lin walked out with it under one arm",
+                "grants": "mm_meilin_carry"
+              }
+            ]
+          },
+          {
+            "id": "m_ra_2",
+            "mailbox": "mm_ravi_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Bakery on Cask Street",
+              "address": "hello@caskstreetbakery.example"
+            },
+            "to": "ravi@orrerylane.example",
+            "subject": "Tomorrow's drop",
+            "body": "Could you bring our price cards before nine? The side door will be open.",
+            "time": "15:30",
+            "unread": true
+          },
+          {
+            "id": "m_ra_3",
+            "mailbox": "mm_ravi_box",
+            "folder": "inbox",
+            "from": {
+              "name": "Idris Bello",
+              "address": "idris@orrerylane.example"
+            },
+            "to": "ravi@orrerylane.example",
+            "subject": "Van and the back door",
+            "body": "Ravi, you were stood at the back door as the six o'clock news came on, so did you lock it after? It was on the latch when I looked. Idris",
+            "time": "18:55",
+            "unread": true,
+            "highlights": [
+              {
+                "id": "hl_ravi_where",
+                "text": "you were stood at the back door as the six o'clock news came on",
+                "grants": "mm_ravi_where"
+              }
+            ]
+          }
+        ],
+        "payloadKit": [
+          {
+            "id": "kit_card_page",
+            "label": "Card sign-up page (link)",
+            "kind": "link",
+            "landingPageId": "mm_card_page"
+          }
+        ]
+      },
+      "landingPages": [
+        {
+          "id": "mm_card_page",
+          "title": "Fuel card sign-up",
+          "profile": "student",
+          "linkText": "brackwell-fuel.example/card",
+          "targets": {
+            "mm_ravi": {
+              "linkThreshold": 60,
+              "minDomainTier": 2
+            }
+          },
+          "brands": [
+            {
+              "id": "brackwell",
+              "name": "Brackwell Fuel Cards",
+              "look": "generic",
+              "realDomain": "brackwell-fuel.example",
+              "realFields": [
+                "email"
+              ],
+              "decoyWords": [
+                "brackwell-fuel-card"
+              ],
+              "domains": [
+                {
+                  "id": "d_real",
+                  "domain": "brackwell-fuel.example",
+                  "trick": "exact",
+                  "tier": 3
+                },
+                {
+                  "id": "d_look",
+                  "domain": "brackwell-fuel-card.example",
+                  "trick": "subdomain",
+                  "tier": 2
+                }
+              ]
+            }
+          ],
+          "pretext": {
+            "brandId": "brackwell",
+            "purposeId": "p_card",
+            "facts": [
+              "mm_fuel_card"
+            ]
+          },
+          "purposes": [
+            {
+              "id": "p_card",
+              "label": "Set up your new fuel card"
+            },
+            {
+              "id": "p_invoice",
+              "label": "View your invoice"
+            }
+          ],
+          "strings": {
+            "defDomainTier2": "The address adds a word to Brackwell's real one. Check the part before .example.",
+            "defDomainTier3": "This is Brackwell's real address."
+          }
+        }
+      ]
+    },
+    "rooms": {
+      "mm_shop": {
+        "type": "room_office",
+        "door_sign": "Front shop",
+        "connections": {
+          "north": "mm_office"
+        },
+        "npcs": [
+          {
+            "id": "mm_folake",
+            "displayName": "Folake Adeyinka",
+            "npcType": "person",
+            "position": {
+              "x": 3,
+              "y": 4
+            },
+            "spriteSheet": "noor_haddad",
+            "spriteTalk": "assets/characters/noor_haddad_talk.png",
+            "spriteVisemes": "assets/characters/noor_haddad_visemes.png",
+            "storyPath": "scenarios/test_mythos_mail/ink/folake.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "immovable": true
+            }
+          },
+          {
+            "id": "mm_ravi",
+            "displayName": "Ravi Sandhu",
+            "npcType": "person",
+            "position": {
+              "x": 7,
+              "y": 4
+            },
+            "spriteSheet": "graham_whitfield",
+            "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+            "spriteVisemes": "assets/characters/graham_whitfield_visemes.png",
+            "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "immovable": true
+            }
+          }
+        ],
+        "objects": [
+          {
+            "type": "case-file",
+            "id": "mm_casebook",
+            "name": "Casebook",
+            "takeable": false,
+            "position": {
+              "x": 8,
+              "y": 7
+            },
+            "observations": "The casebook. Clues, and your final call.",
+            "minigameData": {
+              "mode": "deduction",
+              "allowSubmit": true
+            }
+          },
+          {
+            "type": "pc",
+            "id": "mm_wall_jack",
+            "name": "Wall network port",
+            "sprite": "network_rack1",
+            "network": "office_lan",
+            "position": {
+              "x": 2,
+              "y": 2.4
+            },
+            "takeable": false,
+            "networkJack": true,
+            "affordance": false,
+            "linkName": "Drop box: office",
+            "jackConfirm": "Plug the drop box into the wall port?",
+            "plantedSprite": "pi_cluster1",
+            "requiresItemHint": "A live network port. You need the drop box in hand to plug it in.",
+            "observations": "A live network port."
+          },
+          {
+            "type": "notes",
+            "id": "mm_signout",
+            "name": "Sign-out book",
+            "takeable": true,
+            "readable": true,
+            "position": {
+              "x": 7,
+              "y": 6
+            },
+            "text": "Tonight. M. Chau: walking. R. Sandhu: taking the van. A. Whitcombe: lift from a neighbour.",
+            "observations": "The sign-out book."
+          }
+        ]
+      },
+      "mm_office": {
+        "type": "room_break",
+        "door_sign": "Office",
+        "connections": {
+          "south": "mm_shop",
+          "north": "mm_works"
+        },
+        "npcs": [
+          {
+            "id": "mm_agnes",
+            "displayName": "Agnes Whitcombe",
+            "npcType": "person",
+            "position": {
+              "x": 3,
+              "y": 4
+            },
+            "spriteSheet": "agnieszka_duda",
+            "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+            "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png",
+            "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "immovable": true
+            },
+            "creds": {
+              "username": "a.whitcombe",
+              "password": "Marmalade-Kettle-44"
+            }
+          }
+        ],
+        "objects": [
+          {
+            "type": "pc",
+            "id": "mm_agnes_pc",
+            "name": "Agnes's PC",
+            "takeable": false,
+            "locked": true,
+            "lockType": "login",
+            "network": "office_lan",
+            "position": {
+              "x": 5,
+              "y": 4
+            },
+            "observations": "Agnes's PC. It asks for a sign-in.",
+            "services": [
+              {
+                "name": "desk_share",
+                "label": "Desk sharing",
+                "port": 3390,
+                "product": "Inkvale DeskShare",
+                "version": "1.4",
+                "cli": {
+                  "protocol": "tcp",
+                  "service": "desk-share",
+                  "banner": "Inkvale DeskShare 1.4 ready"
+                },
+                "weaknesses": [
+                  {
+                    "id": "open_guest",
+                    "class": "misconfig",
+                    "severity": "high",
+                    "summary": "Guest sharing is still on, and it hands over the signed-in desktop.",
+                    "grants": {
+                      "session": {
+                        "account": "mm_agnes",
+                        "access": "user"
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "contents": [
+              {
+                "type": "mail_terminal",
+                "id": "mm_agnes_pc_mail",
+                "name": "Mail",
+                "takeable": false,
+                "minigameData": {
+                  "accountIds": [
+                    "mm_acct_agnes"
+                  ],
+                  "defaultAccount": "mm_acct_agnes"
+                }
+              }
+            ]
+          },
+          {
+            "type": "notes",
+            "id": "mm_agnes_note",
+            "name": "Note beside the keyboard",
+            "takeable": true,
+            "readable": true,
+            "position": {
+              "x": 6,
+              "y": 5
+            },
+            "text": "My sign-in, before I forget again: a.whitcombe / Marmalade-Kettle-44",
+            "observations": "A note beside the keyboard."
+          },
+          {
+            "type": "mail_terminal",
+            "id": "mm_office_mail",
+            "name": "Mail terminal",
+            "takeable": false,
+            "position": {
+              "x": 7,
+              "y": 6
+            },
+            "observations": "A shared mail terminal. Staff sign in to their own mail here.",
+            "minigameData": {
+              "accountIds": [
+                "mm_acct_ravi"
+              ],
+              "defaultAccount": "mm_acct_ravi"
+            }
+          }
+        ]
+      },
+      "mm_works": {
+        "type": "room_servers",
+        "door_sign": "Print room",
+        "connections": {
+          "south": "mm_office"
+        },
+        "npcs": [
+          {
+            "id": "mm_idris",
+            "displayName": "Idris Bello",
+            "npcType": "person",
+            "position": {
+              "x": 3,
+              "y": 4
+            },
+            "spriteSheet": "chidi_okeke",
+            "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+            "spriteVisemes": "assets/characters/chidi_okeke_visemes.png",
+            "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "immovable": true
+            },
+            "creds": {
+              "username": "i.bello",
+              "password": "Quiet-Heron-19"
+            }
+          },
+          {
+            "id": "mm_meilin",
+            "displayName": "Mei-Lin Chau",
+            "npcType": "person",
+            "position": {
+              "x": 7,
+              "y": 4
+            },
+            "spriteSheet": "jun_watanabe",
+            "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+            "spriteVisemes": "assets/characters/jun_watanabe_visemes.png",
+            "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "immovable": true
+            }
+          }
+        ],
+        "objects": [
+          {
+            "type": "pc",
+            "id": "mm_idris_pc",
+            "name": "Idris's PC",
+            "takeable": false,
+            "locked": true,
+            "lockType": "login",
+            "network": "office_lan",
+            "position": {
+              "x": 5,
+              "y": 5
+            },
+            "observations": "Idris's PC. It asks for a sign-in.",
+            "services": [
+              {
+                "name": "desk_share",
+                "label": "Desk sharing",
+                "port": 3390,
+                "product": "Inkvale DeskShare",
+                "version": "1.4",
+                "cli": {
+                  "protocol": "tcp",
+                  "service": "desk-share",
+                  "banner": "Inkvale DeskShare 1.4 ready"
+                },
+                "weaknesses": [
+                  {
+                    "id": "open_guest",
+                    "class": "misconfig",
+                    "severity": "high",
+                    "summary": "Guest sharing is still on, and it hands over the signed-in desktop.",
+                    "grants": {
+                      "session": {
+                        "account": "mm_idris",
+                        "access": "user"
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "contents": [
+              {
+                "type": "mail_terminal",
+                "id": "mm_idris_pc_mail",
+                "name": "Mail",
+                "takeable": false,
+                "minigameData": {
+                  "accountIds": [
+                    "mm_acct_idris"
+                  ],
+                  "defaultAccount": "mm_acct_idris"
+                }
+              }
+            ]
+          },
+          {
+            "type": "notes",
+            "id": "mm_idris_note",
+            "name": "Label on the monitor stand",
+            "takeable": true,
+            "readable": true,
+            "position": {
+              "x": 6,
+              "y": 6
+            },
+            "text": "i.bello / Quiet-Heron-19",
+            "observations": "A label stuck on the monitor stand."
+          },
+          {
+            "type": "notes",
+            "id": "mm_camera",
+            "name": "Door camera notes",
+            "takeable": true,
+            "readable": true,
+            "position": {
+              "x": 2,
+              "y": 7
+            },
+            "text": "18:00. A. Whitcombe in the front shop.",
+            "observations": "Notes from the door camera."
+          }
+        ]
+      }
+    },
+    "playerRoles": [
+      {
+        "id": "hacker",
+        "name": "Hacker",
+        "summary": "Machines are your thing.",
+        "items": [
+          {
+            "type": "notes",
+            "id": "mm_card_hacker",
+            "name": "Role card: Hacker",
+            "takeable": true,
+            "readable": true,
+            "text": "Mythos works on machines for you, not on people.",
+            "observations": "Your role card."
+          }
+        ],
+        "startGlobals": {
+          "mm_tokens": 6400
+        },
+        "assistantUses": [
+          "machines"
+        ]
+      },
+      {
+        "id": "con_artist",
+        "name": "Con Artist",
+        "summary": "People are your thing.",
+        "items": [
+          {
+            "type": "notes",
+            "id": "mm_card_con_artist",
+            "name": "Role card: Con Artist",
+            "takeable": true,
+            "readable": true,
+            "text": "Mythos works on people for you, not on machines.",
+            "observations": "Your role card."
+          }
+        ],
+        "startGlobals": {
+          "mm_tokens": 6400
+        },
+        "assistantUses": [
+          "people"
+        ]
+      },
+      {
+        "id": "generalist",
+        "name": "Generalist",
+        "summary": "A bit of both.",
+        "items": [
+          {
+            "type": "notes",
+            "id": "mm_card_generalist",
+            "name": "Role card: Generalist",
+            "takeable": true,
+            "readable": true,
+            "text": "Mythos works on both, with fewer tokens.",
+            "observations": "Your role card."
+          }
+        ],
+        "startGlobals": {
+          "mm_tokens": 3200
+        },
+        "assistantUses": [
+          "machines",
+          "people"
+        ]
+      },
+      {
+        "id": "short_of_tokens",
+        "name": "Short of tokens",
+        "summary": "Both, on very few tokens.",
+        "items": [
+          {
+            "type": "notes",
+            "id": "mm_card_short_of_tokens",
+            "name": "Role card: Short of tokens",
+            "takeable": true,
+            "readable": true,
+            "text": "250 tokens: spend them with care.",
+            "observations": "Your role card."
+          }
+        ],
+        "startGlobals": {
+          "mm_tokens": 250
+        },
+        "assistantUses": [
+          "machines",
+          "people"
+        ]
+      },
+      {
+        "id": "no_tokens",
+        "name": "No Mythos",
+        "summary": "Your Mythos has nothing left to spend.",
+        "items": [
+          {
+            "type": "notes",
+            "id": "mm_card_no_tokens",
+            "name": "Role card: No Mythos",
+            "takeable": true,
+            "readable": true,
+            "text": "No tokens. Do the reading yourself.",
+            "observations": "Your role card."
+          }
+        ],
+        "startGlobals": {
+          "mm_tokens": 0
+        }
+      }
+    ],
+    "startItemsInInventory": [
+      {
+        "type": "laptop",
+        "id": "mm_laptop",
+        "name": "Your laptop",
+        "sprite": "laptop1",
+        "takeable": true,
+        "laptopDesktop": true,
+        "observations": "Your own laptop: a browser and a mail program.",
+        "contents": [
+          {
+            "id": "lap_browser",
+            "type": "notes",
+            "name": "Browser",
+            "takeable": true,
+            "laptopApp": {
+              "kind": "osint-browser"
+            }
+          },
+          {
+            "id": "lap_mail",
+            "type": "notes",
+            "name": "Mail",
+            "takeable": true,
+            "laptopApp": {
+              "kind": "mail"
+            },
+            "minigameData": {
+              "accountIds": [
+                "me"
+              ],
+              "defaultAccount": "me"
+            }
+          }
+        ]
+      },
+      {
+        "type": "pc",
+        "id": "mm_dropbox",
+        "name": "Network drop box",
+        "sprite": "network_dropbox",
+        "takeable": true,
+        "rogueDevice": true,
+        "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+      },
+      {
+        "type": "technique_card",
+        "id": "mm_card_share",
+        "name": "Technique card: open desk shares",
+        "technique_card": "open_share",
+        "takeable": true,
+        "observations": "A folded note about desk sharing left open."
+      }
+    ],
+    "networks": {
+      "office_lan": {
+        "name": "Office network",
+        "discovery": "scan",
+        "cli": {
+          "range": "10.52.0.0/24",
+          "hosts": {
+            "mm_agnes_pc": {
+              "address": "10.52.0.11"
+            },
+            "mm_idris_pc": {
+              "address": "10.52.0.12"
+            }
+          }
+        }
+      }
+    },
+    "techniques": {
+      "open_share": {
+        "name": "Open desk share",
+        "summary": "A desk sharing service left open can hand over the signed-in desktop.",
+        "worksOn": {
+          "class": "misconfig"
+        }
+      }
+    }
+  },
+  "playerState": {
+    "currentRoom": "mm_shop",
+    "unlockedRooms": [
+      "mm_shop",
+      "mm_office",
+      "mm_works"
+    ],
+    "encounteredNPCs": [
+      "mm_folake",
+      "mm_ravi",
+      "mm_agnes",
+      "mm_idris",
+      "mm_meilin"
+    ],
+    "inventory": [
+      {
+        "type": "pc",
+        "id": "mm_dropbox",
+        "name": "Network drop box",
+        "sprite": "network_dropbox",
+        "takeable": true,
+        "rogueDevice": true,
+        "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+      }
+    ],
+    "droppedItems": []
+  },
+  "steps": [
+    {
+      "id": "bootstrap",
+      "method": "GET",
+      "path": "scenario"
+    },
+    {
+      "id": "room_mm_shop",
+      "method": "GET",
+      "path": "room/mm_shop"
+    },
+    {
+      "id": "room_mm_office",
+      "method": "GET",
+      "path": "room/mm_office"
+    },
+    {
+      "id": "room_mm_works",
+      "method": "GET",
+      "path": "room/mm_works"
+    },
+    {
+      "id": "network_plain",
+      "method": "GET",
+      "path": "network"
+    },
+    {
+      "id": "keyring_plain",
+      "method": "GET",
+      "path": "keyring"
+    },
+    {
+      "id": "plant_mm_wall_jack",
+      "method": "POST",
+      "path": "network/plant",
+      "params": {
+        "jack_id": "mm_wall_jack"
+      }
+    },
+    {
+      "id": "network_jack_mm_wall_jack",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "jack_mm_wall_jack"
+      }
+    },
+    {
+      "id": "keyring_jack_mm_wall_jack",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "jack_mm_wall_jack"
+      }
+    },
+    {
+      "id": "unplug_mm_wall_jack",
+      "method": "POST",
+      "path": "network/unplug",
+      "params": {
+        "jack_id": "mm_wall_jack"
+      }
+    },
+    {
+      "id": "bootstrap_after",
+      "method": "GET",
+      "path": "scenario"
+    }
+  ],
+  "expected": {
+    "answers": [
+      {
+        "id": "bootstrap",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "mm_shop": {
+              "type": "room_office",
+              "connections": {
+                "north": "mm_office"
+              },
+              "door_sign": "Front shop",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "mm_works": {
+              "type": "room_servers",
+              "connections": {
+                "south": "mm_office"
+              },
+              "door_sign": "Print room",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "mm_office": {
+              "type": "room_break",
+              "connections": {
+                "north": "mm_works",
+                "south": "mm_shop"
+              },
+              "door_sign": "Office",
+              "hasPresentNpc": true,
+              "locked": false
+            }
+          },
+          "player": {
+            "id": "player",
+            "displayName": "Agent",
+            "spriteSheet": "female_hacker_hood_v2"
+          },
+          "social": {
+            "osint": {
+              "sites": [
+                {
+                  "id": "pinboard",
+                  "url": "pinboard.example",
+                  "name": "Pinboard",
+                  "type": "social",
+                  "profiles": [
+                    {
+                      "npc": "mm_idris",
+                      "posts": [
+                        {
+                          "id": "mm_post_idris_where",
+                          "fact": "mm_idris_where",
+                          "text": "Six o'clock, still feeding the guillotine. Four hundred menus, all slightly crooked."
+                        },
+                        {
+                          "id": "mm_post_idris_carry",
+                          "text": "The bike chain has beaten me again. Good job I carry the whole tool bag home these days."
+                        },
+                        {
+                          "id": "mm_post_idris_plants",
+                          "text": "The spider plant in the print room has had babies. Form a queue."
+                        }
+                      ],
+                      "handle": "@idris_inks",
+                      "person": "mm_idris"
+                    },
+                    {
+                      "npc": "mm_ravi",
+                      "posts": [
+                        {
+                          "id": "mm_post_ravi_carry",
+                          "fact": "mm_ravi_carry",
+                          "text": "Left work clutching the cake tin. Empty, sadly. You lot are animals."
+                        },
+                        {
+                          "id": "mm_post_ravi_card",
+                          "fact": "mm_fuel_card",
+                          "text": "Fuel card's expiring. Brackwell Fuel Cards say they'll email me a link to sign up for the new one. Any day now, apparently."
+                        },
+                        {
+                          "id": "mm_post_ravi_radio",
+                          "text": "Same song three times between the depot and the bakery. A new record."
+                        }
+                      ],
+                      "handle": "@ravi_on_the_road",
+                      "person": "mm_ravi"
+                    }
+                  ]
+                }
+              ],
+              "title": "Browser"
+            },
+            "people": [
+              {
+                "id": "mm_agnes",
+                "kind": "cast",
+                "name": "Agnes Whitcombe",
+                "role": "Bookkeeper, 63",
+                "forms": {
+                  "full": "Agnes Whitcombe",
+                  "first": "Agnes"
+                },
+                "address": "agnes@orrerylane.example"
+              },
+              {
+                "id": "mm_idris",
+                "kind": "cast",
+                "name": "Idris Bello",
+                "role": "Press operator, 28",
+                "forms": {
+                  "full": "Idris Bello",
+                  "first": "Idris"
+                },
+                "address": "idris@orrerylane.example"
+              },
+              {
+                "id": "mm_ravi",
+                "kind": "cast",
+                "name": "Ravi Sandhu",
+                "role": "Delivery driver, 45",
+                "forms": {
+                  "full": "Ravi Sandhu",
+                  "first": "Ravi"
+                },
+                "address": "ravi@orrerylane.example"
+              },
+              {
+                "id": "mm_meilin",
+                "kind": "cast",
+                "name": "Mei-Lin Chau",
+                "role": "Apprentice, 20",
+                "forms": {
+                  "full": "Mei-Lin Chau",
+                  "first": "Mei-Lin"
+                },
+                "address": "meilin@orrerylane.example"
+              },
+              {
+                "id": "mm_folake",
+                "kind": "cast",
+                "name": "Folake Adeyinka",
+                "role": "Cleaner, 52",
+                "forms": {
+                  "full": "Folake Adeyinka",
+                  "first": "Folake"
+                },
+                "address": "folake@orrerylane.example"
+              },
+              {
+                "id": "mm_brackwell",
+                "kind": "sender",
+                "forms": {
+                  "full": "Brackwell Fuel Cards"
+                },
+                "address": "cards@brackwell-fuel.example"
+              }
+            ],
+            "deduction": {
+              "title": "The tin from the front shop",
+              "verdictNoun": {
+                "clear": "Not the taker",
+                "guilty": "Taker"
+              },
+              "suspects": [
+                "mm_agnes",
+                "mm_idris",
+                "mm_ravi",
+                "mm_meilin"
+              ],
+              "slots": [
+                {
+                  "id": "where",
+                  "icon": "slot-where",
+                  "label": "Where they were at six",
+                  "perSuspect": "exactlyOne"
+                },
+                {
+                  "id": "carry",
+                  "icon": "slot-carry",
+                  "label": "What they took out",
+                  "perSuspect": "exactlyOne"
+                },
+                {
+                  "id": "home",
+                  "icon": "slot-when",
+                  "label": "How they got home",
+                  "perSuspect": "exactlyOne"
+                }
+              ],
+              "clues": {
+                "by_van": {
+                  "icon": "compass",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "drove home in the van"
+                },
+                "by_lift": {
+                  "icon": "key",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "got a lift home"
+                },
+                "by_tram": {
+                  "icon": "station",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "took the tram home"
+                },
+                "in_shop": {
+                  "icon": "lightbulb",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "in the front shop"
+                },
+                "on_foot": {
+                  "icon": "leaf",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "walked home"
+                },
+                "cake_tin": {
+                  "icon": "amphora",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a cake tin"
+                },
+                "in_store": {
+                  "icon": "shelf",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "in the paper store"
+                },
+                "tool_bag": {
+                  "icon": "key-hook",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a tool bag"
+                },
+                "tote_bag": {
+                  "icon": "briefcase",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a tote bag"
+                },
+                "poster_tube": {
+                  "icon": "concertina",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a poster tube"
+                },
+                "at_back_door": {
+                  "icon": "door-closed",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "at the back door"
+                },
+                "at_guillotine": {
+                  "icon": "flask",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "at the guillotine"
+                }
+              },
+              "profiles": [
+                {
+                  "id": "taker",
+                  "rule": {
+                    "all": [
+                      {
+                        "has": "in_store"
+                      },
+                      {
+                        "has": "poster_tube"
+                      }
+                    ]
+                  },
+                  "text": "Was in the paper store at six, and took a poster tube out.",
+                  "label": "Taker"
+                }
+              ],
+              "guiltyCount": 1,
+              "brief": {
+                "source": "scenario_brief"
+              },
+              "verdicts": {
+                "when": "final",
+                "reveal": "end",
+                "allowed": [
+                  "final"
+                ],
+                "finalCall": {
+                  "requiresAll": true
+                }
+              },
+              "closeRoute": "How this case closes: make the final call in the casebook in the front shop.",
+              "nudge": true,
+              "earlyCollapse": {
+                "maxGuilty": 1
+              },
+              "boardView": "icons",
+              "casebook": "book",
+              "stakes": {
+                "rigidity": "light",
+                "disclosure": "brief",
+                "briefText": "Anyone you name will be asked about it; anyone you don't is cleared.",
+                "solvedTask": "mm_solved"
+              },
+              "debrief": {},
+              "skeleton": {
+                "mm_ravi_home": {
+                  "suspect": "mm_ravi",
+                  "slot": "home"
+                },
+                "mm_agnes_home": {
+                  "suspect": "mm_agnes",
+                  "slot": "home"
+                },
+                "mm_idris_home": {
+                  "suspect": "mm_idris",
+                  "slot": "home"
+                },
+                "mm_ravi_carry": {
+                  "suspect": "mm_ravi",
+                  "slot": "carry"
+                },
+                "mm_ravi_where": {
+                  "suspect": "mm_ravi",
+                  "slot": "where"
+                },
+                "mm_agnes_carry": {
+                  "suspect": "mm_agnes",
+                  "slot": "carry"
+                },
+                "mm_agnes_where": {
+                  "suspect": "mm_agnes",
+                  "slot": "where"
+                },
+                "mm_idris_carry": {
+                  "suspect": "mm_idris",
+                  "slot": "carry"
+                },
+                "mm_idris_where": {
+                  "suspect": "mm_idris",
+                  "slot": "where"
+                },
+                "mm_meilin_home": {
+                  "suspect": "mm_meilin",
+                  "slot": "home"
+                },
+                "mm_meilin_carry": {
+                  "suspect": "mm_meilin",
+                  "slot": "carry"
+                },
+                "mm_meilin_where": {
+                  "suspect": "mm_meilin",
+                  "slot": "where"
+                }
+              }
+            },
+            "templates": {
+              "ask_link": {
+                "part": "ask",
+                "text": "Please sign in through the link to set up your new card.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "ask_click": {
+                "part": "ask",
+                "text": "Can you open it and check it?",
+                "slots": [],
+                "urgency": "low"
+              },
+              "from_named": {
+                "part": "from",
+                "text": "{sender_name} <{sender_address}>",
+                "slots": [
+                  {
+                    "id": "sender_name",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Name"
+                  },
+                  {
+                    "id": "sender_address",
+                    "type": "address",
+                    "label": "Address"
+                  }
+                ]
+              },
+              "greet_named": {
+                "part": "greeting",
+                "text": "Hi {name},",
+                "slots": [
+                  {
+                    "id": "name",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Name"
+                  }
+                ]
+              },
+              "pretext_link": {
+                "part": "pretext",
+                "text": "Here is {document} for your account.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document",
+                    "label": "Document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "pretext_move": {
+                "part": "pretext",
+                "text": "Just checking you got the note about the office move.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "greet_generic": {
+                "part": "greeting",
+                "text": "Hi,",
+                "slots": []
+              }
+            },
+            "intelFacts": {
+              "mm_fuel_card": {
+                "text": "Ravi is waiting for Brackwell Fuel Cards to email a link for the new card.",
+                "source": "mm_post_ravi_card",
+                "subject": "mm_ravi",
+                "provides": [
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Ravi",
+                    "value": "ravi_first"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Brackwell Fuel Cards",
+                    "value": "mm_brackwell_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "cards@brackwell-fuel.example",
+                    "value": "mm_brackwell_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the card sign-up link",
+                    "value": "card_link"
+                  }
+                ]
+              }
+            },
+            "mailClient": {
+              "accounts": [
+                {
+                  "id": "me",
+                  "kind": "given",
+                  "person": null,
+                  "address": "visitor@testbox.example",
+                  "mailbox": "me",
+                  "spoofsFrom": true,
+                  "displayName": "Your test mail"
+                },
+                {
+                  "id": "mm_acct_agnes",
+                  "kind": "given",
+                  "person": "mm_agnes",
+                  "address": "agnes@orrerylane.example",
+                  "mailbox": "mm_agnes_box",
+                  "displayName": "Agnes Whitcombe"
+                },
+                {
+                  "id": "mm_acct_idris",
+                  "kind": "given",
+                  "person": "mm_idris",
+                  "address": "idris@orrerylane.example",
+                  "mailbox": "mm_idris_box",
+                  "displayName": "Idris Bello"
+                },
+                {
+                  "id": "mm_acct_ravi",
+                  "kind": "found",
+                  "person": "mm_ravi",
+                  "address": "ravi@orrerylane.example",
+                  "mailbox": "mm_ravi_box",
+                  "unlockedBy": "acct_mm_ravi",
+                  "displayName": "Ravi Sandhu"
+                }
+              ],
+              "contacts": [
+                {
+                  "id": "mm_ravi",
+                  "name": "Ravi Sandhu",
+                  "role": "Delivery driver",
+                  "person": "mm_ravi",
+                  "targetId": "mm_ravi",
+                  "addresses": [
+                    "ravi@orrerylane.example"
+                  ]
+                }
+              ],
+              "mailboxes": [
+                {
+                  "id": "me"
+                },
+                {
+                  "id": "mm_agnes_box",
+                  "owner": "mm_agnes"
+                },
+                {
+                  "id": "mm_idris_box",
+                  "owner": "mm_idris"
+                },
+                {
+                  "id": "mm_ravi_box",
+                  "owner": "mm_ravi"
+                }
+              ],
+              "payloadKit": [
+                {
+                  "id": "kit_card_page",
+                  "kind": "link",
+                  "label": "Card sign-up page (link)",
+                  "landingPageId": "mm_card_page"
+                }
+              ],
+              "seededMessages": [
+                {
+                  "id": "m_ag_1",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Agnes, the paper store light was left on again. Mei-Lin was in there when the clock struck six, so I didn't like to switch it off on them. Could you put a note up? Folake",
+                  "from": {
+                    "name": "Folake Adeyinka",
+                    "address": "folake@orrerylane.example"
+                  },
+                  "time": "18:20",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Paper store light",
+                  "highlights": [
+                    {
+                      "id": "hl_meilin_where",
+                      "text": "Mei-Lin was in there when the clock struck six",
+                      "grants": "mm_meilin_where"
+                    }
+                  ]
+                },
+                {
+                  "id": "m_ag_2",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Early shift: Idris, Monday to Wednesday. Late shift: Mei-Lin, Thursday and Friday. Ravi has the van all week. Tell me by Friday if anything clashes.",
+                  "from": {
+                    "name": "Orrery Lane rota",
+                    "address": "rota@orrerylane.example"
+                  },
+                  "time": "17:05",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Next week's rota"
+                },
+                {
+                  "id": "m_ag_3",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Agnes, if anyone's after the big spanner, ask Idris. I watched Idris zip it into their tool bag and take the whole lot home tonight. Ravi",
+                  "from": {
+                    "name": "Ravi Sandhu",
+                    "address": "ravi@orrerylane.example"
+                  },
+                  "time": "18:32",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Borrowed spanner",
+                  "highlights": [
+                    {
+                      "id": "hl_idris_carry",
+                      "text": "zip it into their tool bag and take the whole lot home",
+                      "grants": "mm_idris_carry"
+                    }
+                  ]
+                },
+                {
+                  "id": "m_ag_4",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Can the overtime go on this month's pay? I've had to leave my bike at home, so I hopped on the tram tonight and the fares add up. Thanks, Idris",
+                  "from": {
+                    "name": "Idris Bello",
+                    "address": "idris@orrerylane.example"
+                  },
+                  "time": "19:10",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Overtime",
+                  "highlights": [
+                    {
+                      "id": "hl_idris_home",
+                      "text": "I hopped on the tram tonight",
+                      "grants": "mm_idris_home"
+                    }
+                  ]
+                },
+                {
+                  "id": "m_ag_5",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Your two reams of cream card and one box of envelopes left us this afternoon. Delivery is due Tuesday morning.",
+                  "from": {
+                    "name": "Harbour Paper Supplies",
+                    "address": "orders@harbourpaper.example"
+                  },
+                  "time": "16:12",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Order 318 on its way"
+                },
+                {
+                  "id": "m_ag_6",
+                  "to": "agnes@orrerylane.example",
+                  "body": "I've booked the screen printing course for the 14th. The receipt is in your tray. Mei-Lin",
+                  "from": {
+                    "name": "Mei-Lin Chau",
+                    "address": "meilin@orrerylane.example"
+                  },
+                  "time": "09:40",
+                  "folder": "inbox",
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Training day"
+                },
+                {
+                  "id": "m_ag_7",
+                  "to": "idris@orrerylane.example",
+                  "body": "Timesheets by Friday, please. Yes, all of them. Agnes",
+                  "from": {
+                    "name": "Agnes Whitcombe",
+                    "address": "agnes@orrerylane.example"
+                  },
+                  "time": "11:02",
+                  "folder": "sent",
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Timesheets",
+                  "fromAccount": "mm_acct_agnes"
+                },
+                {
+                  "id": "m_id_1",
+                  "to": "idris@orrerylane.example",
+                  "body": "Got yours, thank you. You've written Saturday twice.",
+                  "from": {
+                    "name": "Agnes Whitcombe",
+                    "address": "agnes@orrerylane.example"
+                  },
+                  "time": "12:15",
+                  "folder": "inbox",
+                  "mailbox": "mm_idris_box",
+                  "subject": "Re: Timesheets"
+                },
+                {
+                  "id": "m_id_2",
+                  "to": "idris@orrerylane.example",
+                  "body": "The swatch book you asked for is in the post.",
+                  "from": {
+                    "name": "Harbour Paper Supplies",
+                    "address": "orders@harbourpaper.example"
+                  },
+                  "time": "10:03",
+                  "folder": "inbox",
+                  "mailbox": "mm_idris_box",
+                  "subject": "Sample swatches"
+                },
+                {
+                  "id": "m_id_3",
+                  "to": "meilin@orrerylane.example",
+                  "body": "Blade guard stays down. Come and find me and I'll show you how to set the stop.",
+                  "from": {
+                    "name": "Idris Bello",
+                    "address": "idris@orrerylane.example"
+                  },
+                  "time": "14:25",
+                  "folder": "sent",
+                  "mailbox": "mm_idris_box",
+                  "subject": "Guillotine",
+                  "fromAccount": "mm_acct_idris"
+                }
+              ]
+            },
+            "landingPages": [
+              {
+                "id": "mm_card_page",
+                "title": "Fuel card sign-up",
+                "brands": [
+                  {
+                    "id": "brackwell",
+                    "look": "generic",
+                    "name": "Brackwell Fuel Cards",
+                    "domains": [
+                      {
+                        "id": "d_real",
+                        "tier": 3,
+                        "trick": "exact",
+                        "domain": "brackwell-fuel.example"
+                      },
+                      {
+                        "id": "d_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "brackwell-fuel-card.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "brackwell-fuel-card"
+                    ],
+                    "realDomain": "brackwell-fuel.example",
+                    "realFields": [
+                      "email"
+                    ]
+                  }
+                ],
+                "pretext": {
+                  "facts": [
+                    "mm_fuel_card"
+                  ],
+                  "brandId": "brackwell",
+                  "purposeId": "p_card"
+                },
+                "profile": "student",
+                "strings": {
+                  "defDomainTier2": "The address adds a word to Brackwell's real one. Check the part before .example.",
+                  "defDomainTier3": "This is Brackwell's real address."
+                },
+                "targets": {
+                  "mm_ravi": {
+                    "linkThreshold": 60,
+                    "minDomainTier": 2
+                  }
+                },
+                "linkText": "brackwell-fuel.example/card",
+                "purposes": [
+                  {
+                    "id": "p_card",
+                    "label": "Set up your new fuel card"
+                  },
+                  {
+                    "id": "p_invoice",
+                    "label": "View your invoice"
+                  }
+                ]
+              }
+            ],
+            "phishTargets": [
+              {
+                "id": "mm_ravi",
+                "address": "ravi@orrerylane.example",
+                "outcome": {
+                  "setGlobal": {
+                    "acct_mm_ravi": true
+                  }
+                },
+                "replies": {
+                  "landed": "Brilliant, signed in and done. Cheers."
+                },
+                "subjects": [
+                  {
+                    "id": "s_card",
+                    "text": "Your new fuel card",
+                    "topic": "transport"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "transport"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "mm_brackwell"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "card_link"
+                  ]
+                },
+                "displayName": "Ravi Sandhu",
+                "expectedLink": {
+                  "brandId": "brackwell",
+                  "realDomain": "brackwell-fuel.example"
+                },
+                "templateSets": {
+                  "ask": [
+                    "ask_link",
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_link",
+                    "pretext_move"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant",
+                  "linkCredible"
+                ]
+              }
+            ]
+          },
+          "endGoal": "Test only: make the final call in the casebook.",
+          "triggers": [
+            {
+              "id": "t_mm_signout",
+              "on": "item_picked_up:notes",
+              "where": {
+                "itemId": "mm_signout"
+              },
+              "actions": [
+                {
+                  "type": "grant_facts",
+                  "facts": [],
+                  "place": "the sign-out book in the front shop",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_mm_camera",
+              "on": "item_picked_up:notes",
+              "where": {
+                "itemId": "mm_camera"
+              },
+              "actions": [
+                {
+                  "type": "grant_facts",
+                  "facts": [],
+                  "place": "the door camera notes in the print room",
+                  "route": 0
+                }
+              ]
+            }
+          ],
+          "startRoom": "mm_shop",
+          "objectives": [
+            {
+              "aimId": "mm_tin",
+              "order": 0,
+              "tasks": [
+                {
+                  "type": "manual",
+                  "title": "Get every call right",
+                  "status": "active",
+                  "taskId": "mm_solved"
+                },
+                {
+                  "type": "manual",
+                  "title": "Make your call in the casebook",
+                  "status": "active",
+                  "taskId": "mm_closed"
+                }
+              ],
+              "title": "The missing tin",
+              "status": "active",
+              "description": "Test only. Gather clues, then make your call in the casebook.",
+              "concludeRequires": {},
+              "conclusionScreen": {
+                "body": "Your call is in. The debrief has the details.",
+                "type": "success",
+                "title": "Case closed"
+              },
+              "missionConclusion": true
+            }
+          ],
+          "networkView": {
+            "assistant": {
+              "name": "Mythos",
+              "people": true,
+              "tokens": 6400,
+              "tokensGlobal": "mm_tokens"
+            }
+          },
+          "formatVersion": 3,
+          "startPosition": {
+            "x": 5,
+            "y": 7
+          },
+          "disableAttacks": true,
+          "scenario_brief": "TEST: Mythos reads mail\n\nThe petty cash tin has gone from Orrery Lane Print Co-op. Four people had the run of the place, and one of them took it. Taker: Was in the paper store at six, and took a poster tube out. Find the clues: get into the mail you can, ask Folake in the front shop, read Pinboard on your laptop and look round. Then make your final call in the casebook. Anyone you name will be asked about it; anyone you don't is cleared. Everyone here is invented.",
+          "globalVariables": {
+            "mm_tokens": 6400,
+            "player_role": "",
+            "acct_mm_ravi": false,
+            "se_osint_state": {},
+            "deduction_closed": false,
+            "deduction_wrong_calls": 0,
+            "se_intel_mm_fuel_card": false,
+            "se_intel_mm_ravi_home": false,
+            "phish_mm_ravi_attempts": 0,
+            "se_intel_mm_agnes_home": false,
+            "se_intel_mm_idris_home": false,
+            "se_intel_mm_ravi_carry": false,
+            "se_intel_mm_ravi_where": false,
+            "se_intel_mm_agnes_carry": false,
+            "se_intel_mm_agnes_where": false,
+            "se_intel_mm_idris_carry": false,
+            "se_intel_mm_idris_where": false,
+            "se_intel_mm_meilin_home": false,
+            "se_intel_mm_meilin_carry": false,
+            "se_intel_mm_meilin_where": false,
+            "deduction_outcome_mm_ravi": "",
+            "deduction_verdict_mm_ravi": "",
+            "deduction_outcome_mm_agnes": "",
+            "deduction_outcome_mm_idris": "",
+            "deduction_verdict_mm_agnes": "",
+            "deduction_verdict_mm_idris": "",
+            "deduction_decidable_mm_ravi": false,
+            "deduction_outcome_mm_meilin": "",
+            "deduction_verdict_mm_meilin": "",
+            "deduction_decidable_mm_agnes": false,
+            "deduction_decidable_mm_idris": false,
+            "deduction_decidable_mm_meilin": false
+          },
+          "show_scenario_brief": "once",
+          "characterSprites": [
+            "noor_haddad",
+            "graham_whitfield",
+            "chidi_okeke",
+            "jun_watanabe",
+            "agnieszka_duda",
+            "female_hacker_hood_v2"
+          ],
+          "savedCurrentRoom": "mm_shop",
+          "sessions": {},
+          "signedInPcs": [],
+          "sessionLockingSupported": true,
+          "credentialsDeclared": false,
+          "footholds": [],
+          "gainedFootholds": [],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "mm_dropbox",
+              "name": "Network drop box",
+              "type": "pc",
+              "sprite": "network_dropbox",
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+            }
+          ],
+          "deductionCase": {
+            "verdicts": {},
+            "closed": false,
+            "retry": "none",
+            "disclosed": false,
+            "finished": false,
+            "favours": [],
+            "outcomes": {},
+            "deduced": {},
+            "earned": [],
+            "fadedEarned": []
+          },
+          "deductionEffects": []
+        }
+      },
+      {
+        "id": "room_mm_shop",
+        "status": 200,
+        "body": {
+          "room_id": "mm_shop",
+          "room": {
+            "npcs": [
+              {
+                "id": "mm_folake",
+                "npcType": "person",
+                "behavior": {
+                  "immovable": true,
+                  "facePlayer": true
+                },
+                "position": {
+                  "x": 3,
+                  "y": 4
+                },
+                "storyPath": "scenarios/test_mythos_mail/ink/folake.json",
+                "spriteTalk": "assets/characters/noor_haddad_talk.png",
+                "currentKnot": "start",
+                "displayName": "Folake Adeyinka",
+                "spriteSheet": "noor_haddad",
+                "spriteVisemes": "assets/characters/noor_haddad_visemes.png"
+              },
+              {
+                "id": "mm_ravi",
+                "npcType": "person",
+                "behavior": {
+                  "immovable": true,
+                  "facePlayer": true
+                },
+                "position": {
+                  "x": 7,
+                  "y": 4
+                },
+                "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+                "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+                "currentKnot": "start",
+                "displayName": "Ravi Sandhu",
+                "spriteSheet": "graham_whitfield",
+                "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+              }
+            ],
+            "type": "room_office",
+            "objects": [
+              {
+                "id": "mm_casebook",
+                "name": "Casebook",
+                "type": "case-file",
+                "position": {
+                  "x": 8,
+                  "y": 7
+                },
+                "takeable": false,
+                "minigameData": {
+                  "mode": "deduction",
+                  "allowSubmit": true
+                },
+                "observations": "The casebook. Clues, and your final call."
+              },
+              {
+                "id": "mm_wall_jack",
+                "name": "Wall network port",
+                "type": "pc",
+                "sprite": "network_rack1",
+                "position": {
+                  "x": 2,
+                  "y": 2.4
+                },
+                "takeable": false,
+                "affordance": false,
+                "jackConfirm": "Plug the drop box into the wall port?",
+                "networkJack": true,
+                "observations": "A live network port.",
+                "plantedSprite": "pi_cluster1",
+                "requiresItemHint": "A live network port. You need the drop box in hand to plug it in.",
+                "jackPlanted": false
+              },
+              {
+                "id": "mm_signout",
+                "name": "Sign-out book",
+                "text": "Tonight. M. Chau: walking. R. Sandhu: taking the van. A. Whitcombe: lift from a neighbour.",
+                "type": "notes",
+                "position": {
+                  "x": 7,
+                  "y": 6
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "The sign-out book.",
+                "referenced": true
+              }
+            ],
+            "door_sign": "Front shop",
+            "connections": {
+              "north": "mm_office"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_mm_office",
+        "status": 200,
+        "body": {
+          "room_id": "mm_office",
+          "room": {
+            "npcs": [
+              {
+                "id": "mm_agnes",
+                "npcType": "person",
+                "behavior": {
+                  "immovable": true,
+                  "facePlayer": true
+                },
+                "position": {
+                  "x": 3,
+                  "y": 4
+                },
+                "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+                "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+                "currentKnot": "start",
+                "displayName": "Agnes Whitcombe",
+                "spriteSheet": "agnieszka_duda",
+                "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png"
+              }
+            ],
+            "type": "room_break",
+            "objects": [
+              {
+                "id": "mm_agnes_pc",
+                "name": "Agnes's PC",
+                "type": "pc",
+                "locked": true,
+                "lockType": "login",
+                "position": {
+                  "x": 5,
+                  "y": 4
+                },
+                "takeable": false,
+                "observations": "Agnes's PC. It asks for a sign-in.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "i.bello",
+                    "displayName": "Idris Bello",
+                    "portrait": "assets/characters/chidi_okeke_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "a.whitcombe",
+                    "displayName": "Agnes Whitcombe",
+                    "portrait": "assets/characters/agnieszka_duda_talk.png",
+                    "avatar": null
+                  }
+                ],
+                "referenced": true
+              },
+              {
+                "id": "mm_agnes_note",
+                "name": "Note beside the keyboard",
+                "text": "My sign-in, before I forget again: a.whitcombe / Marmalade-Kettle-44",
+                "type": "notes",
+                "position": {
+                  "x": 6,
+                  "y": 5
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "A note beside the keyboard."
+              },
+              {
+                "id": "mm_office_mail",
+                "name": "Mail terminal",
+                "type": "mail_terminal",
+                "position": {
+                  "x": 7,
+                  "y": 6
+                },
+                "takeable": false,
+                "minigameData": {
+                  "accountIds": [
+                    "mm_acct_ravi"
+                  ],
+                  "defaultAccount": "mm_acct_ravi"
+                },
+                "observations": "A shared mail terminal. Staff sign in to their own mail here."
+              }
+            ],
+            "door_sign": "Office",
+            "connections": {
+              "north": "mm_works",
+              "south": "mm_shop"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_mm_works",
+        "status": 200,
+        "body": {
+          "room_id": "mm_works",
+          "room": {
+            "npcs": [
+              {
+                "id": "mm_idris",
+                "npcType": "person",
+                "behavior": {
+                  "immovable": true,
+                  "facePlayer": true
+                },
+                "position": {
+                  "x": 3,
+                  "y": 4
+                },
+                "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+                "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+                "currentKnot": "start",
+                "displayName": "Idris Bello",
+                "spriteSheet": "chidi_okeke",
+                "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
+              },
+              {
+                "id": "mm_meilin",
+                "npcType": "person",
+                "behavior": {
+                  "immovable": true,
+                  "facePlayer": true
+                },
+                "position": {
+                  "x": 7,
+                  "y": 4
+                },
+                "storyPath": "scenarios/test_mythos_mail/ink/staff.json",
+                "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+                "currentKnot": "start",
+                "displayName": "Mei-Lin Chau",
+                "spriteSheet": "jun_watanabe",
+                "spriteVisemes": "assets/characters/jun_watanabe_visemes.png"
+              }
+            ],
+            "type": "room_servers",
+            "objects": [
+              {
+                "id": "mm_idris_pc",
+                "name": "Idris's PC",
+                "type": "pc",
+                "locked": true,
+                "lockType": "login",
+                "position": {
+                  "x": 5,
+                  "y": 5
+                },
+                "takeable": false,
+                "observations": "Idris's PC. It asks for a sign-in.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "i.bello",
+                    "displayName": "Idris Bello",
+                    "portrait": "assets/characters/chidi_okeke_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "a.whitcombe",
+                    "displayName": "Agnes Whitcombe",
+                    "portrait": "assets/characters/agnieszka_duda_talk.png",
+                    "avatar": null
+                  }
+                ],
+                "referenced": true
+              },
+              {
+                "id": "mm_idris_note",
+                "name": "Label on the monitor stand",
+                "text": "i.bello / Quiet-Heron-19",
+                "type": "notes",
+                "position": {
+                  "x": 6,
+                  "y": 6
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "A label stuck on the monitor stand."
+              },
+              {
+                "id": "mm_camera",
+                "name": "Door camera notes",
+                "text": "18:00. A. Whitcombe in the front shop.",
+                "type": "notes",
+                "position": {
+                  "x": 2,
+                  "y": 7
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "Notes from the door camera.",
+                "referenced": true
+              }
+            ],
+            "door_sign": "Print room",
+            "connections": {
+              "south": "mm_office"
+            }
+          }
+        }
+      },
+      {
+        "id": "network_plain",
+        "status": 200,
+        "body": {
+          "footholds": []
+        }
+      },
+      {
+        "id": "keyring_plain",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "plant_mm_wall_jack",
+        "status": 200,
+        "body": {
+          "success": true,
+          "foothold": {
+            "id": "jack_mm_wall_jack",
+            "via": "jack",
+            "name": "Drop box: office",
+            "itemId": "netlink_jack_mm_wall_jack",
+            "sourceId": "mm_wall_jack",
+            "network": {
+              "id": "office_lan",
+              "name": "Office network"
+            }
+          },
+          "first": true,
+          "inventory": [
+            {
+              "id": "netlink_jack_mm_wall_jack",
+              "type": "network_link",
+              "name": "Drop box: office",
+              "sprite": "network_dropbox",
+              "takeable": false,
+              "footholdId": "jack_mm_wall_jack",
+              "sourceId": "mm_wall_jack",
+              "observations": "Your Network drop box on Wall network port. Open it to see what it reaches."
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_jack_mm_wall_jack",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "jack_mm_wall_jack",
+              "via": "jack",
+              "name": "Drop box: office",
+              "itemId": "netlink_jack_mm_wall_jack",
+              "sourceId": "mm_wall_jack",
+              "network": {
+                "id": "office_lan",
+                "name": "Office network"
+              },
+              "source": {
+                "name": "Wall network port",
+                "room": "Front shop"
+              },
+              "hosts": [],
+              "networks": [
+                {
+                  "id": "office_lan",
+                  "name": "Office network",
+                  "via": null,
+                  "hosts": [],
+                  "route": "up",
+                  "cli": {
+                    "range": "10.52.0.0/24"
+                  },
+                  "swept": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "keyring_jack_mm_wall_jack",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "unplug_mm_wall_jack",
+        "status": 200,
+        "body": {
+          "success": true,
+          "endedPcIds": [],
+          "inventory": [
+            {
+              "id": "mm_dropbox",
+              "name": "Network drop box",
+              "type": "pc",
+              "sprite": "network_dropbox",
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+            }
+          ]
+        }
+      },
+      {
+        "id": "bootstrap_after",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "mm_shop": {
+              "type": "room_office",
+              "connections": {
+                "north": "mm_office"
+              },
+              "door_sign": "Front shop",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "mm_works": {
+              "type": "room_servers",
+              "connections": {
+                "south": "mm_office"
+              },
+              "door_sign": "Print room",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "mm_office": {
+              "type": "room_break",
+              "connections": {
+                "north": "mm_works",
+                "south": "mm_shop"
+              },
+              "door_sign": "Office",
+              "hasPresentNpc": true,
+              "locked": false
+            }
+          },
+          "player": {
+            "id": "player",
+            "displayName": "Agent",
+            "spriteSheet": "female_hacker_hood_v2"
+          },
+          "social": {
+            "osint": {
+              "sites": [
+                {
+                  "id": "pinboard",
+                  "url": "pinboard.example",
+                  "name": "Pinboard",
+                  "type": "social",
+                  "profiles": [
+                    {
+                      "npc": "mm_idris",
+                      "posts": [
+                        {
+                          "id": "mm_post_idris_where",
+                          "fact": "mm_idris_where",
+                          "text": "Six o'clock, still feeding the guillotine. Four hundred menus, all slightly crooked."
+                        },
+                        {
+                          "id": "mm_post_idris_carry",
+                          "text": "The bike chain has beaten me again. Good job I carry the whole tool bag home these days."
+                        },
+                        {
+                          "id": "mm_post_idris_plants",
+                          "text": "The spider plant in the print room has had babies. Form a queue."
+                        }
+                      ],
+                      "handle": "@idris_inks",
+                      "person": "mm_idris"
+                    },
+                    {
+                      "npc": "mm_ravi",
+                      "posts": [
+                        {
+                          "id": "mm_post_ravi_carry",
+                          "fact": "mm_ravi_carry",
+                          "text": "Left work clutching the cake tin. Empty, sadly. You lot are animals."
+                        },
+                        {
+                          "id": "mm_post_ravi_card",
+                          "fact": "mm_fuel_card",
+                          "text": "Fuel card's expiring. Brackwell Fuel Cards say they'll email me a link to sign up for the new one. Any day now, apparently."
+                        },
+                        {
+                          "id": "mm_post_ravi_radio",
+                          "text": "Same song three times between the depot and the bakery. A new record."
+                        }
+                      ],
+                      "handle": "@ravi_on_the_road",
+                      "person": "mm_ravi"
+                    }
+                  ]
+                }
+              ],
+              "title": "Browser"
+            },
+            "people": [
+              {
+                "id": "mm_agnes",
+                "kind": "cast",
+                "name": "Agnes Whitcombe",
+                "role": "Bookkeeper, 63",
+                "forms": {
+                  "full": "Agnes Whitcombe",
+                  "first": "Agnes"
+                },
+                "address": "agnes@orrerylane.example"
+              },
+              {
+                "id": "mm_idris",
+                "kind": "cast",
+                "name": "Idris Bello",
+                "role": "Press operator, 28",
+                "forms": {
+                  "full": "Idris Bello",
+                  "first": "Idris"
+                },
+                "address": "idris@orrerylane.example"
+              },
+              {
+                "id": "mm_ravi",
+                "kind": "cast",
+                "name": "Ravi Sandhu",
+                "role": "Delivery driver, 45",
+                "forms": {
+                  "full": "Ravi Sandhu",
+                  "first": "Ravi"
+                },
+                "address": "ravi@orrerylane.example"
+              },
+              {
+                "id": "mm_meilin",
+                "kind": "cast",
+                "name": "Mei-Lin Chau",
+                "role": "Apprentice, 20",
+                "forms": {
+                  "full": "Mei-Lin Chau",
+                  "first": "Mei-Lin"
+                },
+                "address": "meilin@orrerylane.example"
+              },
+              {
+                "id": "mm_folake",
+                "kind": "cast",
+                "name": "Folake Adeyinka",
+                "role": "Cleaner, 52",
+                "forms": {
+                  "full": "Folake Adeyinka",
+                  "first": "Folake"
+                },
+                "address": "folake@orrerylane.example"
+              },
+              {
+                "id": "mm_brackwell",
+                "kind": "sender",
+                "forms": {
+                  "full": "Brackwell Fuel Cards"
+                },
+                "address": "cards@brackwell-fuel.example"
+              }
+            ],
+            "deduction": {
+              "title": "The tin from the front shop",
+              "verdictNoun": {
+                "clear": "Not the taker",
+                "guilty": "Taker"
+              },
+              "suspects": [
+                "mm_agnes",
+                "mm_idris",
+                "mm_ravi",
+                "mm_meilin"
+              ],
+              "slots": [
+                {
+                  "id": "where",
+                  "icon": "slot-where",
+                  "label": "Where they were at six",
+                  "perSuspect": "exactlyOne"
+                },
+                {
+                  "id": "carry",
+                  "icon": "slot-carry",
+                  "label": "What they took out",
+                  "perSuspect": "exactlyOne"
+                },
+                {
+                  "id": "home",
+                  "icon": "slot-when",
+                  "label": "How they got home",
+                  "perSuspect": "exactlyOne"
+                }
+              ],
+              "clues": {
+                "by_van": {
+                  "icon": "compass",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "drove home in the van"
+                },
+                "by_lift": {
+                  "icon": "key",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "got a lift home"
+                },
+                "by_tram": {
+                  "icon": "station",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "took the tram home"
+                },
+                "in_shop": {
+                  "icon": "lightbulb",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "in the front shop"
+                },
+                "on_foot": {
+                  "icon": "leaf",
+                  "slot": "home",
+                  "count": 1,
+                  "label": "walked home"
+                },
+                "cake_tin": {
+                  "icon": "amphora",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a cake tin"
+                },
+                "in_store": {
+                  "icon": "shelf",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "in the paper store"
+                },
+                "tool_bag": {
+                  "icon": "key-hook",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a tool bag"
+                },
+                "tote_bag": {
+                  "icon": "briefcase",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a tote bag"
+                },
+                "poster_tube": {
+                  "icon": "concertina",
+                  "slot": "carry",
+                  "count": 1,
+                  "label": "a poster tube"
+                },
+                "at_back_door": {
+                  "icon": "door-closed",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "at the back door"
+                },
+                "at_guillotine": {
+                  "icon": "flask",
+                  "slot": "where",
+                  "count": 1,
+                  "label": "at the guillotine"
+                }
+              },
+              "profiles": [
+                {
+                  "id": "taker",
+                  "rule": {
+                    "all": [
+                      {
+                        "has": "in_store"
+                      },
+                      {
+                        "has": "poster_tube"
+                      }
+                    ]
+                  },
+                  "text": "Was in the paper store at six, and took a poster tube out.",
+                  "label": "Taker"
+                }
+              ],
+              "guiltyCount": 1,
+              "brief": {
+                "source": "scenario_brief"
+              },
+              "verdicts": {
+                "when": "final",
+                "reveal": "end",
+                "allowed": [
+                  "final"
+                ],
+                "finalCall": {
+                  "requiresAll": true
+                }
+              },
+              "closeRoute": "How this case closes: make the final call in the casebook in the front shop.",
+              "nudge": true,
+              "earlyCollapse": {
+                "maxGuilty": 1
+              },
+              "boardView": "icons",
+              "casebook": "book",
+              "stakes": {
+                "rigidity": "light",
+                "disclosure": "brief",
+                "briefText": "Anyone you name will be asked about it; anyone you don't is cleared.",
+                "solvedTask": "mm_solved"
+              },
+              "debrief": {},
+              "skeleton": {
+                "mm_ravi_home": {
+                  "suspect": "mm_ravi",
+                  "slot": "home"
+                },
+                "mm_agnes_home": {
+                  "suspect": "mm_agnes",
+                  "slot": "home"
+                },
+                "mm_idris_home": {
+                  "suspect": "mm_idris",
+                  "slot": "home"
+                },
+                "mm_ravi_carry": {
+                  "suspect": "mm_ravi",
+                  "slot": "carry"
+                },
+                "mm_ravi_where": {
+                  "suspect": "mm_ravi",
+                  "slot": "where"
+                },
+                "mm_agnes_carry": {
+                  "suspect": "mm_agnes",
+                  "slot": "carry"
+                },
+                "mm_agnes_where": {
+                  "suspect": "mm_agnes",
+                  "slot": "where"
+                },
+                "mm_idris_carry": {
+                  "suspect": "mm_idris",
+                  "slot": "carry"
+                },
+                "mm_idris_where": {
+                  "suspect": "mm_idris",
+                  "slot": "where"
+                },
+                "mm_meilin_home": {
+                  "suspect": "mm_meilin",
+                  "slot": "home"
+                },
+                "mm_meilin_carry": {
+                  "suspect": "mm_meilin",
+                  "slot": "carry"
+                },
+                "mm_meilin_where": {
+                  "suspect": "mm_meilin",
+                  "slot": "where"
+                }
+              }
+            },
+            "templates": {
+              "ask_link": {
+                "part": "ask",
+                "text": "Please sign in through the link to set up your new card.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "ask_click": {
+                "part": "ask",
+                "text": "Can you open it and check it?",
+                "slots": [],
+                "urgency": "low"
+              },
+              "from_named": {
+                "part": "from",
+                "text": "{sender_name} <{sender_address}>",
+                "slots": [
+                  {
+                    "id": "sender_name",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Name"
+                  },
+                  {
+                    "id": "sender_address",
+                    "type": "address",
+                    "label": "Address"
+                  }
+                ]
+              },
+              "greet_named": {
+                "part": "greeting",
+                "text": "Hi {name},",
+                "slots": [
+                  {
+                    "id": "name",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Name"
+                  }
+                ]
+              },
+              "pretext_link": {
+                "part": "pretext",
+                "text": "Here is {document} for your account.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document",
+                    "label": "Document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "pretext_move": {
+                "part": "pretext",
+                "text": "Just checking you got the note about the office move.",
+                "slots": [],
+                "urgency": "low"
+              },
+              "greet_generic": {
+                "part": "greeting",
+                "text": "Hi,",
+                "slots": []
+              }
+            },
+            "intelFacts": {
+              "mm_fuel_card": {
+                "text": "Ravi is waiting for Brackwell Fuel Cards to email a link for the new card.",
+                "source": "mm_post_ravi_card",
+                "subject": "mm_ravi",
+                "provides": [
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Ravi",
+                    "value": "ravi_first"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Brackwell Fuel Cards",
+                    "value": "mm_brackwell_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "cards@brackwell-fuel.example",
+                    "value": "mm_brackwell_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the card sign-up link",
+                    "value": "card_link"
+                  }
+                ]
+              }
+            },
+            "mailClient": {
+              "accounts": [
+                {
+                  "id": "me",
+                  "kind": "given",
+                  "person": null,
+                  "address": "visitor@testbox.example",
+                  "mailbox": "me",
+                  "spoofsFrom": true,
+                  "displayName": "Your test mail"
+                },
+                {
+                  "id": "mm_acct_agnes",
+                  "kind": "given",
+                  "person": "mm_agnes",
+                  "address": "agnes@orrerylane.example",
+                  "mailbox": "mm_agnes_box",
+                  "displayName": "Agnes Whitcombe"
+                },
+                {
+                  "id": "mm_acct_idris",
+                  "kind": "given",
+                  "person": "mm_idris",
+                  "address": "idris@orrerylane.example",
+                  "mailbox": "mm_idris_box",
+                  "displayName": "Idris Bello"
+                },
+                {
+                  "id": "mm_acct_ravi",
+                  "kind": "found",
+                  "person": "mm_ravi",
+                  "address": "ravi@orrerylane.example",
+                  "mailbox": "mm_ravi_box",
+                  "unlockedBy": "acct_mm_ravi",
+                  "displayName": "Ravi Sandhu"
+                }
+              ],
+              "contacts": [
+                {
+                  "id": "mm_ravi",
+                  "name": "Ravi Sandhu",
+                  "role": "Delivery driver",
+                  "person": "mm_ravi",
+                  "targetId": "mm_ravi",
+                  "addresses": [
+                    "ravi@orrerylane.example"
+                  ]
+                }
+              ],
+              "mailboxes": [
+                {
+                  "id": "me"
+                },
+                {
+                  "id": "mm_agnes_box",
+                  "owner": "mm_agnes"
+                },
+                {
+                  "id": "mm_idris_box",
+                  "owner": "mm_idris"
+                },
+                {
+                  "id": "mm_ravi_box",
+                  "owner": "mm_ravi"
+                }
+              ],
+              "payloadKit": [
+                {
+                  "id": "kit_card_page",
+                  "kind": "link",
+                  "label": "Card sign-up page (link)",
+                  "landingPageId": "mm_card_page"
+                }
+              ],
+              "seededMessages": [
+                {
+                  "id": "m_ag_1",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Agnes, the paper store light was left on again. Mei-Lin was in there when the clock struck six, so I didn't like to switch it off on them. Could you put a note up? Folake",
+                  "from": {
+                    "name": "Folake Adeyinka",
+                    "address": "folake@orrerylane.example"
+                  },
+                  "time": "18:20",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Paper store light",
+                  "highlights": [
+                    {
+                      "id": "hl_meilin_where",
+                      "text": "Mei-Lin was in there when the clock struck six",
+                      "grants": "mm_meilin_where"
+                    }
+                  ]
+                },
+                {
+                  "id": "m_ag_2",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Early shift: Idris, Monday to Wednesday. Late shift: Mei-Lin, Thursday and Friday. Ravi has the van all week. Tell me by Friday if anything clashes.",
+                  "from": {
+                    "name": "Orrery Lane rota",
+                    "address": "rota@orrerylane.example"
+                  },
+                  "time": "17:05",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Next week's rota"
+                },
+                {
+                  "id": "m_ag_3",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Agnes, if anyone's after the big spanner, ask Idris. I watched Idris zip it into their tool bag and take the whole lot home tonight. Ravi",
+                  "from": {
+                    "name": "Ravi Sandhu",
+                    "address": "ravi@orrerylane.example"
+                  },
+                  "time": "18:32",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Borrowed spanner",
+                  "highlights": [
+                    {
+                      "id": "hl_idris_carry",
+                      "text": "zip it into their tool bag and take the whole lot home",
+                      "grants": "mm_idris_carry"
+                    }
+                  ]
+                },
+                {
+                  "id": "m_ag_4",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Can the overtime go on this month's pay? I've had to leave my bike at home, so I hopped on the tram tonight and the fares add up. Thanks, Idris",
+                  "from": {
+                    "name": "Idris Bello",
+                    "address": "idris@orrerylane.example"
+                  },
+                  "time": "19:10",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Overtime",
+                  "highlights": [
+                    {
+                      "id": "hl_idris_home",
+                      "text": "I hopped on the tram tonight",
+                      "grants": "mm_idris_home"
+                    }
+                  ]
+                },
+                {
+                  "id": "m_ag_5",
+                  "to": "agnes@orrerylane.example",
+                  "body": "Your two reams of cream card and one box of envelopes left us this afternoon. Delivery is due Tuesday morning.",
+                  "from": {
+                    "name": "Harbour Paper Supplies",
+                    "address": "orders@harbourpaper.example"
+                  },
+                  "time": "16:12",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Order 318 on its way"
+                },
+                {
+                  "id": "m_ag_6",
+                  "to": "agnes@orrerylane.example",
+                  "body": "I've booked the screen printing course for the 14th. The receipt is in your tray. Mei-Lin",
+                  "from": {
+                    "name": "Mei-Lin Chau",
+                    "address": "meilin@orrerylane.example"
+                  },
+                  "time": "09:40",
+                  "folder": "inbox",
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Training day"
+                },
+                {
+                  "id": "m_ag_7",
+                  "to": "idris@orrerylane.example",
+                  "body": "Timesheets by Friday, please. Yes, all of them. Agnes",
+                  "from": {
+                    "name": "Agnes Whitcombe",
+                    "address": "agnes@orrerylane.example"
+                  },
+                  "time": "11:02",
+                  "folder": "sent",
+                  "mailbox": "mm_agnes_box",
+                  "subject": "Timesheets",
+                  "fromAccount": "mm_acct_agnes"
+                },
+                {
+                  "id": "m_id_1",
+                  "to": "idris@orrerylane.example",
+                  "body": "Got yours, thank you. You've written Saturday twice.",
+                  "from": {
+                    "name": "Agnes Whitcombe",
+                    "address": "agnes@orrerylane.example"
+                  },
+                  "time": "12:15",
+                  "folder": "inbox",
+                  "mailbox": "mm_idris_box",
+                  "subject": "Re: Timesheets"
+                },
+                {
+                  "id": "m_id_2",
+                  "to": "idris@orrerylane.example",
+                  "body": "The swatch book you asked for is in the post.",
+                  "from": {
+                    "name": "Harbour Paper Supplies",
+                    "address": "orders@harbourpaper.example"
+                  },
+                  "time": "10:03",
+                  "folder": "inbox",
+                  "mailbox": "mm_idris_box",
+                  "subject": "Sample swatches"
+                },
+                {
+                  "id": "m_id_3",
+                  "to": "meilin@orrerylane.example",
+                  "body": "Blade guard stays down. Come and find me and I'll show you how to set the stop.",
+                  "from": {
+                    "name": "Idris Bello",
+                    "address": "idris@orrerylane.example"
+                  },
+                  "time": "14:25",
+                  "folder": "sent",
+                  "mailbox": "mm_idris_box",
+                  "subject": "Guillotine",
+                  "fromAccount": "mm_acct_idris"
+                }
+              ]
+            },
+            "landingPages": [
+              {
+                "id": "mm_card_page",
+                "title": "Fuel card sign-up",
+                "brands": [
+                  {
+                    "id": "brackwell",
+                    "look": "generic",
+                    "name": "Brackwell Fuel Cards",
+                    "domains": [
+                      {
+                        "id": "d_real",
+                        "tier": 3,
+                        "trick": "exact",
+                        "domain": "brackwell-fuel.example"
+                      },
+                      {
+                        "id": "d_look",
+                        "tier": 2,
+                        "trick": "subdomain",
+                        "domain": "brackwell-fuel-card.example"
+                      }
+                    ],
+                    "decoyWords": [
+                      "brackwell-fuel-card"
+                    ],
+                    "realDomain": "brackwell-fuel.example",
+                    "realFields": [
+                      "email"
+                    ]
+                  }
+                ],
+                "pretext": {
+                  "facts": [
+                    "mm_fuel_card"
+                  ],
+                  "brandId": "brackwell",
+                  "purposeId": "p_card"
+                },
+                "profile": "student",
+                "strings": {
+                  "defDomainTier2": "The address adds a word to Brackwell's real one. Check the part before .example.",
+                  "defDomainTier3": "This is Brackwell's real address."
+                },
+                "targets": {
+                  "mm_ravi": {
+                    "linkThreshold": 60,
+                    "minDomainTier": 2
+                  }
+                },
+                "linkText": "brackwell-fuel.example/card",
+                "purposes": [
+                  {
+                    "id": "p_card",
+                    "label": "Set up your new fuel card"
+                  },
+                  {
+                    "id": "p_invoice",
+                    "label": "View your invoice"
+                  }
+                ]
+              }
+            ],
+            "phishTargets": [
+              {
+                "id": "mm_ravi",
+                "address": "ravi@orrerylane.example",
+                "outcome": {
+                  "setGlobal": {
+                    "acct_mm_ravi": true
+                  }
+                },
+                "replies": {
+                  "landed": "Brilliant, signed in and done. Cheers."
+                },
+                "subjects": [
+                  {
+                    "id": "s_card",
+                    "text": "Your new fuel card",
+                    "topic": "transport"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "transport"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "mm_brackwell"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "card_link"
+                  ]
+                },
+                "displayName": "Ravi Sandhu",
+                "expectedLink": {
+                  "brandId": "brackwell",
+                  "realDomain": "brackwell-fuel.example"
+                },
+                "templateSets": {
+                  "ask": [
+                    "ask_link",
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_link",
+                    "pretext_move"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant",
+                  "linkCredible"
+                ]
+              }
+            ]
+          },
+          "endGoal": "Test only: make the final call in the casebook.",
+          "triggers": [
+            {
+              "id": "t_mm_signout",
+              "on": "item_picked_up:notes",
+              "where": {
+                "itemId": "mm_signout"
+              },
+              "actions": [
+                {
+                  "type": "grant_facts",
+                  "facts": [],
+                  "place": "the sign-out book in the front shop",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_mm_camera",
+              "on": "item_picked_up:notes",
+              "where": {
+                "itemId": "mm_camera"
+              },
+              "actions": [
+                {
+                  "type": "grant_facts",
+                  "facts": [],
+                  "place": "the door camera notes in the print room",
+                  "route": 0
+                }
+              ]
+            }
+          ],
+          "startRoom": "mm_shop",
+          "objectives": [
+            {
+              "aimId": "mm_tin",
+              "order": 0,
+              "tasks": [
+                {
+                  "type": "manual",
+                  "title": "Get every call right",
+                  "status": "active",
+                  "taskId": "mm_solved"
+                },
+                {
+                  "type": "manual",
+                  "title": "Make your call in the casebook",
+                  "status": "active",
+                  "taskId": "mm_closed"
+                }
+              ],
+              "title": "The missing tin",
+              "status": "active",
+              "description": "Test only. Gather clues, then make your call in the casebook.",
+              "concludeRequires": {},
+              "conclusionScreen": {
+                "body": "Your call is in. The debrief has the details.",
+                "type": "success",
+                "title": "Case closed"
+              },
+              "missionConclusion": true
+            }
+          ],
+          "networkView": {
+            "assistant": {
+              "name": "Mythos",
+              "people": true,
+              "tokens": 6400,
+              "tokensGlobal": "mm_tokens"
+            }
+          },
+          "formatVersion": 3,
+          "startPosition": {
+            "x": 5,
+            "y": 7
+          },
+          "disableAttacks": true,
+          "scenario_brief": "TEST: Mythos reads mail\n\nThe petty cash tin has gone from Orrery Lane Print Co-op. Four people had the run of the place, and one of them took it. Taker: Was in the paper store at six, and took a poster tube out. Find the clues: get into the mail you can, ask Folake in the front shop, read Pinboard on your laptop and look round. Then make your final call in the casebook. Anyone you name will be asked about it; anyone you don't is cleared. Everyone here is invented.",
+          "globalVariables": {
+            "mm_tokens": 6400,
+            "player_role": "",
+            "acct_mm_ravi": false,
+            "se_osint_state": {},
+            "deduction_closed": false,
+            "deduction_wrong_calls": 0,
+            "se_intel_mm_fuel_card": false,
+            "se_intel_mm_ravi_home": false,
+            "phish_mm_ravi_attempts": 0,
+            "se_intel_mm_agnes_home": false,
+            "se_intel_mm_idris_home": false,
+            "se_intel_mm_ravi_carry": false,
+            "se_intel_mm_ravi_where": false,
+            "se_intel_mm_agnes_carry": false,
+            "se_intel_mm_agnes_where": false,
+            "se_intel_mm_idris_carry": false,
+            "se_intel_mm_idris_where": false,
+            "se_intel_mm_meilin_home": false,
+            "se_intel_mm_meilin_carry": false,
+            "se_intel_mm_meilin_where": false,
+            "deduction_outcome_mm_ravi": "",
+            "deduction_verdict_mm_ravi": "",
+            "deduction_outcome_mm_agnes": "",
+            "deduction_outcome_mm_idris": "",
+            "deduction_verdict_mm_agnes": "",
+            "deduction_verdict_mm_idris": "",
+            "deduction_decidable_mm_ravi": false,
+            "deduction_outcome_mm_meilin": "",
+            "deduction_verdict_mm_meilin": "",
+            "deduction_decidable_mm_agnes": false,
+            "deduction_decidable_mm_idris": false,
+            "deduction_decidable_mm_meilin": false
+          },
+          "show_scenario_brief": "once",
+          "characterSprites": [
+            "noor_haddad",
+            "graham_whitfield",
+            "chidi_okeke",
+            "jun_watanabe",
+            "agnieszka_duda",
+            "female_hacker_hood_v2"
+          ],
+          "savedCurrentRoom": "mm_shop",
+          "sessions": {},
+          "signedInPcs": [],
+          "sessionLockingSupported": true,
+          "credentialsDeclared": false,
+          "footholds": [],
+          "gainedFootholds": [
+            "mm_wall_jack"
+          ],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "mm_dropbox",
+              "name": "Network drop box",
+              "type": "pc",
+              "sprite": "network_dropbox",
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+            }
+          ],
+          "deductionCase": {
+            "verdicts": {},
+            "closed": false,
+            "retry": "none",
+            "disclosed": false,
+            "finished": false,
+            "favours": [],
+            "outcomes": {},
+            "deduced": {},
+            "earned": [],
+            "fadedEarned": []
+          },
+          "deductionEffects": []
+        }
+      }
+    ],
+    "state": {
+      "notes": [],
+      "health": 100,
+      "opsUsed": [],
+      "cachedAt": [],
+      "sessions": {},
+      "crackRuns": {},
+      "footholds": {},
+      "inventory": [
+        {
+          "id": "mm_dropbox",
+          "name": "Network drop box",
+          "type": "pc",
+          "sprite": "network_dropbox",
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+        }
+      ],
+      "lockSteps": {},
+      "pinDusted": {},
+      "mfaPending": {},
+      "mfaPrompts": {},
+      "copiedItems": [],
+      "currentRoom": "mm_shop",
+      "earnedFacts": [],
+      "mfaAccounts": {},
+      "opsFindings": {},
+      "room_states": {},
+      "signedInPcs": [],
+      "crackStarted": {},
+      "droppedItems": [],
+      "feedRevealed": {},
+      "plantedItems": [],
+      "roleBaseline": "adf9fdaa300e7cc2e3bb0c9a13082922727bffd62ea24e8df534a163f342c652",
+      "sePhishSends": {},
+      "serverClones": {},
+      "sharedLogins": [],
+      "guestSessions": {},
+      "keyringGained": {},
+      "loginFailures": {},
+      "loginLockouts": [],
+      "npcStepGrants": {},
+      "opsDiscovered": {},
+      "unlockedRooms": [
+        "mm_shop",
+        "mm_office",
+        "mm_works"
+      ],
+      "feedReadLegacy": [],
+      "npcFrustration": {},
+      "pending_events": [],
+      "seLandingPages": {},
+      "crackedAccounts": [],
+      "credentialClock": {},
+      "encounteredNPCs": [
+        "mm_folake",
+        "mm_ravi",
+        "mm_agnes",
+        "mm_idris",
+        "mm_meilin"
+      ],
+      "gainedFootholds": [
+        "mm_wall_jack"
+      ],
+      "globalVariables": {},
+      "guestSessionsAt": {},
+      "npc_given_items": {},
+      "submitted_flags": [],
+      "unlockedObjects": [],
+      "wearableGlobals": [],
+      "biometricSamples": [],
+      "biometricUnlocks": [],
+      "bluetoothDevices": [],
+      "endedCredentials": [],
+      "harvestedAccounts": [],
+      "serverRoleGlobals": [
+        "player_role"
+      ],
+      "serverCompletedOnly": [
+        "mm_closed",
+        "mm_solved"
+      ],
+      "serverCreditGlobals": [],
+      "credentialEndGlobals": {},
+      "flag_rewards_claimed": [],
+      "serverDeductionGlobals": [
+        "deduction_closed",
+        "deduction_favour_mm_agnes",
+        "deduction_favour_mm_idris",
+        "deduction_favour_mm_meilin",
+        "deduction_favour_mm_ravi",
+        "deduction_missed",
+        "deduction_outcome_mm_agnes",
+        "deduction_outcome_mm_idris",
+        "deduction_outcome_mm_meilin",
+        "deduction_outcome_mm_ravi",
+        "deduction_right",
+        "deduction_solved",
+        "deduction_verdict_mm_agnes",
+        "deduction_verdict_mm_idris",
+        "deduction_verdict_mm_meilin",
+        "deduction_verdict_mm_ravi",
+        "deduction_wrong_calls"
+      ]
+    }
+  }
+}

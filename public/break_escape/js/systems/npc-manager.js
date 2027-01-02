@@ -874,12 +874,14 @@ export default class NPCManager {
       const n = Math.max(0, Math.min(359999, Math.floor(Number(sec) || 0)));
       return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
     };
+    // Under a second reads as nothing: say so rather than "0:00" (rows already saved keep their text)
+    const lasted = (sec) => (mss(sec) === '0:00' ? 'ended straight away' : mss(sec));
     let text;
     switch (callEvent) {
       case 'missed': text = withheld ? 'Missed call: No caller ID' : 'Missed call'; break;
-      case 'incoming': text = withheld ? 'Call: No caller ID' : `Incoming call, ${mss(opts.seconds)}`; break;
-      case 'outgoing': text = `Outgoing call, ${mss(opts.seconds)}`; break;
-      case 'no_answer': text = 'No answer'; break;
+      case 'incoming': text = withheld ? 'Call: No caller ID' : `Incoming call, ${lasted(opts.seconds)}`; break;
+      case 'outgoing': text = `Outgoing call, ${lasted(opts.seconds)}`; break;
+      case 'no_answer': text = opts.busy === true ? 'Busy' : 'No answer'; break;   // the event stays no_answer
       case 'voicemail': text = 'Voicemail'; break;
       default: return null;
     }
@@ -899,6 +901,9 @@ export default class NPCManager {
       }
       if (folded.length) this._phoneNeedsWhole.add(npcId);
     }
+    // Ringing again and again without an answer is one line, not a column of them
+    const last = history[history.length - 1];
+    if (callEvent === 'no_answer' && last?.type === 'call' && last.callEvent === 'no_answer' && last.text === text) return last;
     history.push(row);
     // The thread is open on screen: draw the row now and count it as seen
     const open = typeof window !== 'undefined' ? window.MinigameFramework?.currentMinigame : null;

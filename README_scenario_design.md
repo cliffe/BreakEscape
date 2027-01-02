@@ -2808,6 +2808,8 @@ Put the contact in a room's `npcs` (the start room does): one in the top-level `
 - A researched line is two choices: `+ {not se_intel_x} [...] #needs:se_intel_x #needs_reason:needs_x` and `+ {se_intel_x} [...]`. Every global the call reads goes in `globalVariables`.
 - One contact per person, and every `inRoom` contact needs a `call` entry.
 
+**On the call.** While it rings the phone shrinks to a banner, and once they pick up it sits at the side of the screen away from them, so the player can watch them for the whole call. On a window under 778 px wide the phone covers the screen as usual, and the terminal look never moves. The view also slides over to them, but only if they are already in a room on show and close to the edge of the screen: it never shows a room the player can't see. Nothing in the world can be tapped until the call ends, and the world keeps running. Set `"callView": false` on the contact to leave the view where it is and keep the phone in the middle; the banner while it rings stays.
+
 **Messages.** Give the contact's `home` knot a few replies and they work as texts to that person, with no extra keys. A reply is judged like a call: refused (nothing sent, the choice stays) while they can see the player or if they can't answer, sent with a buzz if they are busy, and otherwise read at their desk, with the phone shrinking on the first message so the player can watch. Texting costs nothing when it fails. A choice that only leaves the thread (no line, no tags, no variables, `#exit_conversation` or `-> DONE`) is never judged.
 
 ### Task Types
@@ -4381,7 +4383,7 @@ A target declares which factors are mandatory and which only advise, as `require
 }
 ```
 
-The top-level `fail` stays a string: nesting `missing`/`wrong-type` **inside** `fail` is rejected by the schema (`fail of type object did not match string`). Omit a key, or set it to `null`, to take the canonical line; an empty string is a lint error.
+The top-level `fail` stays a string: nesting `missing`/`wrong-type` **inside** `fail` is rejected by the schema (`fail of type object did not match string`). Omit a key, or set it to `null`, to take the canonical line; an empty string is a lint error. On a send that misses, the stock `open.pass` line shows as "They opened the email", so it cannot contradict a reply about opening a file or link; your own wording is shown as written.
 
 *Worked example — a data-only phishing target.* A target with no NPC behind it (no `character`, no `emailRecord`) needs only `replies.landed` and `outcome.setGlobal`, plus the `factorStrings` the lint requires. There is no `social.characters` entry and no ink story: when the email opens and lands, `mail-bridge.js` schedules a text job that delivers `replies.landed` and sets the first `outcome.setGlobal` key to `true`. A target must have exactly one outcome owner, so a data-only target must **not** also carry a `character` (that is a lint error):
 
@@ -4412,6 +4414,8 @@ The top-level `fail` stays a string: nesting `missing`/`wrong-type` **inside** `
 The open inbox trusts every sender (`trusts: ["*"]`), so the message opens and `senderTrust` passes without recon. `pretextRelevant` is deliberately **not** in `requiredFactors` (this target has no distinctive values to match — see the `minDistinct` note above). A task keys on the landing global `phish_clerk_landed`, not on the mail minigame closing; declare that global (default `false`). `factorStrings` must give a non-empty `pass`/`fail` for each evaluated factor and an `open` entry.
 
 **Seen reading it: `inRoom` and `readOn`.** Set `"inRoom": "<person NPC id>"` on a target whose owner is in the building and the player sees them read what is sent. One second after the mail app closes (or six after the send, if sooner) their phone gives a muffled buzz, and after another second they read for five, on their own `needsHome` computer if they are within two tiles of it, otherwise on their phone. Any reply arrives when they finish; it is only ever brought forward from `emailReplyDelay`, never put back. It looks the same whether the email landed, missed, was ignored or was never opened. Add `"readOn": "phone"` for someone who never signs in at a computer. Someone with `"phone": false` reads only at their own computer. A busy or chatting person reads once free; one who is knocked out, gone, hostile, hidden or in a room not yet loaded does not, and the reply keeps its usual time. An email sent while they are already reading gets its own buzz and read afterwards, if there is still time. Nothing buzzes or starts reading while the game menu is open. `emailReplyDelay` must be more than 5 s for a read ever to show (the validator warns, as it does for `readOn` without `inRoom` and for a `phone: false` person who can never be seen reading). A character target's `inRoom` must match the character's `channels.person`. Without `inRoom` nothing changes.
+
+Ordinary contacts (`social.mailClient.contacts[]`) take the same `inRoom` and `readOn`. It is opt-in: a contact without `inRoom` is never linked for you, even when its `npc` is someone in a room. A contact that is also a phish target (`targetId`) takes the target's link, so set it on the target. Only what the player sends is read, never a chaser, a timed email or `# send_email`. A long `# reply_after` also comes forward to the end of the read, so leave `inRoom` off a contact whose wait is part of the story. A contact nobody answers still reads.
 
 ### Mail reply follow-ups, highlights and found accounts
 
@@ -4488,6 +4492,8 @@ Where the player's message ends and the NPC's reply begins, first rule that appl
 | `# send_email:<npc>:<knot>[:<s>]` | any story | Starts another ink contact's thread. |
 
 Every other tag (`# set_global:name:true`, `# complete_task:`, `# give_item:`, `# unlock_door:`) is an ordinary game tag. In the player's part they apply at send; in the reply they apply on delivery. `# set_global` needs its value: `set_global:report_sent:true`. A reply that unlocks a door needs the NPC's `unlockable` list (put it on the `emailRecord`); a headless record needs no prior encounter. Gate a choice by evidence with an ordinary ink condition on a global (`* {found_jump_log} Log attached...`): the choices are regenerated from the current globals whenever the thread is opened, so the chip appears the moment the global is set, with no new email.
+
+An ink contact who is in the building can be given `inRoom` (and `readOn`): see "Seen reading it". The reply then comes when they finish reading.
 
 Sends are Sent records with `kind: "plain"`, `targetId: null`. The awareness episodes' sent-record lookups skip them. Events: `mail_sent` and `mail_sent:<npcId>` (with `{ npcId, contactId, accountId, msgId }`), plus the usual `mail_delivered`. A scenario can relabel the few words the plain composer shows through `mailClient.labels` (`suggestedReplies`, `waiting`, `nothing`, `chooseAnother`, `writeYourOwn`, `backToSuggestions`, `send`, ...; defaults in `systems/mail-ink.js`). The plain composer never shows judging, red flags or the account switch.
 

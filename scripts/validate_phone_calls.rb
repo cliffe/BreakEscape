@@ -71,6 +71,9 @@ module ValidatePhoneCalls
   def check_in_room(json_data, recs, base_dir)
     stray = stray_in_room(json_data)
     contacts = recs.select { |npc, _| npc.key?('inRoom') }
+    stray += recs.select { |npc, _| npc.key?('callView') && !npc.key?('inRoom') }.map do |npc, path|
+      "⚠️ WARNING: phone calls: '#{path}' (#{npc['id']}) callView does nothing without inRoom"
+    end
     return stray if contacts.empty?
 
     people = recs.select { |npc, path| npc['npcType'] == 'person' && path.start_with?('rooms/') }

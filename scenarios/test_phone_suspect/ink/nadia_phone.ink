@@ -24,7 +24,7 @@ Nadia, second-floor office.
 + {not se_intel_ps_facilities_lead} [Say who sent you #needs:se_intel_ps_facilities_lead]
     -> ask
 + {se_intel_ps_facilities_lead && not se_intel_ps_lift_visit} [Colin Webb asked me to ring.]
-    Colin did? Let me check with him first. Bye for now.
+    Colin did? You haven't said what it's for, so I'll check with him first. Bye for now.
     -> bye
 + {se_intel_ps_facilities_lead && se_intel_ps_lift_visit} [Colin asked me to ring. The lift firm's here Friday.]
     Oh, for the lift. Yes, they'll want the store room. It's 4821.
