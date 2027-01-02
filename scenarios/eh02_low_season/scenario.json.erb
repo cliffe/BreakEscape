@@ -268,14 +268,15 @@ v_life_fields = lambda do |g, extra = {}|
   life.map { |k, v| "#{k.to_json}: #{v.to_json}, " }.join
 end
 # fields: extra NPC fields (the rogue AP's needs); rows: extra eventMappings, kept last (a catch row goes at the end).
-v_guest = lambda do |g, name, sprite, x, y, held = [], fields: {}, rows: []|
+# tail: rows after the favour rows, the very last (the office-life last-bell/finale hold, added after the base's rows).
+v_guest = lambda do |g, name, sprite, x, y, held = [], fields: {}, rows: [], tail: []|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "voice": #{v_voice.call(g)}, #{v_creds.call(g)} "itemsHeld": #{held.to_json},
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       #{v_life_fields.call(g, fields)}"behavior": #{v_fight},
       "eventMappings": [
-        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}#{(rows + v_favour_rows.call(g)).map { |r| ",\n        " + r.to_json }.join}
+        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}#{(rows + v_favour_rows.call(g) + tail).map { |r| ",\n        " + r.to_json }.join}
       ] }
   J
 end
@@ -286,7 +287,8 @@ v_online = lambda do |room, level|
     'needs' => { 'online' => { 'decayPerMin' => 45, 'urgentAt' => 40, 'initial' => level } } }
 end
 # Once nobody can be caught (v_ap_nobody_left: the last bell or the finale, set by the Handler's rows) the guest stops
-# where they are; a reload holds them too. A knock-out or a chat stops a walk by itself.
+# where they are; a reload holds them too. The same rows end every other person's office life at the last bell and the
+# finale (suspend_at_post: an errand is dropped and they walk back to their post first), appended last on each. A knock-out or a chat stops a walk by itself.
 # The change is heard only with the guest's room loaded; entering the room later, or a reload, holds them as well.
 v_online_stop = lambda do |room|
   [{ 'eventPattern' => 'global_variable_changed:v_ap_nobody_left', 'condition' => 'value === true', 'onceOnly' => true,
@@ -2154,14 +2156,15 @@ end
                                                     'host' => 'Guest PC, Guest Lounge',
                                                     'note' => 'Typed on the guest PC while your keylogger was on the lead.' },
                                   'actions' => [{ 'type' => 'hint', 'openCapture' => 'samira_mail', 'title' => 'Keylogger: login caught',
-                                                  'message' => "Samira's sign-in is in your capture log." }] }]) %>,
+                                                  'message' => "Samira's sign-in is in your capture log." }] }],
+                         tail: v_online_stop.call('lounge')) %>,
         <%# Rogue AP: Rhys goes online on his tablet; the caught sign-in is the one he reuses on his camera (the server takes it from his creds). %>
         <%= v_guest.call('rhys', 'Rhys Morgan', 'rhys_morgan', 8, 6, v_rewards['rhys'], fields: v_online.call('lounge', 56),
                          rows: v_online_stop.call('lounge') + [v_ap_catch.call('rhys_tablet', 'lounge', 'v_rhys_caught',
                                                                 { 'targetId' => 'rhys_wifi_copy', 'roleLabel' => 'Rhys Morgan', 'address' => 'rhys' },
                                                                 'Rhys', 'His')]) %>,
-        <%= v_guest.call('grace', 'Grace Adeyemi', 'grace_adeyemi', 12, 4, v_rewards['grace']) %>,
-        <%= v_guest.call('colin', 'Colin Thwaite', 'colin_thwaite', 16, 6, v_rewards['colin']) %>
+        <%= v_guest.call('grace', 'Grace Adeyemi', 'grace_adeyemi', 12, 4, v_rewards['grace'], tail: v_online_stop.call('lounge')) %>,
+        <%= v_guest.call('colin', 'Colin Thwaite', 'colin_thwaite', 16, 6, v_rewards['colin'], tail: v_online_stop.call('lounge')) %>
       ],
       "objects": <%= v_objs['lounge'].to_json %>
     },
@@ -2187,7 +2190,9 @@ end
             { "eventPattern": "conversation_closed:v_zadok", "condition": "globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true", "setVisible": false },
             { "eventPattern": "room_entered:kitchen", "condition": "globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true", "setVisible": false },
             { "eventPattern": "global_variable_changed:v_sq_colin_fixed", "condition": "value === true && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "setVisible": true },
-            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.v_sq_colin_fixed === true && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "setVisible": true }
+            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.v_sq_colin_fixed === true && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "setVisible": true },
+            <%# Office life: from the last bell, and at the finale, his errands stop and he goes back to his seat. Appended last. %>
+            <%= v_online_stop.call('kitchen').map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs['kitchen'].to_json %>
