@@ -616,9 +616,12 @@
     min-width: 120px;
 }
 
+/* At the foot of the screen: at the top, a long "Copied ... The original stays here." ran over the window's X on a phone
+   on its side. It takes no taps, so what is under it stays usable for its three seconds. */
 .container-message {
     position: fixed;
-    top: 20px;
+    bottom: 16px;
+    pointer-events: none;
     left: 50%;
     transform: translateX(-50%);
     padding: 10px 20px;
