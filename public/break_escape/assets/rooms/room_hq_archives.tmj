@@ -366,18 +366,6 @@
      "y": 133.0
     },
     {
-     "gid": 830,
-     "height": 22,
-     "id": 20,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 20,
-     "x": 48,
-     "y": 176
-    },
-    {
      "gid": 818,
      "height": 28,
      "id": 21,
@@ -412,6 +400,18 @@
      "width": 50,
      "x": 226.0,
      "y": 38.0
+    },
+    {
+     "gid": 1307,
+     "height": 36,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 14,
+     "y": 120
     }
    ],
    "opacity": 1,
@@ -572,7 +572,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 25,
+ "nextobjectid": 26,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3005,7 +3005,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 496,
+   "tilecount": 497,
    "tileheight": 60,
    "tiles": [
     {
@@ -5983,6 +5983,12 @@
      "image": "../objects/m08_map_rack1.png",
      "imageheight": 24,
      "imagewidth": 50
+    },
+    {
+     "id": 506,
+     "image": "../objects/lodge_gb_coat2.png",
+     "imageheight": 36,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60

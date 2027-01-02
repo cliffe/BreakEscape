@@ -67,7 +67,7 @@ const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
 // m08: the operations floor's status wall (glass only), and the intelligence room's SIEM and threat map
 const M08_OPS_FLOOR = { screen: { area: [222, 130, 90, 54], strength: 0.45 } };
 const M08_INTEL = { screen: { area: [[85, 180, 69, 40], [243, 180, 68, 41]], strength: 0.45 } };
-const M10_SIX_OCLOCK ={ mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
+const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
     // Eldritch Hacker: the lodge

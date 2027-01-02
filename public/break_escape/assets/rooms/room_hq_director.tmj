@@ -532,30 +532,6 @@
      "width": 16,
      "x": 14,
      "y": 120
-    },
-    {
-     "gid": 123,
-     "height": 19,
-     "id": 23,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 13,
-     "x": 204,
-     "y": 100
-    },
-    {
-     "gid": 968,
-     "height": 14,
-     "id": 24,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 18,
-     "x": 13,
-     "y": 200
     }
    ],
    "opacity": 1,
