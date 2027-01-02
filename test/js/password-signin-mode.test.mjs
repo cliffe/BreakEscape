@@ -461,6 +461,12 @@ test('K0: a typed (NLA) screen lists no accounts until sign-in; the NLA line and
     assert.equal(messageText(), 'HB-OPS-02 lists no accounts until you sign in (NLA).');
 });
 
+test('Switch user on a typed (NLA) screen: no "until you sign in" to a player who is signed in', () => {
+    const mg = openRemote({ current: { username: 'lfox', displayName: 'Lena Fox' } });
+    answerRemote(mg, { remoteScreen: 'typed', host: 'HB-OPS-02', tiles: [], captured: [] });
+    assert.equal(messageText(), "HB-OPS-02 doesn't list its other accounts.");
+});
+
 test('K0: a tiles screen with no captures shows the PC tiles, Choose an account, no tags', () => {
     const mg = openRemote();
     answerRemote(mg, { picker: 'accounts', tiles: [{ username: 'lfox', displayName: 'Lena Fox' }], captured: [] });

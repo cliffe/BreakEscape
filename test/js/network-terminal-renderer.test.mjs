@@ -1296,13 +1296,15 @@ test('D3b: the touch row has Ctrl+C and Ctrl+Z, and they act as the keys do', ()
     assert.equal(document.activeElement, t.input);
 });
 
-test('D3b: help in an administrator session adds our one line about the desktop; a user session does not', () => {
+test('D3b: help in an administrator session adds our one line about the desktop; a user session does not', async () => {
     const line = /^This is an administrator session: the machine's desktop \(type desktop\) also has the saved accounts screen\.$/;
     for (const [access, want] of [['admin', 1], ['user', 0]]) {
         const t = setup(sessionView({ username: 'sam', displayName: 'Sam', access }));
         t.enter('msfconsole');
         t.enter('sessions -i 1');
         t.enter('help');
+        // An administrator's `help` first asks the desktop whether it offers `records`
+        for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
         const last = t.log.lines[t.log.lines.length - 1];
         assert.equal(lineTexts(t).filter(l => line.test(l)).length, want, access);
         if (want) assert.ok(last.every(x => x.cls === 'note') && line.test(last.map(x => x.text).join('')));
@@ -1439,7 +1441,7 @@ test('H1: exit -y with a session open prints on screen that the sessions are kep
     assert.ok(lineTexts(t).includes('(here your sessions stay open after exit -y: msfconsole lists them again)'), lineTexts(t).join('\n'));
 });
 
-test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run', () => {
+test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run, and the question is asked again', () => {
     const t = setup(sessionView());
     t.enter('msfconsole');
     t.enter('sessions -i 1');
@@ -1451,10 +1453,13 @@ test('H1: a command typed as the answer to "Background session 1? [y/N]" is not 
         const before = lineTexts(t);
         t.enter(typed);
         assert.equal(inShell(t), 1, typed);
-        assert.equal(mark(), home, `${typed}: same folder, question gone`);
+        assert.equal(mark().trimEnd(), 'Background session 1? [y/N]', `${typed}: asked again`);
         const after = lineTexts(t).slice(before.length).map(l => l.trimEnd());
         assert.ok(after.includes('Background session 1? [y/N]'), typed);
         assert.ok(!after.some(l => /No such file|command not found|\/etc/.test(l)), `${typed}: nothing ran`);
+        assert.ok(after.includes('Type y or n.'), typed);
         assert.equal(t.calls.length, 0, `${typed}: sends nothing`);
+        t.enter('n');
+        assert.equal(mark(), home, `${typed}: same folder after n`);
     }
 });

@@ -52,7 +52,7 @@ function render(scenarioData, notices = '') {
         containerItem: { scenarioData }, gameContainer: host,
         headerObservations: proto.headerObservations,
         sessionNoticesHtml: () => notices,
-        mountTaskbar() {}, mountCachedAccounts() {}, decorateRemoteView() {}, loginSession: () => null, watchDesktopScroll() {}
+        mountTaskbar() {}, mountCachedAccounts() {}, mountRecords() {}, decorateRemoteView() {}, loginSession: () => null, watchDesktopScroll() {}
     };
     proto.createMonitorDesktopUI.call(self);
     return host;
@@ -64,7 +64,7 @@ test('observations show in a status line, between the top strip and the icons', 
     assert.ok(status, 'status line present');
     assert.equal(status.textContent, 'Danny\'s workstation \u2013 a half-eaten sandwich beside it');
     const kids = [...host.querySelector('.pc-desktop').children].map(c => c.className.split(' ')[0]);
-    assert.deepEqual(kids.slice(0, 3), ['pc-desktop-topbar', 'pc-desktop-status', 'desktop-background']);
+    assert.deepEqual(kids.slice(0, 4), ['pc-desktop-topbar', 'pc-desktop-status', 'pc-desktop-tools', 'desktop-background']);
 });
 
 test('the status line stands alone when there is no session notice', () => {

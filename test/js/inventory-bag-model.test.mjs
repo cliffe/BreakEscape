@@ -200,3 +200,11 @@ test('a tool with no words of its own says how it is used', () => {
     assert.equal(m.bagItemWords({ type: 'rfid_cloner', observations: 'Scratched.' }), 'Scratched.');
     assert.equal(m.bagItemWords({ type: 'notes' }), '');
 });
+
+test('a drop box whose name starts with "Your" does not read "Your Your"', () => {
+    assert.equal(m.bagItemWords({ type: 'network_link', observations: 'Your Your laptop on Wall network socket. Open it.' }),
+        'Your laptop on Wall network socket. Open it.');
+    assert.equal(m.bagItemWords({ type: 'network_link', observations: 'your your LAPTOP.' }), 'your LAPTOP.');
+    assert.equal(m.bagItemWords({ type: 'network_link', observations: 'Your drop box on Wall network socket.' }),
+        'Your drop box on Wall network socket.');
+});

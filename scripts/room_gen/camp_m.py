@@ -3,8 +3,8 @@
 
   python3 scripts/room_gen/camp_m.py
 
-room_zds_hall_art, built from room_zds_hall (left untouched). The sheet starts from art_holding/camp_m/src/shell_g1.png. Map decor ids 1 to 5 keep their ids, names and
-images, and only move. The bottom 64 px is hidden by a room to the south, so everything sits in y <= 128.
+room_zds_hall_art, built from room_zds_hall (left untouched). The sheet starts from art_holding/camp_m/src/shell_g1.png. Map decor ids 2 to 5 keep their ids, names and
+images, and only move; the threat map (id 1) is left out, so nothing hangs over the window. The bottom 64 px is hidden by a room to the south, so everything sits in y <= 128.
 North doors are x 32-64 and 256-288, east and west doors rows y 64-96, so props stay in x 66-254 (back wall)
 and x 96-224 (front row)."""
 import json
@@ -84,20 +84,20 @@ def find(name):
     raise SystemExit("no image for " + name)
 
 
-# original decor: id -> (x, bottom). Threat map, sign, fire alarm point, water cooler, fig.
+# original decor: id -> (x, bottom). Sign, fire alarm point, water cooler, fig.
 COOLER, FIG = (231, 75), (200, 75)
-MOVE = {1: (66, 43), 2: (134, 28), 3: (116, 42), 4: COOLER, 5: FIG}
+MOVE = {2: (134, 28), 3: (116, 42), 4: COOLER, 5: FIG}
 # (sprite, x, bottom[, solid depth])
 ADD = [
-    ("aes_cctv1", 232, 19),
+    ("aes_cctv1", 294, 35),              # right-hand corner
     ("camp_m_crate_hat", 68, 75, 10),
     ("bag9", 98, 76, 6),
     ("shredder1", 116, 74, 8),
     ("camp_m_table", 140, 75, 10),
     ("beanbag_teal1", 98, 122, 9),
     ("energy_cans1", 126, 123),
-    ("scope_cart1", 196, 126, 10),
-    ("cable_tangle1", 176, 124),
+    ("scope_cart1", 176, 126, 10),     # x 176-224: two tiles clear in front of the water cooler (x 231-255)
+    ("cable_tangle1", 72, 124),
 ]
 
 
@@ -118,7 +118,15 @@ def build(ext):
     floor = next(t for t in m["tilesets"] if t["name"] == "room_zds_hall")
     floor.update(name=KEY, image=f"../art_holding/camp_m/{NAME}.png")
 
+    items = layers["items"]["objects"]
+    items[:] = [o for o in items if o["id"] != 1]                          # no threat map
     by_id = {o["id"]: o for l in m["layers"] for o in l.get("objects", [])}
+    if 5 not in by_id:                                  # the plain hall has no planter; this one keeps id 5
+        ts = next(t for t in m["tilesets"] if any(Path(i.get("image", "")).stem == "planter_fig1" for i in t.get("tiles", [])))
+        t = next(i for i in ts["tiles"] if Path(i.get("image", "")).stem == "planter_fig1")
+        by_id[5] = {"gid": ts["firstgid"] + t["id"], "height": t["imageheight"], "id": 5, "name": "", "rotation": 0,
+                    "type": "", "visible": True, "width": t["imagewidth"], "x": 0, "y": 0}
+        items.insert(next(i for i, o in enumerate(items) if o["id"] == 4) + 1, by_id[5])
     for oid, (x, y) in MOVE.items():
         by_id[oid].update(x=x, y=y)
     nid = max([m.get("nextobjectid", 1)] + [i + 1 for i in by_id])

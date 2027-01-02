@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Staff Desk",
+  "description": "A guest house front office. Money has gone from the safe, and the front desk PC holds the door records. Sign in as reception, then find a way to the administrator.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "ops_climb",
+  "test_objective": "As an ordinary account the front desk PC shows only that account's files. One weakness gives the administrator session with the matching attack card; the other card is refused and closes nothing. As administrator the guest records open, and reading them then ringing Bea ends the mission."
+}

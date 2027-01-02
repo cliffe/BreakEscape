@@ -172,7 +172,7 @@ Setting names are in ACCESS under each id. One line each; the ids match `coverag
 - **Set**: on the sign-in PC's own service, `local: true`; on its weakness, `foundBy` (`sudo`, `cron`, `perms`, `config`) and `look`, with `grants.session.access: "admin"`. `system` (`linux` or `windows`) on a sign-in PC: once one PC has a planted mistake, set it on every sign-in PC, so it gives nothing away. Staff desks: `social.deduction.topicClues.staffRecords` (`pc`, `name`, `topics`, `doomSource`, `lines`). Examples `test_ops_local_step`, `test_staff_records` (on the branches).
 - **Settings file**: Look round never finds a planted file with an admin password by itself. It names the file, on clean machines too, and the player presses **Read the file** (or types `cat` in the console). On a faulty machine that gives the admin sign-in, used at the PC in the ordinary way; on a clean one it says why the file is fine.
 - **Check**: the friendly view and the console must both lead to the same mistake; play it once in each. Don't give two machines in a row the same way in.
-- **Status**: built, landing, not on main yet. Branches `hack2/step-up-console`, `hack2/admin-mission`, `hack2/records-window`, `hack2/records-pick-server`, `hack2/admin-reach`; no pull request yet.
+- **Status**: built, landing (#1484 for the look round and the staff records; branch `hack1/step-up-run` for the Console and Mythos parts), not on main yet.
 
 ---
 
@@ -293,9 +293,9 @@ Lockpick (`lockpick`, lock `lockType: "key"`), fingerprint kit (`fingerprint_kit
 ### H11 Step up from a session you already hold
 - **Does**: in the console, an attack that turns an ordinary session into an admin one reads as one run from inside that machine, against the session number, with no address or port. Teaches that getting on and getting in charge are separate steps.
 - **Use / skip**: nothing to set up. It shows whenever a finding needs a session on its own machine. The friendly view works as before.
-- **Rules**: the same session number, now with admin rights. A wrong session number is refused with the right one; nothing is closed off.
+- **Rules**: the same session number, now with admin rights. A wrong session number is refused with the right one; nothing is closed off. Running the fitting attack again on a machine the player already runs says "Session 1 is already an admin session".
 - **Set**: nothing. Example `test_ops_privilege`.
-- **Status**: built, landing (branch `hack2/step-up-console`), not on main yet.
+- **Status**: built, landing (branch `hack1/step-up-run`), not on main yet.
 
 ### Hail Mary
 - **Rules**: replaced by Mythos in these missions (31 Dec). `networkView.hailMary` is reserved and does nothing.
@@ -341,7 +341,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 
 ### M7 No Mythos on a machine already taken
 - **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise. Stepping up to admin (A18b) is a separate goal: once the player has found the mistake, Mythos may help there (1 Jan, evening).
-- **Status**: on main: with any session on a machine, Mythos isn't offered there. Stepping up with Mythos after the player finds the mistake is built, not on main yet (branch `hack1/step-up`).
+- **Status**: on main: with any session on a machine, Mythos isn't offered there. Stepping up with Mythos after the player finds the mistake is built and landing (branch `hack1/step-up-run`), not on main yet.
 
 ### M8 Aimed at a person
 - **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player.

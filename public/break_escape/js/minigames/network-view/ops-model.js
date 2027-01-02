@@ -47,6 +47,9 @@ export const REFUSAL_TEXT = Object.freeze({
 
 export const UNKNOWN_REFUSAL_TEXT = 'That did not work.';
 
+/** wrong_class where the finding aimed at is on the machine itself. */
+const WRONG_CLASS_LOCAL_TEXT = 'This attack is for a different kind of vulnerability from the one on this machine.';
+
 /** The words for a refusal code, or the neutral line for a code not in the table. */
 export function refusalText(reason) {
     return typeof reason === 'string' && Object.prototype.hasOwnProperty.call(REFUSAL_TEXT, reason)
@@ -262,6 +265,8 @@ function theThing(label) {
 function metSentence(need) {
     const label = String(need?.label ?? '').trim();
     if (!label) return '';
+    // An attack made on the machine itself needs only the sign-in already held there, which is no win yet
+    if (need.kind === 'session' && need.local === true && need.level !== 'admin') return `You are signed in on ${label}, which this needs.`;
     if (need.kind === 'session') return `You have ${need.level === 'admin' ? 'an administrator' : 'a'} session on ${label}.`;
     return `You have ${theThing(label)}.`;
 }
@@ -277,7 +282,7 @@ export function findingNeeds(f) {
     return f.needs.filter(n => n && typeof n === 'object')
         .map(n => ({
             kind: String(n.kind ?? ''), label: String(n.label ?? ''), met: n.met === true,
-            ...(n.level === 'admin' ? { level: 'admin' } : {})
+            ...(n.level === 'admin' ? { level: 'admin' } : {}), ...(f.local === true ? { local: true } : {})
         }));
 }
 
@@ -528,10 +533,14 @@ export function masteryLines(view, id) {
     return out;
 }
 
-/** Whether the server lists `hostId` among the machines a held card has worked on. */
-export function workedHere(view, id, hostId) {
-    const machines = view?.techniques?.[id]?.machines;
-    return Array.isArray(machines) && machines.some(m => m?.hostId === hostId);
+/**
+ * Whether the held card `id` is the one that worked on this finding. Another finding on the same machine says nothing:
+ * the card may have been refused there.
+ */
+export function workedHere(view, id, finding, workedBy = null) {
+    if (finding?.workedWith) return finding.workedWith === id;
+    const name = workedOn(view, finding, workedBy)?.name;
+    return !!name && name === view?.techniques?.[id]?.name;
 }
 
 /** One held card by technique id, or null. */
@@ -695,7 +704,9 @@ function refusalReason(body, view, target, { findingShown = false } = {}) {
     if (kinds) return kinds;
     const named = body ? namedRefusal(body.reason, view, target) : '';
     if (named) return named;
-    const base = refusalText(body ? body.reason : 'no_answer');
+    // A finding on the machine itself is on no service
+    const aimed = body?.reason === 'wrong_class' ? findFinding(view, parseUseTarget(target)?.finding ?? target)?.finding : null;
+    const base = aimed?.local === true ? WRONG_CLASS_LOCAL_TEXT : refusalText(body ? body.reason : 'no_answer');
     const label = body && body.reason === 'need_unmet' && typeof body.need?.label === 'string' ? body.need.label : '';
     if (label && body.need.kind === 'session') return unmetSentence(body.need);
     return label ? `${base} Missing: ${label}` : base;
@@ -743,7 +754,7 @@ export function sessionGrantLine(host, who) {
  */
 export function useResultText(answer, view, hostId = null) {
     if (answer?.grant === 'record') return 'That worked on this machine.';
-    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. It is in your keyring.';
+    if (answer?.grant === 'credential') return 'That gave you a saved sign-in. At the sign-in screen, pick the account, then Connect or type the password.';
     const row = hostId ? viewRows(view).find(r => r?.id === hostId) : null;
     const host = String(row?.host || row?.name || hostId || '');
     const who = answer?.grant === 'session' && answer.session && typeof answer.session === 'object' ? sessionWho(answer.session) : '';

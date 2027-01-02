@@ -26,7 +26,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js', 'minigames/ops-cracker/ops-cracker-model.js',
     'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/cracker-run.js', 'minigames/network-view/cli-gen/cracker-console.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/attack-order.js',
-    'minigames/network-view/hail-mary.js', 'minigames/network-view/hail-runner.js', 'minigames/network-view/mythos.js',
+    'minigames/network-view/hail-mary.js', 'minigames/network-view/hail-runner.js', 'minigames/network-view/mythos-step-up.js', 'minigames/network-view/mythos.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js', 'minigames/network-view/network-view-panels.js', 'minigames/network-view/network-view-map.js',
     'minigames/network-view/terminal-grammar.js',
     'minigames/network-view/terminal-format.js',
@@ -37,6 +37,8 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/terminal-addresses.js',
     'minigames/network-view/explain-hint.js',
     'minigames/network-view/terminal-clock.js',
+    'minigames/network-view/local-console.js',
+    'minigames/network-view/cli-gen/local-look.js',
     'minigames/network-view/cli-gen/reveal.js',
     'minigames/network-view/cli-gen/range-scan.js',
     'minigames/network-view/cli-gen/run-lands.js',
@@ -47,6 +49,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/cli-gen/host-address.js',
     'minigames/network-view/realism/advisory.js',
     'minigames/network-view/realism/borrowed-authority.js',
+    'minigames/network-view/realism/local-misconfig.js',
     'minigames/network-view/realism/cover-story.js',
     'minigames/network-view/realism/default-logins.js',
     'minigames/network-view/realism/failures.js',
@@ -1198,11 +1201,18 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
     assert.ok(JSON.stringify(log).includes('This one is: Left-behind accounts. Pick an attack made for this variant.'), JSON.stringify(log));
 });
 
-hintsTest('"Already worked here" sits beside a card that lists this host', 'show', async () => {
-    const at = (hostId) => ENTRY({ techniques: { factory_defaults: { ...CARD_A, machines: [{ hostId, name: 'Desk' }] } } }, { findings: [F()] });
-    await mount(at('print01'));
+hintsTest('"Already worked here" sits beside the card that worked on this vulnerability, not on another one of the same machine', 'show', async () => {
+    const at = (extra) => ENTRY({ techniques: { factory_defaults: { ...CARD_A, machines: [{ hostId: 'print01', name: 'Desk' }] } } }, { findings: [{ ...F(), ...extra }] });
+    // It worked on this one, and the session it gave has gone, so the attacks are listed again
+    await mount(at({ workedWith: 'factory_defaults', workedGrant: 'session' }));
     assert.equal(q('[data-finding="f1"] .network-ask-worked').textContent, 'Already worked here');
-    await mount(at('elsewhere'));
+    // Another attack worked on this one
+    await mount(at({ workedWith: 'some_other_card', workedGrant: 'session' }));
+    assert.ok(q('[data-finding="f1"] [data-technique="factory_defaults"]'));
+    assert.equal(q('.network-ask-worked'), null);
+    // It worked on this machine, through another vulnerability
+    await mount(at({}));
+    assert.ok(q('[data-finding="f1"] [data-technique="factory_defaults"]'));
     assert.equal(q('.network-ask-worked'), null);
 });
 

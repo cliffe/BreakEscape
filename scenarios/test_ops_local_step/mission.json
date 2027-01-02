@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Looking round a machine",
+  "description": "Test of looking round a sign-in PC for a way to administrator: a sudo rule that takes any instruction, a password left in a settings file, a scheduled job that runs a script staff can change, and a clean second PC. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "ops_local_step",
+  "test_objective": "Prove the local mistakes are found only by looking from a session at the PC, that the clean PC looks the same to the server until then, and that each way ends in that PC's administrator account"
+}

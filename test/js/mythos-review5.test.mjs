@@ -254,3 +254,13 @@ test('6: a looked mark does not hide a finding that appears on the service later
     const row = machine([finding('h.a.1')], { kind: 'device' });
     assert.match(nextStep({ hosts: [row], techniques: tech }, row, null, { checked: () => true }), /pick the attack/);
 });
+
+test('the next step for a mistake on the machine itself names the goal', () => {
+    const say = (fs, session, techniques = tech) => { const row = machine(fs, { kind: 'pc', session }); return nextStep({ hosts: [row], techniques }, row, null, { checked: () => true }); };
+    const own = finding('h.a.1', { local: true });
+    assert.match(say([own], { access: 'user' }), /^Next: become the administrator of .+\.$/);
+    assert.doesNotMatch(say([own], { access: 'admin' }), /become the administrator/);
+    assert.match(say([own, finding('h.a.2')], { access: 'user' }), /pick the attack/, 'a network finding as well');
+    assert.match(say([own], { access: 'user' }, {}), /no attacks yet/);
+    assert.doesNotMatch(say([], { access: 'user' }), /administrator/, 'nothing found: nothing said');
+});

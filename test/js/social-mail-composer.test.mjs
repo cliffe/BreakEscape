@@ -687,6 +687,22 @@ test('2b: the button stays with a recipient noted (ca06 M2), and is absent witho
     assert.equal(none.host.querySelector('.mail-compose-back-research'), null);
 });
 
+test('each person keeps their own subject: picking someone else never carries the last one over, and a kept draft brings its own back', () => {
+    const fx = fixture();
+    const subjects = [{ id: 's_first', text: 'Invoice 4471' }, { id: 's_quick', text: 'Quick one' }];
+    const phishTargets = fx.phishTargets.map((t) => ({ ...t, subjects }));
+    const globals = grant('hampshire_careers', 'pierce_role');
+    const { composer } = makeComposer(globals, { phishTargets, keptDrafts: new Map() });
+    const first = composer.contactId;
+    assert.notEqual(first, 'pierce');
+    composer.setSubject('s_quick');
+    composer.edited = true;
+    composer.changeContact('pierce');
+    assert.equal(composer.subjectId, 's_first', 'the next person starts on their own first subject');
+    composer.changeContact(first);
+    assert.equal(composer.subjectId, 's_quick', 'and the draft left behind still has its own');
+});
+
 test('a contact nobody answers says the message is kept in Sent', () => {
     const { host } = makeComposer({}, { contacts: [{ id: 'lena', name: 'Lena Okafor', addresses: ['lena@ledgerwell.example'] }] });
     assert.equal(host.querySelector('.mail-compose-note').textContent, "They won't reply. Your message is kept in Sent.");

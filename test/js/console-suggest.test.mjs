@@ -289,3 +289,43 @@ test('a burst of taps on a chip that stays runs it once; another chip straight a
     assert.equal(picks.length, 4, 'key presses are never held');
     bar.destroy();
 });
+
+test('on Tough no chip is offered in either prompt, help still lists the commands, and Easy and Normal are as they were', () => {
+    try {
+        for (const difficulty of ['easy', 'normal', undefined]) {
+            window.breakEscapeConfig = { difficulty };
+            const t = setup();
+            assert.ok(t.chips().length > 0, `chips on ${difficulty}`);
+            assert.ok(t.log().some(l => l.includes(FMT.OPENING_TEXT)), t.log().join('\n'));
+        }
+        window.breakEscapeConfig = { difficulty: 'tough' };
+        const t = setup();
+        const type = (line) => { t.input.value = line; t.root.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); };
+        assert.equal(t.chips().length, 0);
+        assert.ok(t.log().some(l => l.includes(FMT.OPENING_TOUGH_TEXT)) && !t.log().some(l => l.includes('pick a command')));
+        type('help');
+        for (const verb of ['nmap', 'msfconsole', 'scan']) assert.ok(t.log().some(l => l.startsWith(`${verb}:`) || l.startsWith(`${verb} `)), `help lists ${verb}`);
+        type('msfconsole');
+        assert.equal(t.r.mode.prompt, 'msf');
+        assert.equal(t.chips().length, 0);
+        type('help');
+        for (const verb of ['search', 'use', 'set', 'run', 'sessions', 'creds']) assert.ok(t.log().some(l => l.trimStart().startsWith(`${verb} `)), `help lists ${verb}`);
+    } finally { delete window.breakEscapeConfig; }
+});
+
+test('a Console opened with the sweep already done says so once; one with the sweep still to run does not', () => {
+    const rows = view().networks[0].hosts;
+    const own = (block, hosts) => ({ ...view(), network: { id: 'n', name: 'N' }, hosts, networks: [{ id: 'n', name: 'N', route: 'up', ops: true, ...block }] });
+    const said = (t) => t.log().filter(l => l.includes(FMT.FIRST_SWEEP_TEXT)).length;
+    const done = own({ swept: true }, rows);
+    const t = setup({ view: done });
+    assert.equal(said(t), 1);
+    t.r.render(done, C.offers(done, {}), { footholdId: `sug_${n}` });
+    assert.equal(said(t), 1, 'not again on a redraw');
+    const before = own({ swept: false }, []);
+    const t2 = setup({ view: before });
+    assert.equal(said(t2), 0);
+    t2.r.render(done, C.offers(done, {}), { footholdId: `sug_${n}` });
+    assert.equal(said(t2), 0, 'nor after the player sweeps here');
+    assert.equal(said(setup({ view: own({ swept: true, route: 'down' }, []) })), 0);
+});
