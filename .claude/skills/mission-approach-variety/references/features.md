@@ -424,6 +424,13 @@ Full rules in `references/side-quests.md`.
 | Pixel UI: 2px borders or 9-slice, pixel fonts, no rounded corners; works by touch at 844x390. | standing |
 | Clue-found popup, tide events and scoring: leave alone. | 1 Jan |
 
+### V1 Clue confirmed popup
+- **Does**: when something told is backed by what the player finds, the clue card says CLUE CONFIRMED (NOTE CONFIRMED for a Mythos note on a clue still only told). A clue already certain, met again at a second source, gets a small "Confirmed" popup. Teaches that a second source is what turns a claim into something to rely on.
+- **Use / skip**: nothing to set beyond the clue popup. It pays off where a mission has hearsay a found clue backs up, or a clue with more than one route.
+- **Rules**: each source says it once; reading the same thing or asking the same person again shows nothing. Hearsay proved wrong is struck as before, with no new notice. Nothing is said about clues the player doesn't hold. Points and scoring unchanged.
+- **Set**: `social.deduction.cluePopup: true`; the "told" and "certain" cases need `casebook: "book"`. Example `test_clue_confirm` (on the branch).
+- **Status**: built, landing (branch `se1/clue-confirm`), not on main yet.
+
 ---
 
 ## 10. Outdoor areas
