@@ -111,7 +111,7 @@ for (const [w, h] of [[844, 390], [667, 375], [360, 740]]) {
             if (attacks === 'full') {
                 await page.evaluate(() => {
                     const mail = document.querySelector('[data-panel-host="web"] .nv-runbar [data-assistant-mail]');
-                    mail.insertAdjacentHTML('beforebegin', '<span class="nv-hail-status">One weak spot left here.</span>'
+                    mail.insertAdjacentHTML('beforebegin', '<span class="nv-hail-status">One vulnerability left here.</span>'
                         + '<span class="nv-hail-meter" data-assistant-meter="">You have 12,000 tokens.</span>'
                         + '<button type="button" class="nv-hail-what" data-assistant-help>?</button>');
                     mail.insertAdjacentHTML('afterend', '<button type="button" class="minigame-button network-row-action nv-hail" data-hail>Mythos</button>');
@@ -130,8 +130,8 @@ for (const [w, h] of [[844, 390], [667, 375], [360, 740]]) {
                 assert.ok(b.right <= Math.min(m.panel.right, w) + 0.5, `${b.text} cut off on the right ${JSON.stringify(m)}`);
                 assert.ok(b.height >= 43.5, `${b.text} ${JSON.stringify(b)}`);
             }
-            // Not met with the full bar at 667 wide: its words leave no room for Open above it (REPORT_MYTHOS_SMALL.md)
-            if ((h === 375 && attacks !== 'full') || !attacks) assert.ok(m.openSeen, `Open hidden ${JSON.stringify(m)}`);
+            if (h === 375 && attacks === 'full') assert.ok(m.open.bottom - m.bar.top <= 6, `Open covered ${JSON.stringify(m)}`); // its edge only
+            else if (w > h || !attacks) assert.ok(m.openSeen, `Open hidden ${JSON.stringify(m)}`);
             assert.deepEqual(page.errors, []);
             await page.close();
         });
