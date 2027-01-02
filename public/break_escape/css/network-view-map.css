@@ -679,10 +679,15 @@
     background: #1d2a36;
 }
 
+/* Two lines at most, so a long summary never takes Run out of reach */
 .nv-runbar-pick {
+    display: -webkit-box;
     flex: 1 1 12em;
     min-width: 0;
+    overflow: hidden;
     overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .network-view-minigame .nv-run {
