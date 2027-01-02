@@ -223,7 +223,7 @@ Helen Marsh: If I'm wrong, that's half the site off the grid and a penalty every
     #set_global:esd_held_by_helen:false
     Helen Marsh: Agreed. The station on my console's right here. Press it, and I'll tell Marcus.
     -> hub
-+ [Give me five minutes with the historian first.]
++ { not historian_flatline_found } [Give me five minutes with the historian first.]
     ~ shutdown_argument = "evidence"
     #set_global:shutdown_argument:evidence
     Helen Marsh: Five. Not six.
