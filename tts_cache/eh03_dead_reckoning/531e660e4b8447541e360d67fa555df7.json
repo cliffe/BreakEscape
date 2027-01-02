@@ -1,0 +1,13 @@
+{
+  "key": "531e660e4b8447541e360d67fa555df7",
+  "npc": "kit",
+  "text": "How do I know who this is, mate? Anyone in the mess could tell you what I'm on with tonight.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:55:16Z"
+}

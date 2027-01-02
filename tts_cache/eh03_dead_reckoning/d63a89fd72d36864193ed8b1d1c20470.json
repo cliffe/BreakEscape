@@ -1,0 +1,13 @@
+{
+  "key": "d63a89fd72d36864193ed8b1d1c20470",
+  "npc": "luis",
+  "text": "And the fish in the cold store has gone off. It's in a pail at the stern rail.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:17:58Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "fc062d9bfb82c2992450ecdc67c610e2",
+  "npc": "luis_phone",
+  "text": "My stores? We haven't met properly. Come and say hello in the mess, then ring me again.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:17:08Z"
+}

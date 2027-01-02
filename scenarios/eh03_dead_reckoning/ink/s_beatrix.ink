@@ -185,7 +185,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 + {pq_beatrix_ready && pq_beatrix_wants == "int_bottles" && beatrix_relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
 + {pq_beatrix_ready && pq_beatrix_wants == "int_lighthouses" && beatrix_relic_open()} [Here's the brass lamp from an old lighthouse. #kind:show] -> hand_in
 + {pq_beatrix_ready && pq_beatrix_wants == "int_charts" && beatrix_relic_open()} [Here's the old chart of the approaches. #kind:show] -> hand_in
-* {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix] -> mark_talk
+* {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix #needs_reason:needs_mark] -> mark_talk
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
 * {not beatrix_done() and not beatrix_job_heard} [Why take a cargo ship, of all things? #kind:ask] -> job
 + [I'll see you later. #kind:leave]
@@ -255,7 +255,7 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 
 // Favour (FB3): the second request, straight after she names the keepsake. Same words whatever her role.
 === doing_ask ===
-Beatrix Lund: And the grandchildren want to see where Granny is tonight, dear, but my hands are too shaky for the little mouse.
+Beatrix Lund: And the grandchildren want to see where Gran is tonight, dear, but my hands are too shaky for the little mouse.
 Beatrix Lund: My photo with the little map is ready on my tablet. Would you post it for me? Do both, and my lock picks are yours.
 Beatrix Lund: If you've picks already, have my pizza from the galley instead. It'll put you right if you're hurt.
 -> doing_choice
@@ -273,14 +273,14 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === beatrix_where ===
 {
-- pq_beatrix_wants == "key_bells": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "key_towns": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_diving": Beatrix Lund: Look on the open deck. That's where I last saw it.
-- pq_beatrix_wants == "int_finds": Beatrix Lund: Try the radio room. That's where I last saw it.
-- pq_beatrix_wants == "int_songs": Beatrix Lund: Try the mess. That's where I last saw it.
-- pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Try the radio room. That's where I last saw it.
-- pq_beatrix_wants == "int_charts": Beatrix Lund: Try the bridge. That's where I last saw it.
+- pq_beatrix_wants == "key_bells": Beatrix Lund: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "key_towns": Beatrix Lund: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_diving": Beatrix Lund: Try the gear chest on the open deck. That's where I last saw it.
+- pq_beatrix_wants == "int_finds": Beatrix Lund: Try the spares locker in the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_songs": Beatrix Lund: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Try the spares locker in the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_charts": Beatrix Lund: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 
@@ -357,7 +357,7 @@ Beatrix Lund: Oh, is that the one? #quest:beatrix
 === job ===
 ~ beatrix_job_heard = true
 Beatrix Lund: It's quiet, the food is plentiful, and I can watch our little dot cross the map.
-Beatrix Lund: I'm not complaining about the food. Luis would hear.
+Beatrix Lund: I'm not complaining about the food. Luis would hear. #set_global:s_phone_luis_beatrix:true
 Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my photos home.
 -> hub.topics
 

@@ -1,0 +1,13 @@
+{
+  "key": "8b4643849e44833af047ddd6ec320656",
+  "npc": "luis",
+  "text": "Somebody's gone down hard in my mess. Ask what you need, but from that side of the table.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:19:06Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "352dbc3f178a4eac71aeb56a7623bd45",
+  "npc": "joan_phone",
+  "text": "Sweet as anything. She likes the cold better than I do.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:33:53Z"
+}
