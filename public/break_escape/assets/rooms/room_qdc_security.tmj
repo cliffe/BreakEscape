@@ -628,6 +628,18 @@
      "width": 16,
      "x": 292.0,
      "y": 120.0
+    },
+    {
+     "gid": 1212,
+     "height": 32,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 284,
+     "y": 196
     }
    ],
    "opacity": 1,
@@ -834,7 +846,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 36,
+ "nextobjectid": 37,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3267,7 +3279,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 401,
+   "tilecount": 402,
    "tileheight": 60,
    "tiles": [
     {
@@ -5675,6 +5687,12 @@
      "image": "../objects/qdc_hsm1.png",
      "imageheight": 58,
      "imagewidth": 32
+    },
+    {
+     "id": 411,
+     "image": "../objects/hq_confidential_bin1.png",
+     "imageheight": 32,
+     "imagewidth": 22
     }
    ],
    "tilewidth": 60

@@ -4299,6 +4299,7 @@ def room_qdc_lab():
     r.on(d, "laptop3", 0.30, 0.30)
     r.on(d, "office-misc-cup2", 0.72, 0.32)
     r.solid("book_pile1", 244.0, 254.0)
+    r.item("pedal_bin1", 272.0, 254.0)               # rooms pass (Jan 2027): lab bin beside the book pile
     return r.build("room_qdc_lab")
 
 
@@ -4523,6 +4524,7 @@ def room_qdc_torres():
     r.solid("bin2", 120.0, 252.0)
     r.solid("fig_plant1", 196.0, 254.0)
     r.item("fire_alarm_point1", 14.0, 160.0)
+    r.item("lodge_gb_coat2", 290.0, 112.0)           # rooms pass (Jan 2027): his overcoat on the east wall, above the door lane
     return r.build("room_qdc_torres")
 
 
@@ -4572,6 +4574,7 @@ def room_qdc_security():
     r.solid("coat_stand1", 36.0, 124.0)               # by the door, clear of the plant (c4)
     r.solid("plant-large12", 34.0, 210.0)            # against the west wall (c3 Q13)
     r.item("fire_extinguisher1", 292.0, 120.0)
+    r.item("hq_confidential_bin1", 284.0, 196.0)     # rooms pass (Jan 2027): confidential waste on the east wall by the CCTV desk
     return r.build("room_qdc_security")
 
 
