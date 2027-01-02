@@ -1072,6 +1072,39 @@ test('after Read on a settings file the focus moves on too, and a refused one ke
     }
 });
 
+test('by keyboard the control with the focus is brought back into view, when what was found still fits whole', async () => {
+    const h = await openItems('linux', [jobLook(ROTA)]);
+    const map = h.scene.renderer;
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    const key = jobItem(h, ROTA).dataset.lookItem;
+    // [the focused control's top, the bottom of what was found, how far back]
+    for (const [top, bottom, by] of [[36, 228, 54], [36, 270, 0], [120, 228, 0]]) {
+        const box = map.game.querySelector('.nv-target');
+        box.scrollTop = 200;
+        jobItem(h, NIGHT).querySelector('[data-action="look-test"]').focus();
+        proto.getBoundingClientRect = function () {
+            const r = this.matches('.nv-target') ? [86, 314] : this === document.activeElement ? [top, top + 46]
+                : this.matches('[data-look-item]') ? [90, bottom] : [314, 314];
+            return { top: r[0], bottom: r[1], height: r[1] - r[0], left: 0, right: 0, width: 0 };
+        };
+        try { map.showPlace(PC, key, null); } finally { proto.getBoundingClientRect = real; }
+        assert.equal(box.scrollTop, 200 - by, `${top} ${bottom}`);
+    }
+    // Asked for after a find by keyboard, never after a tap
+    for (const keys of [true, false]) {
+        const o = await openItems('linux', [jobLook(ROTA)]);
+        const asked = [];
+        o.scene.renderer.byKeyboard = () => keys;
+        o.scene.renderer.showPlace = (...a) => { asked.push(a); };
+        const b = jobItem(o, ROTA).querySelector('[data-action="look-test"]');
+        b.focus();
+        b.click();
+        await wait(900);
+        assert.equal(asked.length, keys ? 1 : 0);
+    }
+});
+
 test('only a harmless answer asks for its place: a refused or failed Test moves nothing', async () => {
     for (const [answer, which, times] of [[null, NIGHT, 1], [{ success: false, error: 'no' }, ROTA, 0], ['throw', ROTA, 0]]) {
         const h = await openItems('linux', [jobLook(ROTA)]);

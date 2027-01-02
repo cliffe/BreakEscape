@@ -965,6 +965,25 @@ export class MapRenderer extends PanelsRenderer {
         return move > 0;
     }
 
+    /**
+     * After a Test or Read by keyboard, once what it found is in view: back down by just enough to show the control
+     * that now has the focus, if that is above the view and what was found still fits whole.
+     */
+    showPlace(hostId, key, found) {
+        const el = hostId !== this.chosen ? null
+            : (found && this.findingElement(findFinding(this.view, found)?.finding.alias)) || this.lookItemElement(hostId, key) || this.readElement(hostId);
+        const box = this.game?.querySelector?.('.nv-target');
+        const at = document.activeElement;
+        if (!el || !box?.contains(at)) return false;
+        const view = box.getBoundingClientRect();
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const floor = bar ? Math.min(bar.getBoundingClientRect().top, view.bottom) : view.bottom;
+        const by = view.top + this.headRoom() + 4 - at.getBoundingClientRect().top;
+        if (!(by > 0) || el.getBoundingClientRect().bottom + by > floor) return false;
+        box.scrollTop -= by;
+        return true;
+    }
+
     /** Whether all of an element is in the panel's view, clear of its stuck head and the Run bar. */
     inClear(el) {
         const box = this.game?.querySelector?.('.nv-target')?.getBoundingClientRect?.();

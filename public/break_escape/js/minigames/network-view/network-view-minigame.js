@@ -1070,6 +1070,7 @@ export class NetworkViewMinigame extends MinigameScene {
         if (found && !failed) {
             place.moveOn(found);
             this._safely('scroll', () => this.renderer.showFinding?.(found));
+            if (place.keys) this._safely('scroll', () => this.renderer.showPlace?.(pcId, key, found));
         } else {
             if (!item.planted) this._safely('scroll', () => this.renderer.showAnswer?.(pcId, key));
             place.moveOn(null);
@@ -1163,9 +1164,13 @@ export class NetworkViewMinigame extends MinigameScene {
         let out;
         try { out = await this.sendLook(pcId, 'read-settings', ['config']); } finally { place.stop(); }
         if (out.sent && !this._reported && !this._ending) {
-            const given = place.moveOn([...ids()].find(id => !before.has(id)) ?? null);
+            const found = [...ids()].find(id => !before.has(id)) ?? null;
+            const given = place.moveOn(found);
             // After a tap nothing has moved since the look put it in view
-            if (given && place.keys && out.answer && out.answer.success !== false) this._safely('scroll', () => this.renderer.showRead?.(pcId));
+            if (given && place.keys && out.answer && out.answer.success !== false) {
+                this._safely('scroll', () => this.renderer.showRead?.(pcId));
+                this._safely('scroll', () => this.renderer.showPlace?.(pcId, item, found));
+            }
         }
         return out;
     }
