@@ -3494,7 +3494,7 @@
           ],
           "capture": {
             "address": "haddadtours@quaysidemail.example",
-            "secret": "winch26",
+            "secret": "kipper16",
             "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge."
           },
           "strings": {
@@ -3620,7 +3620,7 @@
           ],
           "capture": {
             "address": "g.adeyemi@estuaryscience.example",
-            "secret": "bollard25",
+            "secret": "anchor69",
             "note": "Grace typed her laptop sign-in into your copy of her group's portal."
           },
           "strings": {
@@ -4934,9 +4934,9 @@
               ],
               "restores": 40,
               "useSeconds": 40,
-              "capacity": 2,
+              "capacity": 1,
               "useFrom": {
-                "dx": 0,
+                "dx": 0.3,
                 "dy": -1.0
               },
               "seat": "stand"
@@ -4975,7 +4975,7 @@
             "role": "reception",
             "creds": {
               "username": "frontdesk",
-              "password": "limpet70"
+              "password": "halyard51"
             }
           },
           {
@@ -5231,7 +5231,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "An index card in a plastic sleeve, filed at the front.",
-                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: limpet70\nOne at a time on the bookings, please."
+                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: halyard51\nOne at a time on the bookings, please."
               }
             ],
             "position": {
@@ -5441,7 +5441,7 @@
             },
             "creds": {
               "username": "samira",
-              "password": "winch26"
+              "password": "kipper16"
             },
             "staff": false,
             "itemsHeld": [
@@ -5768,7 +5768,7 @@
             },
             "creds": {
               "username": "rhys",
-              "password": "anchor34"
+              "password": "trawler58"
             },
             "staff": false,
             "itemsHeld": [
@@ -5977,7 +5977,7 @@
             },
             "creds": {
               "username": "grace",
-              "password": "bollard25"
+              "password": "anchor69"
             },
             "staff": false,
             "itemsHeld": [
@@ -7114,8 +7114,8 @@
               "useSeconds": 90,
               "capacity": 1,
               "useFrom": {
-                "dx": 0,
-                "dy": 0.1
+                "dx": 0.1,
+                "dy": 0
               },
               "seat": "stay"
             },
@@ -7141,12 +7141,12 @@
               "capacity": 2,
               "useFrom": {
                 "dx": -1.25,
-                "dy": 0.1
+                "dy": -0.6
               },
               "seat": "stay"
             },
             "position": {
-              "x": 9.55,
+              "x": 8.8,
               "y": 2.55
             }
           },
@@ -7510,10 +7510,10 @@
           {
             "type": "notes",
             "id": "kitchen_stool",
-            "name": "Kitchen stool",
+            "name": "Kitchen chair",
             "takeable": false,
-            "sprite": "eh_lodge_stool",
-            "observations": "A spare stool by the table.",
+            "sprite": "aw_chair_north_charcoal1",
+            "observations": "A spare chair by the table.",
             "affordance": {
               "satisfies": [
                 "rest",
@@ -7529,7 +7529,7 @@
               "seat": "stay"
             },
             "position": {
-              "x": 6.0,
+              "x": 6.14,
               "y": 3.5
             }
           },
@@ -8598,7 +8598,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch26",
+            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: kipper16",
             "observations": "A spare luggage tag with Samira's name on it.",
             "position": {
               "x": 6.6,
@@ -8850,7 +8850,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard25",
+            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): anchor69",
             "observations": "A sticky label on an empty sample case.",
             "position": {
               "x": 6.6,
@@ -10135,7 +10135,7 @@
       "params": {
         "pc_id": "guest_pc",
         "username": "rhys",
-        "password": "anchor34",
+        "password": "trawler58",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10154,7 +10154,7 @@
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "limpet70",
+        "password": "halyard51",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10173,7 +10173,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "winch26",
+        "password": "kipper16",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10192,7 +10192,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "bollard25",
+        "password": "anchor69",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10211,7 +10211,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "anchor34",
+        "password": "trawler58",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10273,7 +10273,7 @@
       "params": {
         "pc_id": "guest_pc",
         "username": "rhys",
-        "password": "anchor34",
+        "password": "trawler58",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10292,7 +10292,7 @@
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "limpet70",
+        "password": "halyard51",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10311,7 +10311,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "winch26",
+        "password": "kipper16",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10330,7 +10330,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "bollard25",
+        "password": "anchor69",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10349,7 +10349,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "anchor34",
+        "password": "trawler58",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -15229,10 +15229,10 @@
                 "affordance": {
                   "seat": "stand",
                   "useFrom": {
-                    "dx": 0,
+                    "dx": 0.3,
                     "dy": -1.0
                   },
-                  "capacity": 2,
+                  "capacity": 1,
                   "restores": 40,
                   "satisfies": [
                     "thirst",
@@ -15435,7 +15435,7 @@
                   {
                     "id": "relief_login",
                     "name": "Index card in a sleeve",
-                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: limpet70\nOne at a time on the bookings, please.",
+                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: halyard51\nOne at a time on the bookings, please.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -17005,8 +17005,8 @@
                 "affordance": {
                   "seat": "stay",
                   "useFrom": {
-                    "dx": 0,
-                    "dy": 0.1
+                    "dx": 0.1,
+                    "dy": 0
                   },
                   "capacity": 1,
                   "restores": 60,
@@ -17024,7 +17024,7 @@
                 "type": "notes",
                 "sprite": "book1",
                 "position": {
-                  "x": 9.55,
+                  "x": 8.8,
                   "y": 2.55
                 },
                 "takeable": false,
@@ -17032,7 +17032,7 @@
                   "seat": "stay",
                   "useFrom": {
                     "dx": -1.25,
-                    "dy": 0.1
+                    "dy": -0.6
                   },
                   "capacity": 2,
                   "restores": 60,
@@ -17428,11 +17428,11 @@
               },
               {
                 "id": "kitchen_stool",
-                "name": "Kitchen stool",
+                "name": "Kitchen chair",
                 "type": "notes",
-                "sprite": "eh_lodge_stool",
+                "sprite": "aw_chair_north_charcoal1",
                 "position": {
-                  "x": 6.0,
+                  "x": 6.14,
                   "y": 3.5
                 },
                 "takeable": false,
@@ -17450,7 +17450,7 @@
                   ],
                   "useSeconds": 60
                 },
-                "observations": "A spare stool by the table."
+                "observations": "A spare chair by the table."
               },
               {
                 "id": "zadok_seat",
@@ -18557,7 +18557,7 @@
               {
                 "id": "luggage_tag",
                 "name": "Samira's spare luggage tag",
-                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch26",
+                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: kipper16",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -18825,7 +18825,7 @@
               {
                 "id": "case_label",
                 "name": "Label on a sample case",
-                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): bollard25",
+                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): anchor69",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
