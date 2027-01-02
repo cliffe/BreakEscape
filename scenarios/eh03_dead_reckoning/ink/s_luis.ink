@@ -59,6 +59,10 @@ VAR s_fav_luis_refused = false
 VAR s_fav_luis_done = false
 VAR s_fav_luis_fixed = false
 
+// Con and rapport (CONTRACT 12): server-written, true only while on offer and not yet used.
+VAR con_luis = false
+VAR rap_luis = false
+
 // He named a keepsake for the favour.
 === function luis_wants_known() ===
 ~ return fav_luis_wants != ""
@@ -206,6 +210,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it. #set_globa
     -> luis_favour
 * {not luis_done()} [{tc_mark_luis: About the galley tablet|About something you found} #kind:show #needs:tc_mark_luis #needs_reason:needs_mark] -> mark_talk
 * {not luis_done() and not luis_job_heard} [What's cooking tonight? #kind:ask] -> job
+// Con and rapport: once-only, gated on the server globals; the reaction just shows he warms to you.
+* {con_luis and not luis_done()} [Kit swears your soup's the only reason he signed on again. #kind:con] -> luis_con
+* {rap_luis and not luis_done()} [Saw your post — a cook shouldn't have to wrestle spreadsheets. #kind:rapport] -> luis_rapport
 + [I'll leave you to cook. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { luis_cold() and not luis_done():
@@ -242,6 +249,18 @@ Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. 
 Luis Ferreira: Fish stew, if the sea lets it sit in the pot. Bread in the morning, or the crew sulk.
 Luis Ferreira: Everything comes out of the cold store behind the galley.
 Luis Ferreira: The Wi-Fi's only any good in here, so my phone never leaves the mess. #moment:luis_job
+-> hub.topics
+
+// Con: a light bluff through Kit the bosun. Same words and reaction whoever he is; it always wins him over.
+=== luis_con ===
+Luis Ferreira: Did he now? That man would eat the pot.
+Luis Ferreira: Sit, sit. There's always a bowl for a friend. #moment:luis_con
+-> hub.topics
+
+// Rapport: built from his own feed post (ml_luis_waits). No new fact; he simply warms to you.
+=== luis_rapport ===
+Luis Ferreira: Ha, you read that? No, he should not!
+Luis Ferreira: You understand me, my friend. That is rare. #moment:luis_rapport
 -> hub.topics
 
 // The quest ask. Same words whatever his role.
