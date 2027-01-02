@@ -562,3 +562,11 @@ test('a drop with no counter shows the open mark for as long as the fighter is o
   scene.tick(500);
   assert.equal(l.marks.has('n'), false);
 });
+
+test('the "!" is larger in a short view, and the open arrow is not its red or yellow', async () => {
+  const T = await import(engineModuleUrl('systems/attack-telegraph.js'));
+  assert.equal(T.markScale({ innerHeight: 390 }), 4);
+  assert.equal(T.markScale({ innerHeight: 720 }), 3);
+  assert.equal(T.markScale({}), 3);
+  assert.ok(![...T.PULSE_COLOURS, L.COLOURS.sparkTip].includes(L.COLOURS.open));
+});

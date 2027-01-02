@@ -8,7 +8,7 @@
  *  - held (pressed on red): the red shield swells and the clink sounds an octave down; no "!" answer breaks it
  *  - hit: a clink (a lockpick sound pitched well up, higher with each punch on the same guard) and a small spark
  *    where the fist met the guard; no blood, no hurt flash, no shake (the number is left to player-combat.js)
- *  - dropped with no counter: a small yellow down-arrow (no motion, its own shape) for as long as the fighter is left open
+ *  - dropped with no counter: a small cyan down-arrow (no motion, its own shape) for as long as the fighter is left open
  *  - broken: a white flash and a shake (neither with reduced motion), a heavier knock, and an amber cracked
  *    shield held for the stagger, the still sign that shows with reduced motion too
  *  - the first blocked punch of a game in this browser: one fight tip, unless hints are off
@@ -41,7 +41,7 @@ export const MARK_LIFT = 58;         // over the sprite's centre: the shield's f
 export const MARK_DEPTH = 900;
 export const SPARK_MS = 90;
 export const MARK_SAFETY_MS = 4000;  // a shield nothing hid goes anyway
-export const COLOURS = { outline: 0x000000, shield: 0xd8d8d8, shine: 0xffffff, owed: 0xe8302c, broken: 0xffc233, crack: 0x000000, spark: 0xffffff, sparkTip: 0xffe066 };
+export const COLOURS = { outline: 0x000000, shield: 0xd8d8d8, shine: 0xffffff, owed: 0xe8302c, broken: 0xffc233, crack: 0x000000, spark: 0xffffff, sparkTip: 0xffe066, open: 0x4fe3ff };
 
 // '#' outline, 'o' fill, 'h' shine, '.' clear
 export const SHIELD = [
@@ -124,7 +124,7 @@ export function markCells(rows, palette) {
 const SHIELD_PALETTE = { '#': COLOURS.outline, o: COLOURS.shield, h: COLOURS.shine };
 const OWED_PALETTE = { '#': COLOURS.outline, o: COLOURS.owed, h: COLOURS.shine };
 const BROKEN_PALETTE = { '#': COLOURS.crack, o: COLOURS.broken, h: COLOURS.shine };
-const OPEN_PALETTE = { '#': COLOURS.outline, o: COLOURS.sparkTip };
+const OPEN_PALETTE = { '#': COLOURS.outline, o: COLOURS.open }; // cyan: not the "!"'s red or yellow
 const SPARK_PALETTE = { s: COLOURS.spark, t: COLOURS.sparkTip };
 
 function storage(win) {
