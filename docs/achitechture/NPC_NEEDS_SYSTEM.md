@@ -1341,6 +1341,10 @@ Each carries `{ npcId, via, reason }`, and `started` adds `roomId`. A request th
   "bark": "I'm already on that.", "overMinigame": true }
 ```
 
+A reply said in the talk itself comes before the outcome is known, so it must also fit somebody who is already out ("Let me see.").
+
+If what the player puts down to draw people away can be seen by nobody where it lies, say so on screen at once (`magnet_placed:<id>`, by `data.roomId`).
+
 **Turned back**, either route (the person's own mapping):
 
 ```json

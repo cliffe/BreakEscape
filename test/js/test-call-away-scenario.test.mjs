@@ -94,16 +94,16 @@ test('each person can be asked in their own talk; only they answer a chat reques
         story.ChoosePathString(n.currentKnot);
         story.ContinueMaximally();
         story.ChooseChoiceIndex(story.currentChoices.findIndex(c => c.text === 'Could you check the server room?'));
-        assert.equal(story.Continue().trim(), "I'll see if I can get away.");
+        assert.equal(story.Continue().trim(), 'Let me see.');
         assert.ok(story.currentTags.includes('exit_conversation'), `${id}: the talk ends`);
         assert.equal(story.variablesState[variable], 1);
 
         const [ask] = mappings(n, `global_variable_changed:${variable}`);
         assert.deepEqual([ask.emitEvent, ask.emitEventData], [`call_away:${id}`, { via: 'chat' }]);
-        const barks = data => mappings(n, `call_away_busy:${id}`).filter(m => holds(m, data)).map(m => m.bark);
+        const barks = data => mappings(n, `call_away_busy:${id}`).filter(m => holds(m, data) && m.bark).map(m => m.bark);
         assert.deepEqual(barks({ via: 'chat', reason: 'busy' }), ["I can't get away just now."]);
         assert.deepEqual(barks({ via: 'chat', reason: 'already_away' }), ["I'm already on that."]);
-        assert.equal(n.eventMappings.at(-1).bark, "I've had to turn back.", `${id}: appended last`);
+        assert.deepEqual(barks({ via: 'chat', reason: 'turned_back' }).filter(Boolean), ["I've had to turn back."]);
         assert.deepEqual(barks({ via: 'call', reason: 'busy' }), []);
         for (const outcome of ['busy', 'silent', 'back']) {
             const fromDesk = mappings(desk, `call_away_${outcome}:${id}`);
@@ -121,7 +121,7 @@ test('each person can be asked in their own talk; only they answer a chat reques
 function said(id, name, data) {
     return [npc(id), desk].flatMap(r => mappings(r, name))
         .filter(m => !m.condition || safeEvaluateCondition(m.condition, data))
-        .map(m => m.bark || m.sendTimedMessage?.message);
+        .map(m => m.bark || m.sendTimedMessage?.message).filter(Boolean);
 }
 
 test('each outcome is exactly one line, by either route', () => {
@@ -327,4 +327,30 @@ test('real needs system: hidden on the way says nothing', () => {
     assert.ok(o.seen.includes('npc_visit_dropped:careless_carol'));
     o.run(100);
     assert.deepEqual(o.lines, []);
+});
+
+test('the cake put down where nobody is gets one line saying so, and nothing in the office', () => {
+    const lines = (roomId, globals = {}) => {
+        window.gameState.globalVariables = { ...scenario.globalVariables, ...globals };
+        return mappings(desk, 'magnet_placed:cake')
+            .filter(m => !m.condition || safeEvaluateCondition(m.condition, { roomId }))
+            .map(m => m.bark);
+    };
+    assert.deepEqual(lines('corridor'), ['Nobody in here to see it.']);
+    assert.deepEqual(lines('server_room'), ['Nobody in here to see it.']);
+    assert.deepEqual(lines('office'), []);
+    for (const [id, short] of PEOPLE) {
+        const flag = `out_${short}`;
+        assert.equal(scenario.globalVariables[flag], false);
+        assert.deepEqual(lines('server_room', { [flag]: true }), [], `${id} may be in there`);
+        const n = npc(id);
+        const sets = (event, data) => mappings(n, `${event}:${id}`)
+            .filter(m => m.setGlobal && (!m.condition || safeEvaluateCondition(m.condition, data)))
+            .map(m => m.setGlobal);
+        assert.deepEqual(sets('call_away_started', {}), [{ [flag]: true }]);
+        assert.deepEqual(sets('call_away_back', {}), [{ [flag]: false }]);
+        assert.deepEqual(sets('call_away_busy', { reason: 'turned_back' }), [{ [flag]: false }]);
+        assert.deepEqual(sets('call_away_busy', { reason: 'already_away' }), []);
+    }
+    window.gameState.globalVariables = {};
 });

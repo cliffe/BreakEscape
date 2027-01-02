@@ -11,5 +11,5 @@ Just working. Everyone here lives on cake except me.
     -> hub
 + [Could you check the server room?]
     ~ chat_hana_count = chat_hana_count + 1
-    I'll see if I can get away. #exit_conversation
+    Let me see. #exit_conversation
     -> hub

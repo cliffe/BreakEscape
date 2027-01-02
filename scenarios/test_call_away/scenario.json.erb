@@ -18,8 +18,11 @@
     "call_colin_count": 0,
     "call_hana_count": 0,
     "needs_hold_held_hana": true,
+    "out_carol": false,
     "chat_carol_count": 0,
+    "out_colin": false,
     "chat_colin_count": 0,
+    "out_hana": false,
     "chat_hana_count": 0,
     "cake_servings": 2
   },
@@ -186,6 +189,28 @@
               "condition": "data.reason === 'turned_back'",
               "bark": "I've had to turn back.",
               "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_started:careless_carol",
+              "cooldown": 0,
+              "setGlobal": {
+                "out_carol": true
+              }
+            },
+            {
+              "eventPattern": "call_away_back:careless_carol",
+              "cooldown": 0,
+              "setGlobal": {
+                "out_carol": false
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careless_carol",
+              "cooldown": 0,
+              "condition": "data.reason === 'turned_back'",
+              "setGlobal": {
+                "out_carol": false
+              }
             }
           ],
           "awayTiming": {
@@ -285,6 +310,28 @@
               "condition": "data.reason === 'turned_back'",
               "bark": "I've had to turn back.",
               "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_started:careful_colin",
+              "cooldown": 0,
+              "setGlobal": {
+                "out_colin": true
+              }
+            },
+            {
+              "eventPattern": "call_away_back:careful_colin",
+              "cooldown": 0,
+              "setGlobal": {
+                "out_colin": false
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:careful_colin",
+              "cooldown": 0,
+              "condition": "data.reason === 'turned_back'",
+              "setGlobal": {
+                "out_colin": false
+              }
             }
           ],
           "awayTiming": {
@@ -374,6 +421,28 @@
               "condition": "data.reason === 'turned_back'",
               "bark": "I've had to turn back.",
               "overMinigame": true
+            },
+            {
+              "eventPattern": "call_away_started:held_hana",
+              "cooldown": 0,
+              "setGlobal": {
+                "out_hana": true
+              }
+            },
+            {
+              "eventPattern": "call_away_back:held_hana",
+              "cooldown": 0,
+              "setGlobal": {
+                "out_hana": false
+              }
+            },
+            {
+              "eventPattern": "call_away_busy:held_hana",
+              "cooldown": 0,
+              "condition": "data.reason === 'turned_back'",
+              "setGlobal": {
+                "out_hana": false
+              }
             }
           ],
           "awayTiming": {
@@ -528,6 +597,18 @@
               "cooldown": 0,
               "completeTask": "watch_the_walk",
               "condition": "data.via !== 'chat'"
+            },
+            {
+              "eventPattern": "magnet_placed:cake",
+              "cooldown": 0,
+              "condition": "data.roomId === 'corridor'",
+              "bark": "Nobody in here to see it."
+            },
+            {
+              "eventPattern": "magnet_placed:cake",
+              "cooldown": 0,
+              "condition": "data.roomId === 'server_room' && !globalVars.out_carol && !globalVars.out_colin && !globalVars.out_hana",
+              "bark": "Nobody in here to see it."
             }
           ]
         }
@@ -550,7 +631,7 @@
             "x": 5,
             "y": 5
           },
-          "observations": "A cake. Click it in your inventory and choose Drop here to put it down where people will see it.",
+          "observations": "A cake. Left where people can see it, it won't last long.",
           "affordance": {
             "satisfies": "hunger",
             "restores": 40,
