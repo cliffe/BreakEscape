@@ -111,8 +111,26 @@
       "optional": false
     },
     {
+      "id": "lock_reception_pc",
+      "label": "Reception computer<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_guest_pc",
+      "label": "Lobby computer<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_desk_pc",
       "label": "Office PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_booking_pc",
+      "label": "Bookings laptop<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -171,6 +189,24 @@
       "optional": false
     },
     {
+      "id": "signin_v_frontdesk",
+      "label": "Relief staff sign-in<br/>(frontdesk)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "back_office",
+      "label": "Back Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_v_booking_admin",
+      "label": "Bookings laptop administrator sign-in<br/>(bookadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_v_samira",
       "label": "Samira Haddad sign-in<br/>(samira)",
       "kind": "key",
@@ -207,6 +243,18 @@
       "optional": false
     },
     {
+      "id": "weak_booking_pc_screen_booking_screen",
+      "label": "Bookings laptop<br/>Remote screen :5900<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_booking_pc_this_machine_backup_job",
+      "label": "Bookings laptop<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "weak_colin_finder_screen_finder_screen",
       "label": "Colin's fish-finder<br/>Remote screen :5900<br/>misconfig / medium",
       "kind": "lock",
@@ -231,6 +279,12 @@
       "optional": false
     },
     {
+      "id": "wifiap_lobby_ap",
+      "label": "Hotel Wi-Fi box<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "wifiap_hotel_ap",
       "label": "Hotel Wi-Fi box<br/>Wi-Fi access point",
       "kind": "lock",
@@ -239,12 +293,6 @@
     {
       "id": "landing_1",
       "label": "Landing",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "back_office",
-      "label": "Back Office",
       "kind": "room",
       "optional": false
     },
@@ -355,6 +403,24 @@
       "label": "Technique: Favour for a favour",
       "kind": "item",
       "optional": false
+    },
+    {
+      "id": "tech_local_misconfig",
+      "label": "Local misconfiguration",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_local_misconfig",
+      "label": "Technique: Local misconfiguration",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@booking_pc",
+      "label": "Bookings laptop<br/>Administrator session",
+      "kind": "key",
+      "optional": false
     }
   ],
   "edges": [
@@ -434,8 +500,23 @@
       "soft": false
     },
     {
+      "from": "lobby",
+      "to": "lock_reception_pc",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_guest_pc",
+      "soft": false
+    },
+    {
       "from": "back_office",
       "to": "lock_desk_pc",
+      "soft": false
+    },
+    {
+      "from": "back_office",
+      "to": "lock_booking_pc",
       "soft": false
     },
     {
@@ -494,8 +575,33 @@
       "soft": false
     },
     {
+      "from": "back_office",
+      "to": "signin_v_frontdesk",
+      "soft": false
+    },
+    {
+      "from": "signin_v_frontdesk",
+      "to": "lock_booking_pc",
+      "soft": false
+    },
+    {
+      "from": "back_office",
+      "to": "signin_v_booking_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_v_booking_admin",
+      "to": "lock_booking_pc",
+      "soft": false
+    },
+    {
       "from": "lounge",
       "to": "signin_v_samira",
+      "soft": false
+    },
+    {
+      "from": "signin_v_samira",
+      "to": "lock_guest_pc",
       "soft": false
     },
     {
@@ -506,6 +612,11 @@
     {
       "from": "lounge",
       "to": "signin_v_rhys",
+      "soft": false
+    },
+    {
+      "from": "signin_v_rhys",
+      "to": "lock_guest_pc",
       "soft": false
     },
     {
@@ -530,8 +641,19 @@
     },
     {
       "from": "signin_v_colin",
+      "to": "lock_guest_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_v_colin",
       "to": "lock_colin_finder",
       "soft": false
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "lock_booking_pc",
+      "soft": false,
+      "label": "exposes"
     },
     {
       "from": "net_hotel_wifi",
@@ -559,6 +681,18 @@
     },
     {
       "from": "net_hotel_wifi",
+      "to": "weak_booking_pc_screen_booking_screen",
+      "soft": false,
+      "label": "screen"
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "weak_booking_pc_this_machine_backup_job",
+      "soft": false,
+      "label": "this_machine"
+    },
+    {
+      "from": "net_hotel_wifi",
       "to": "weak_colin_finder_screen_finder_screen",
       "soft": false,
       "label": "screen"
@@ -580,6 +714,16 @@
       "to": "weak_samira_mail_remote_support_support_login",
       "soft": false,
       "label": "remote_support"
+    },
+    {
+      "from": "lobby",
+      "to": "wifiap_lobby_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_lobby_ap",
+      "to": "net_hotel_wifi",
+      "soft": false
     },
     {
       "from": "landing_1",
@@ -660,6 +804,11 @@
     },
     {
       "from": "tech_no_password",
+      "to": "weak_booking_pc_screen_booking_screen",
+      "soft": false
+    },
+    {
+      "from": "tech_no_password",
       "to": "weak_colin_finder_screen_finder_screen",
       "soft": false
     },
@@ -699,6 +848,28 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_local_misconfig",
+      "to": "tech_local_misconfig",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
+      "to": "weak_booking_pc_this_machine_backup_job",
+      "soft": false
+    },
+    {
+      "from": "weak_booking_pc_screen_booking_screen",
+      "to": "lock_booking_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_booking_pc_this_machine_backup_job",
+      "to": "lock_booking_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
       "from": "weak_colin_finder_screen_finder_screen",
       "to": "lock_colin_finder",
       "soft": false,
@@ -721,6 +892,23 @@
       "to": "lock_samira_mail",
       "soft": false,
       "label": "grants session"
+    },
+    {
+      "from": "signin_v_booking_admin",
+      "to": "admin@booking_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_booking_pc_this_machine_backup_job",
+      "to": "admin@booking_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "lock_booking_pc",
+      "to": "weak_booking_pc_this_machine_backup_job",
+      "soft": false
     }
   ]
 }

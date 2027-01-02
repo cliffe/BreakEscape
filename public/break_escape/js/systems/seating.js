@@ -2232,7 +2232,8 @@ export function seatNPC(behavior, chair, opts = {}) {
     b.immovable = true;
     const block = seat.kind === 'swivel' && chair.body?.width ? seatedBlock(chair.body) : STATIC_SEATED_BLOCK;
     b.setSize?.(block.w, block.h, false);
-    if (chair.body) { chair.body.setVelocity(0, 0); chair.body.immovable = true; stopGlide(chair); }
+    // A sofa on the map's tables layer has a static body, which has no setVelocity
+    if (chair.body) { chair.body.setVelocity?.(0, 0); chair.body.immovable = true; stopGlide(chair); }
     // A needs NPC back at its post takes the place nearest its stand cell, not nearest the feet it
     // arrived on; if that place is taken the nearest free one is still the fallback
     const placeIdx = takePlace(chair, seat, behavior.npcId, opts.standAt || standFeet);
@@ -2666,7 +2667,7 @@ export function updateSeatedNPC(behavior, playerPos) {
 // alone. Any needs move (coffee, going home) gets it up: goToAndStay unseats.
 // Atlases without seated frames always stand.
 
-const NEAR_CHAIR = 36;      // px from the NPC's feet to a chair's foot to sit straight down
+export const NEAR_CHAIR = 36;      // px from the NPC's feet to a chair's foot to sit straight down
 const BENCH_REACH = 128;    // px along the targeted bench to its other places
 const FIXED_WALK_RANGE = 96;  // px: a free fixed chair this near the post is walked to (it can't be fetched)
 const POST_SNAP = 48;       // px (1.5 tiles): at its post, an NPC this close to its home cell looks from there
@@ -2818,7 +2819,7 @@ export function homeFacingPoint(feet, facing) {
 }
 
 /** The point an NPC at this object faces: back along useFrom when given (square to the desk). */
-function facePointFor(obj, feet) {
+export function facePointFor(obj, feet) {
     if (!obj) return null;
     const uf = obj.affordance?.useFrom;
     if (uf && Number.isFinite(uf.dx) && Number.isFinite(uf.dy) && (uf.dx || uf.dy)) {
@@ -2828,7 +2829,7 @@ function facePointFor(obj, feet) {
 }
 
 /** Facing a static chair allows: within 67 degrees of the way to the object. */
-function staticFacesToward(seat, from, to) {
+export function staticFacesToward(seat, from, to) {
     return staticFacingAngle(seat, from, to) <= 67;
 }
 
