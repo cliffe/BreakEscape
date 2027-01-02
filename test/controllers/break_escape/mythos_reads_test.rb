@@ -322,6 +322,15 @@ module BreakEscape
                    label(answer(g, 'm_fay', account: 'fay_found'), MAIL2)
     end
 
+    test 'a clue line names its column when the mission gives that column a heading' do
+      data = S.scenario
+      data['social']['deduction']['slots'] = [{ 'id' => 'motive', 'label' => 'Why they did it' }]
+      g = game(scenario: data)
+      MythosClues.rng = C::RIGHT
+      assert_equal "Mythos read Cal Moss's mail, about Bea Lane. Why they did it: had motive 9",
+                   label(answer(g, 'm_cal_clue', account: 'cal_found'), MAIL1)
+    end
+
     test 'people side: the opened account is enough, with its mail program out of reach or nowhere at all' do
       g = game
       assert_equal %w[m_dee], answer(g, account: 'dee_found')['messages'], 'terminal in a room not reached'

@@ -1131,6 +1131,11 @@
         white-space: normal;
     }
 
+    /* The longest label: two lines, not three */
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button[data-assistant-mail] {
+        max-width: 160px;
+    }
+
     /* The picked attack is marked in the list above: here for screen readers only */
     .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .nv-runbar-pick {
         position: absolute;
