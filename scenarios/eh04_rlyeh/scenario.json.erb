@@ -2010,7 +2010,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "npcs": [
 <%# RA3d: Aaliyah goes online at her charger socket in the mess (the engine room is card-locked and off her routine),
     about three tiles from where she starts. She holds no account, so her catch carries the engine login as its secret. %>
-        <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks','Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
+        <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks','Aaliyah Brooks', 'aaliyah_brooks', 13.5, 3.8,
               # FB4 favour: her PIN cracker, or for the Examiner, who starts with one, the engine room first-aid kit.
               # Her engine room card is no longer a gift. The cracker works on the chart-table locker, Ingrid's watch
               # locker, the captain's safe and the hut key box, on one person's things only; no role depends on it.
@@ -2161,7 +2161,7 @@ v_lookout = lambda do |json|
 end
 %>
       "npcs": [
-        <%= v_lookout.call(v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
+        <%= v_lookout.call(v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'hamid_karimi', 4.4, 3.6,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
                # FB4 favour, every role: 1,400 Mythos tokens once v_favour_mythos is on, ship's biscuits until then. His
@@ -2271,10 +2271,10 @@ end
       "connections": { "south": "basin" },
       "npcs": [
         <%= v_steps.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.5, 10) %>,
-        <%= v_steps.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 6, 10) %>,
+        <%= v_steps.call('brooks', 'Aaliyah Brooks', 'aaliyah_brooks', 6, 10) %>,
         <%= v_steps.call('bell', 'Dr Marcus Bell', 'marcus_bell', 8.5, 10) %>,
         <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 11, 10) %>,
-        <%= v_steps.call('karimi', 'Hamid Karimi', 'kemal_aydin', 13.5, 10) %>
+        <%= v_steps.call('karimi', 'Hamid Karimi', 'hamid_karimi', 13.5, 10) %>
       ],
 <%# FB4 favour (Marcus's doing): hold the keepsake up at the top step. Any keepsake in the bag will do (the engine
     can't tell which one he asked for); it stays in the bag. Clear marker, placed as the basin's gangway markers. %>
