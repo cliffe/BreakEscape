@@ -130,23 +130,23 @@
   </div>
 
   <div class="stats">
-    <h2>Critical Path — 0 hops</h2>
-    <div class="crit-path"></div>
+    <h2>Critical Path — 1 hops</h2>
+    <div class="crit-path">Enter Open Deck → Ashore</div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">6</td></tr>
-      <tr><th>Total tasks</th><td class="val">19</td></tr>
-      <tr><th>Optional tasks</th><td class="val">5 / 19</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">7</td></tr>
+      <tr><th>Total tasks</th><td class="val">20</td></tr>
+      <tr><th>Optional tasks</th><td class="val">6 / 20</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">34</td></tr>
       <tr><th>Rooms</th><td class="val">13</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">73 / 95</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">6 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">8 / 1</td></tr>
     </table>
   </div>
 
@@ -374,10 +374,14 @@
   aim_r_verdicts{{"Judge each of the five"}}
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
+  aim_r_camp{{"Ashore"}}
   aim_r_favours{{"Favours"}}
+  story_enter_open_deck>"Enter Open Deck"]
 
+  story_enter_open_deck -.->|r_camp_told| aim_r_camp
 
   class aim_r_night,aim_r_run,aim_r_verdicts,aim_r_all_cultists,aim_r_shut_door,aim_r_favours aim
+  class aim_r_camp,story_enter_open_deck critical
 
   classDef optional stroke-dasharray:5 2
   class aim_r_favours optional`,
@@ -480,7 +484,9 @@
   aim_r_verdicts{{"Judge each of the five"}}
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
+  aim_r_camp{{"Ashore"}}
   aim_r_favours{{"Favours"}}
+  story_enter_open_deck>"Enter Open Deck"]
 
   door_engine_room --> engine_room
   door_lab_hut --> lab_hut
@@ -577,7 +583,9 @@
   weak_ito_tablet_screen_open_screen -->|grants session| lock_ito_tablet
   weak_mast_logger_admin_maker_login -->|grants session| lock_mast_logger
   weak_mast_logger_admin_old_admin -->|grants session| lock_mast_logger
+  story_enter_open_deck -.->|r_camp_told| aim_r_camp
   door_run_deck -.-> aim_r_run
+  square -.-> aim_r_camp
 
   class door_engine_room,door_lab_hut,door_run_deck,lock_spares_drawer,lock_distress_locker,lock_lifejacket_locker,lock_comms_box,lock_brooks_satchel,lock_karimi_sea_chest,lock_kit_bag_solheim,lock_kit_bag_brooks,lock_kit_bag_bell,lock_kit_bag_ito,lock_kit_bag_karimi,lock_bridge_pc,lock_camera_recorder,lock_feed_viewer,lock_chart_locker,lock_solheim_locker,lock_ito_tablet,lock_captain_safe,lock_incident_locker,lock_bell_laptop,lock_engine_controller,lock_mast_logger,lock_hut_key_box,weak_bell_laptop_remote_old_remote,weak_camera_recorder_admin_maker_login,weak_camera_recorder_admin_watch_login,weak_ito_tablet_screen_open_screen,weak_mast_logger_admin_maker_login,weak_mast_logger_admin_old_admin,wifiap_ship_ap,wifiap_camp_ap lock
   class engine_room,lab_hut,run_deck,bridge,mess,net_ship_wifi,net_camp_wifi,square,open_deck,captain_cabin,brig,basin,door_steps room
@@ -586,6 +594,7 @@
   class log_door_log,log_camera_stills note
   class reader_bridge_door_log,reader_recorder_stills,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class aim_r_night,aim_r_run,aim_r_verdicts,aim_r_all_cultists,aim_r_shut_door,aim_r_favours aim
+  class aim_r_camp,story_enter_open_deck critical
 
   classDef optional stroke-dasharray:5 2
   class aim_r_favours optional

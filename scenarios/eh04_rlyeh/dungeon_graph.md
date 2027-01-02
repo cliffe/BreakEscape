@@ -8,20 +8,20 @@ Your ship has run aground on a drowned city. At least one of the five crew is a 
 
 | Metric | Value |
 |---|---|
-| Story aims | 6 |
-| Total tasks | 19 (5 optional) |
+| Story aims | 7 |
+| Total tasks | 20 (6 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 34 |
 | AND-gate convergences | 0 |
 | Rooms | 13 |
 | Puzzle graph nodes / edges | 73 / 95 |
-| Story graph nodes / edges | 6 / 0 |
+| Story graph nodes / edges | 8 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**Enter Open Deck → Ashore**
 
 ## How to Read These Diagrams
 
@@ -279,10 +279,14 @@ flowchart TD
   aim_r_verdicts{{"Judge each of the five"}}
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
+  aim_r_camp{{"Ashore"}}
   aim_r_favours{{"Favours"}}
+  story_enter_open_deck>"Enter Open Deck"]
 
+  story_enter_open_deck -.->|r_camp_told| aim_r_camp
 
   class aim_r_night,aim_r_run,aim_r_verdicts,aim_r_all_cultists,aim_r_shut_door,aim_r_favours aim
+  class aim_r_camp,story_enter_open_deck critical
 
   classDef optional stroke-dasharray:5 2
   class aim_r_favours optional
@@ -392,7 +396,9 @@ flowchart TD
   aim_r_verdicts{{"Judge each of the five"}}
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
+  aim_r_camp{{"Ashore"}}
   aim_r_favours{{"Favours"}}
+  story_enter_open_deck>"Enter Open Deck"]
 
   door_engine_room --> engine_room
   door_lab_hut --> lab_hut
@@ -489,7 +495,9 @@ flowchart TD
   weak_ito_tablet_screen_open_screen -->|grants session| lock_ito_tablet
   weak_mast_logger_admin_maker_login -->|grants session| lock_mast_logger
   weak_mast_logger_admin_old_admin -->|grants session| lock_mast_logger
+  story_enter_open_deck -.->|r_camp_told| aim_r_camp
   door_run_deck -.-> aim_r_run
+  square -.-> aim_r_camp
 
   class door_engine_room,door_lab_hut,door_run_deck,lock_spares_drawer,lock_distress_locker,lock_lifejacket_locker,lock_comms_box,lock_brooks_satchel,lock_karimi_sea_chest,lock_kit_bag_solheim,lock_kit_bag_brooks,lock_kit_bag_bell,lock_kit_bag_ito,lock_kit_bag_karimi,lock_bridge_pc,lock_camera_recorder,lock_feed_viewer,lock_chart_locker,lock_solheim_locker,lock_ito_tablet,lock_captain_safe,lock_incident_locker,lock_bell_laptop,lock_engine_controller,lock_mast_logger,lock_hut_key_box,weak_bell_laptop_remote_old_remote,weak_camera_recorder_admin_maker_login,weak_camera_recorder_admin_watch_login,weak_ito_tablet_screen_open_screen,weak_mast_logger_admin_maker_login,weak_mast_logger_admin_old_admin,wifiap_ship_ap,wifiap_camp_ap lock
   class engine_room,lab_hut,run_deck,bridge,mess,net_ship_wifi,net_camp_wifi,square,open_deck,captain_cabin,brig,basin,door_steps room
@@ -498,6 +506,7 @@ flowchart TD
   class log_door_log,log_camera_stills note
   class reader_bridge_door_log,reader_recorder_stills,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class aim_r_night,aim_r_run,aim_r_verdicts,aim_r_all_cultists,aim_r_shut_door,aim_r_favours aim
+  class aim_r_camp,story_enter_open_deck critical
 
   classDef optional stroke-dasharray:5 2
   class aim_r_favours optional

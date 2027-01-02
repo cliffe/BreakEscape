@@ -465,6 +465,9 @@ module BreakEscape
       # Then one row per keepsake, on its pick-up, appended last (these may be onceOnly: nothing follows them).
       relics = %w[bell village helmet concertina amphora bottle_ship lighthouse chart].map { |r| "item_picked_up:relic_#{r}" }
       later += relics
+      # CAMP_FIX 4: the open-deck line that points ashore, appended last (onceOnly).
+      later += %w[room_entered:open_deck]
+      relics += %w[room_entered:open_deck]
       assert_equal meter + later, handler_maps.last(meter.size + later.size).map { |m| m['eventPattern'] }
       assert handler_maps.last(later.size).first(later.size - relics.size).none? { |m| m['onceOnly'] },
              'a later row is onceOnly'

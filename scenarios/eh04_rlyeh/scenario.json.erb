@@ -224,7 +224,8 @@ v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Cap
                   'observations' => 'Your capture log. Sign-ins your tools catch are kept here.' }
 v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
                'droppable' => false,
-               'observations' => "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, and no other, with a sign-in page of your choice. " \
+               'observations' => "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, with a sign-in page of your choice. " \
+                                 "It copies nothing else, so it's no use ashore: the camp's own Wi-Fi is open anyway. " \
                                  'Tuck it out of sight in the mess or the engine room, then set it up from its console.',
                'hideable' => { 'rooms' => %w[mess engine_room], 'spots' => %w[mess_heater engine_fuse_box],
                                'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
@@ -386,6 +387,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_cast_off": false,
     "r_cast_wait": false,
     "r_door_said": false,
+    "r_camp_told": false,
     "r_closing": false,
     "pq_finale": false,
     "deduction_closed": false,
@@ -537,7 +539,9 @@ v_mark_text = {
   'ito' => "Jun's handset joined the camp's open network by itself.",
   'karimi' => "Posted the ship's position on a public forum."
 }
-v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+# CAMP_FIX 2: a mark is never a casebook cell, so its "Noted" toast (the label) says where it went and what it opens.
+v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s),
+                                          'label' => "#{v_mark_text.fetch(s)} It's in your notes: ask #{v_first[s]} about it." } }
 v_facts['r_karimi_mark']['source'] = 'forum_position'
 # CLUE_PLAN_eh04_V3 section 4; "the brig" location reads "the bunk room" (decision 16).
 v_tc_text = {
@@ -1718,7 +1722,12 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
             <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].map { |r|
                   { 'eventPattern' => "item_picked_up:#{r}", 'condition' => 'globalVars.r_relic_told !== true', 'onceOnly' => true,
                     'setGlobal' => { 'r_relic_told' => true },
-                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>
+                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>,
+<%# CAMP_FIX 4, appended last: the first time out on the open deck after the briefing, the Handler points ashore once.
+    r_camp_told opens the optional "Ashore" aim. The camp stays optional. %>
+            { "eventPattern": "room_entered:open_deck", "condition": "globalVars.r_briefing_done === true && globalVars.r_camp_told !== true", "onceOnly": true,
+              "setGlobal": { "r_camp_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "There's a research camp ashore, west over the basin then south. Its station logged the last few nights, and you can pick up new attacks there." } }
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -2419,7 +2428,11 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <%# Favours (FT): one bonus task per person, opened by #unlock_task on their yes (never #unlock_aim, which would open the
     first task too), ticked by #complete_task on their gift. Unscored, and endingCheck false, so score and ending don't
     move. Same rows and words for all five, whoever is dealt. %>
-    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
+<%# CAMP_FIX 4: the camp ashore, optional and unscored like the favours. The Handler's open-deck line sets r_camp_told. %>
+    { "aimId": "r_camp", "title": "Ashore", "description": "The island's research camp. Optional.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "r_camp_told" },
+      "tasks": [ { "taskId": "r_reach_camp", "title": "Visit the camp (west over the basin, then south)", "type": "enter_room", "targetRoom": "square", "status": "active", "optional": true, "scored": false, "endingCheck": false } ] },
+    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "tasks": <%=
         v_favour_tasks = {
           'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one'],
