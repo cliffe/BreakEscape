@@ -1,0 +1,270 @@
+{
+  "scenario_brief": "TEST: Call away\n\nThrowaway engine test for walking staff away from their desks. Your phone sends one person at a time to the server room, east of the office. Carol leaves her screen open when she goes, Colin locks his, and Hana is held at her post by the story. Wait in the corridor (north) to be out of sight. Do not open the server room first.",
+  "endGoal": "Test only: watch who leaves, and what their screen does.",
+  "show_scenario_brief": "on_start",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "npcNeedsSeed": "test_call_away",
+  "needsDebugOverlay": true,
+  "disableAttacks": true,
+  "globalVariables": {
+    "call_carol_count": 0,
+    "call_colin_count": 0,
+    "call_hana_count": 0,
+    "needs_hold_held_hana": true
+  },
+  "objectives": [
+    {
+      "aimId": "call_away",
+      "title": "Call people away",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "watch_the_walk",
+          "title": "Watch someone walk to the server room and back",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "call_desk"
+      ],
+      "observations": "Your work phone."
+    }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {
+        "north": "corridor",
+        "east": "server_room"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "sprite": "pc_desktop",
+          "id": "carol_pc",
+          "owner": "careless_carol",
+          "name": "Carol's PC",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "observations": "Carol's desk PC."
+        },
+        {
+          "type": "pc",
+          "sprite": "pc_desktop",
+          "id": "colin_pc",
+          "owner": "careful_colin",
+          "name": "Colin's PC",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "observations": "Colin's desk PC."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "careless_carol",
+          "displayName": "Carol",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "storyPath": "scenarios/test_call_away/ink/staff.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "creds": {
+            "username": "carol",
+            "password": "Test-Carol-01"
+          },
+          "habits": {
+            "locksScreen": "never"
+          },
+          "needsHome": "carol_pc",
+          "needsSpeed": 90,
+          "needsKnownRooms": {
+            "server_room": [
+              "called_away"
+            ]
+          },
+          "needs": {
+            "called_away": {
+              "initial": 100,
+              "jitterPct": 0,
+              "decayPerMin": 0.01,
+              "urgentAt": 50
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:call_carol_count",
+              "cooldown": 0,
+              "needs": {
+                "set": {
+                  "called_away": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "careful_colin",
+          "displayName": "Colin",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "male_nerd_v2",
+          "storyPath": "scenarios/test_call_away/ink/staff.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "creds": {
+            "username": "colin",
+            "password": "Test-Colin-02"
+          },
+          "habits": {
+            "locksScreen": "always"
+          },
+          "needsHome": "colin_pc",
+          "needsSpeed": 90,
+          "needsKnownRooms": {
+            "server_room": [
+              "called_away"
+            ]
+          },
+          "needs": {
+            "called_away": {
+              "initial": 100,
+              "jitterPct": 0,
+              "decayPerMin": 0.01,
+              "urgentAt": 50
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:call_colin_count",
+              "cooldown": 0,
+              "needs": {
+                "set": {
+                  "called_away": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "held_hana",
+          "displayName": "Hana",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 5
+          },
+          "spriteSheet": "female_office_worker",
+          "storyPath": "scenarios/test_call_away/ink/staff.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "room": "office",
+            "x": 5,
+            "y": 5
+          },
+          "needsSpeed": 90,
+          "needsKnownRooms": {
+            "server_room": [
+              "called_away"
+            ]
+          },
+          "needs": {
+            "called_away": {
+              "initial": 100,
+              "jitterPct": 0,
+              "decayPerMin": 0.01,
+              "urgentAt": 50
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:call_hana_count",
+              "cooldown": 0,
+              "needs": {
+                "set": {
+                  "called_away": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "call_desk",
+          "displayName": "Call desk",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_call_away/ink/call_desk.json",
+          "currentKnot": "start"
+        }
+      ]
+    },
+    "corridor": {
+      "type": "room_office",
+      "door_sign": "Corridor",
+      "connections": {
+        "south": "office"
+      },
+      "objects": [
+
+      ]
+    },
+    "server_room": {
+      "type": "room_servers",
+      "door_sign": "Server Room",
+      "connections": {
+        "west": "office"
+      },
+      "objects": [
+        {
+          "type": "server",
+          "id": "call_point",
+          "name": "Test rack",
+          "takeable": false,
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "observations": "Where called people go.",
+          "affordance": {
+            "satisfies": "called_away",
+            "restores": 100,
+            "useSeconds": 60,
+            "capacity": 2
+          }
+        }
+      ]
+    }
+  }
+}

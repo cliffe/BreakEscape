@@ -1,0 +1,106 @@
+{
+  "scenario": "test_call_away",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_carol_pc",
+      "label": "Carol's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_colin_pc",
+      "label": "Colin's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_careless_carol",
+      "label": "Carol sign-in<br/>(carol)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_careful_colin",
+      "label": "Colin sign-in<br/>(colin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "corridor",
+      "label": "Corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "server_room",
+      "label": "Server Room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_carol_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_colin_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_careless_carol",
+      "soft": false
+    },
+    {
+      "from": "signin_careless_carol",
+      "to": "lock_carol_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_careless_carol",
+      "to": "lock_colin_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_careful_colin",
+      "soft": false
+    },
+    {
+      "from": "signin_careful_colin",
+      "to": "lock_carol_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_careful_colin",
+      "to": "lock_colin_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_carol_pc",
+      "soft": false,
+      "label": "unlocked screen"
+    },
+    {
+      "from": "office",
+      "to": "corridor",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "server_room",
+      "soft": false
+    }
+  ]
+}

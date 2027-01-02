@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Call away",
+  "description": "Throwaway engine test: staff sent from their desks to a server room the player has never opened. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "npc_needs",
+  "test_objective": "Verify a called person opens the server room, waits there and returns; that a careless screen stays open and a careful one locks; and that a held person stays"
+}
