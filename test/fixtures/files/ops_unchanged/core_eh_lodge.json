@@ -4660,7 +4660,7 @@
                 "name": "Desk notes",
                 "takeable": false,
                 "readable": true,
-                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the staff network, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on the staff network too."
+                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too."
               }
             ]
           },
@@ -5654,7 +5654,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "pirate"
+              "password": "mercury"
             },
             "captureProof": [
               {
@@ -6162,10 +6162,10 @@
             "takeable": false,
             "networkJack": true,
             "network": "office_lan",
-            "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
+            "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.",
             "plantedSprite": "pi_cluster1",
-            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
-            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi."
+            "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+            "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\"."
           },
           {
             "type": "pc",
@@ -6470,7 +6470,7 @@
               "lodge_item_19",
               "lodge_booking_sheet"
             ],
-            "requires": "pirate",
+            "requires": "mercury",
             "contents": [
               {
                 "type": "notes",
@@ -6735,7 +6735,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: pirate"
+                "text": "AV laptop: mercury"
               },
               {
                 "type": "notes",
@@ -7230,7 +7230,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "monkey3"
+              "password": "football0"
             },
             "currentKnot": "start",
             "chatter": {
@@ -9252,7 +9252,7 @@
             "locked": true,
             "lockType": "password",
             "lockFirst": true,
-            "requires": "monkey3",
+            "requires": "football0",
             "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
@@ -9718,7 +9718,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 14 June.'",
+            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 7 June.'",
             "observations": "A bookmark on the shelf beside Oduya's phone."
           },
           {
@@ -13619,6 +13619,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_forum_log",
                 "name": "Forum sign-in log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The forum's sign-in history.",
                 "minigameData": {
@@ -13642,6 +13643,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_forum_mail_log",
                 "name": "Forum mailer log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
                 "minigameData": {
@@ -13746,6 +13748,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_doorctl_log",
                 "name": "Reader log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The door controller's reader log.",
                 "_comment": "The same door log as the office panel and the vestry reader (logSource lodge_door_log), reached over the network: one pick a game, whichever terminal is used.",
@@ -13973,7 +13976,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: mercury. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -17020,7 +17023,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "14 June",
+                    "date": "7 June",
                     "fact": "lodge_oduya_date"
                   },
                   {
@@ -18223,7 +18226,7 @@
           "source": "lodge_post_menon_mark"
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 14 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 7 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
@@ -29277,7 +29280,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "monkey3",
+        "password": "football0",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -29404,7 +29407,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "monkey3",
+        "password": "football0",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -29532,7 +29535,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "monkey3",
+        "password": "football0",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -31687,7 +31690,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "14 June",
+                          "date": "7 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         },
@@ -33236,7 +33239,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 14 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 7 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -46460,11 +46463,11 @@
                   "y": 4.1
                 },
                 "takeable": false,
-                "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
+                "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the Lodge office LAN.",
                 "networkJack": true,
-                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". It takes a small network box, not your laptop, which starts on the guest Wi-Fi.",
+                "observations": "A spare network port in the skirting, behind the signing table. The label says \"Lodge office LAN\".",
                 "plantedSprite": "pi_cluster1",
-                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
+                "requiresItemHint": "This port is on the Lodge office LAN. You need a small network box to plug in here, like the ones alarm engineers carry. Your laptop doesn't plug in here: it starts on the guest Wi-Fi.",
                 "jackPlanted": false
               },
               {
@@ -49571,7 +49574,7 @@
               {
                 "id": "lodge_oduya_bookmark",
                 "name": "Bookmark",
-                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 14 June.'",
+                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 7 June.'",
                 "type": "notes",
                 "position": {
                   "x": 2.75,
@@ -53437,7 +53440,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: mercury. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -55807,7 +55810,7 @@
             {
               "id": "lodge_desk_pc_notes",
               "name": "Desk notes",
-              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the staff network, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on the staff network too.",
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so have a good look round it while you're signed in, and say if anything looks wrong.\n\nIts name is ATHENAEUM-DESK. It's on the Lodge office LAN, so you won't find it from the guest Wi-Fi. The spare wall port in the Great Hall, behind the signing table, is on it too.",
               "type": "text_file",
               "readable": true,
               "takeable": false
@@ -55912,6 +55915,7 @@
               "id": "lodge_forum_log",
               "name": "Forum sign-in log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -55935,6 +55939,7 @@
               "id": "lodge_forum_mail_log",
               "name": "Forum mailer log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -55998,6 +56003,7 @@
               "id": "lodge_doorctl_log",
               "name": "Reader log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "logSource": "lodge_door_log"
@@ -56307,6 +56313,7 @@
               "id": "lodge_forum_log",
               "name": "Forum sign-in log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -56330,6 +56337,7 @@
               "id": "lodge_forum_mail_log",
               "name": "Forum mailer log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "anomaly": {
@@ -56393,6 +56401,7 @@
               "id": "lodge_doorctl_log",
               "name": "Reader log",
               "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "minigameData": {
                 "logSource": "lodge_door_log"
@@ -58717,7 +58726,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "14 June",
+                          "date": "7 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         },
@@ -60266,7 +60275,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 14 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 7 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
