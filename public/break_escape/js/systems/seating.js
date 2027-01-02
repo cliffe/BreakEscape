@@ -2294,7 +2294,8 @@ export function unseatNPC(behavior, opts = {}) {
     behavior._seatTried = !(opts.instant && needsStop);
     if (opts.instant && needsStop) resetNeedsSeatGate(behavior);
     releasePlace(chair, seat, placeIdx);
-    if (chair.body && saved.chairImmovable !== null) chair.body.immovable = saved.chairImmovable;
+    // A fixed chair is always immovable: a sitter seated at room load saved it before rooms.js set that
+    if (chair.body && saved.chairImmovable !== null) chair.body.immovable = isFixed(chair) || saved.chairImmovable;
     // Only a knocked-out NPC stays where it sat. A hostile one still steps to its stand spot: left on
     // the seat centre it stood 31 px off its post for good (inside the 32 px home-return gate)
     const halt = isKO(behavior);
