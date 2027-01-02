@@ -2,11 +2,11 @@
  "steps":[
  {"note":"oduya, topic mode: the story mark, greyed until found, then talked through once"},
  {"talk":"oduya","knot":"hub","picks":[]},
- {"said":["[choice] About something you found"],"notSaid":["[choice] The notices in your name"]},
+ {"said":["[choice] Raise a clue you found"],"notSaid":["[choice] The notices in your name"]},
  {"set":{"tc_mark_ded_l_oduya":true}},
  {"talk":"oduya","knot":"hub","picks":["notices in your name"]},
  {"said":["type my name at the top of a message","ring the shop before they pay"]},
  {"talk":"oduya","knot":"hub","reload":"page","picks":[]},
- {"notSaid":["[choice] The notices in your name","[choice] About something you found"]},
+ {"notSaid":["[choice] The notices in your name","[choice] Raise a clue you found"]},
  {"maxRun":9}
 ]}
