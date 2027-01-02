@@ -17,6 +17,8 @@ re-import reproduces them. Two kinds, both kept under tools/pixellab_overrides/<
                   Every pixel where it differs from the picked bust is copied into every cell except
                   blink (rest, teeth ... wide_open), after the other touch-ups, so the fix shows in the whole
                   sheet. `pick ... bust` installs this file instead of the raw bust (Kofi Mensah's eyes).
+  ../recolour.json  a colour swap inside one box, applied last to every cell including blink, and by
+                  `pick ... bust` / `pick ... talk` to the talk init and talk sheet (Aaliyah Brooks's lips).
   mirror.txt      marker (any content): the installed sheet faces right but the PixelLab bust faces
                   left, so the pipeline mirrors every picked cell first and then applies the rest;
                   keep_hair.txt and the hand cells are in the mirrored frame.
@@ -167,13 +169,15 @@ def check_hand_cell(path, cell, rest, top=None, head=True):
 
 
 def apply_touchups(key, cells, top=None, log=print):
-    """cells: {name: RGBA image}, with 'rest'. Returns the touched-up dict (blink left alone).
+    """cells: {name: RGBA image}, with 'rest'. Returns the touched-up dict (blink is only changed
+    by a blink hand cell or recolour.json).
     top: the pick's --top (first row a mouth may change), used to check hand cells and find the
     mouth. Hand cells are read only from visemes/cells/."""
     d = overrides_dir(key)
     raw_rest = cells["rest"]
     if not d.is_dir():  # a key with only a bust patch has no visemes/ folder
-        return apply_bust_patch(key, cells, raw_rest, log)
+        cells = apply_bust_patch(key, cells, raw_rest, log)
+        return {name: recolour(key, im) for name, im in cells.items()}
     cells = dict(cells)
     for shape in MOUTH_SHAPES:
         p = d / "cells" / f"{shape}.png"
@@ -198,7 +202,25 @@ def apply_touchups(key, cells, top=None, log=print):
             cells[shape] = cell
             log(f"  {shape:12s} hand cell {_rel(p)}")
     cells = apply_bust_patch(key, cells, raw_rest, log)
-    return cells
+    return {name: recolour(key, im) for name, im in cells.items()}
+
+
+def recolour(key, im):
+    """im with tools/pixellab_overrides/<key>/recolour.json applied: each `map` colour (rrggbb)
+    inside `box` (x0, y0, x1, y1 of one 128px cell) is swapped for its new colour, alpha kept.
+    Unchanged if the key has no such file. Safe to apply twice."""
+    p = OVERRIDES / key / "recolour.json"
+    if not p.exists():
+        return im
+    spec = json.loads(p.read_text())
+    rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    a = np.asarray(im.convert("RGBA")).copy()
+    x0, y0, x1, y1 = spec["box"]
+    view = a[y0:y1, x0:x1]
+    src = view.copy()
+    for old, new in spec["map"].items():
+        view[(src[..., :3] == rgb(old)).all(-1) & (src[..., 3] > 0), :3] = rgb(new)
+    return Image.fromarray(a)
 
 
 def bust_patch_path(key):
