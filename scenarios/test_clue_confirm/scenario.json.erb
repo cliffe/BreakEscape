@@ -1,0 +1,481 @@
+{
+  "scenario_brief": "Nothing is at stake in this test. Read the things in the room, ask the three people what they know, then open the casebook. Refer: had the store key and was in the store room. Anyone you don't name is cleared.",
+  "show_scenario_brief": "on_resume",
+  "endGoal": "Nothing to solve. A test of the confirmed clue popup.",
+  "startRoom": "desk_office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Charon",
+      "style": "Plain, brisk.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "case-file",
+      "id": "cc_casebook",
+      "name": "Casebook",
+      "sprite": "casebook",
+      "takeable": true,
+      "minigameData": {
+        "mode": "deduction"
+      },
+      "observations": "Your casebook."
+    }
+  ],
+  "globalVariables": {
+    "deduction_closed": false,
+    "se_intel_cc_owen_has": false,
+    "se_intel_cc_nell_has": false,
+    "se_intel_cc_owen_where": false,
+    "se_intel_cc_nell_where": false,
+    "se_intel_cc_hs_owen_bay": false,
+    "se_intel_cc_hs_nell_bay": false,
+    "deduction_verdict_cc_nell": "",
+    "deduction_outcome_cc_nell": "",
+    "deduction_decidable_cc_nell": false,
+    "deduction_verdict_cc_owen": "",
+    "deduction_outcome_cc_owen": "",
+    "deduction_decidable_cc_owen": false
+  },
+  "objectives": [
+    {
+      "aimId": "cc_test",
+      "title": "Test the clue popup",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "cc_look",
+          "title": "Read the casebook",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_cc_casebook_opened",
+      "on": "object_interacted",
+      "where": {
+        "objectType": "case-file"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "complete_task",
+          "taskId": "cc_look"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "desk_office": {
+      "type": "room_office",
+      "door_sign": "Desk office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "cc_keybook",
+          "name": "Key book",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Store key: signed out to Nell Hart last night.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "cc_nell_has"
+              ]
+            }
+          ],
+          "observations": "Key book."
+        },
+        {
+          "type": "notes4",
+          "id": "cc_keytag",
+          "name": "Key tag",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Tag off the store key hook: Nell Hart has it.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "cc_nell_has"
+              ]
+            }
+          ],
+          "observations": "Key tag."
+        },
+        {
+          "type": "notes",
+          "id": "cc_still",
+          "name": "Camera still",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Owen Pike in the loading bay, 7.10 last evening.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "cc_owen_where"
+              ]
+            }
+          ],
+          "observations": "Camera still."
+        },
+        {
+          "type": "notes4",
+          "id": "cc_doorlog",
+          "name": "Door log",
+          "position": {
+            "x": 6,
+            "y": 7
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Nell Hart badged into the store room at 7.00 and out at 9.00.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "cc_nell_where"
+              ]
+            }
+          ],
+          "observations": "Door log."
+        },
+        {
+          "type": "notes",
+          "id": "cc_daybook",
+          "name": "Day book",
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Owen Pike brought in a flask of tea.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "cc_owen_has"
+              ]
+            }
+          ],
+          "observations": "Day book."
+        },
+        {
+          "type": "case-file",
+          "id": "cc_desk_file",
+          "name": "Report form",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": false,
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          },
+          "observations": "The report form. You can send the final call from here."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "cc_dara",
+          "displayName": "Dara Quill",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "abena_asante",
+          "storyPath": "scenarios/test_clue_confirm/ink/cc_dara.json",
+          "currentKnot": "dara",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        },
+        {
+          "id": "cc_nell",
+          "displayName": "Nell Hart",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "spriteSheet": "beatrix_lund",
+          "storyPath": "scenarios/test_clue_confirm/ink/cc_nell.json",
+          "currentKnot": "nell",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        },
+        {
+          "id": "cc_owen",
+          "displayName": "Owen Pike",
+          "npcType": "person",
+          "position": {
+            "x": 9,
+            "y": 6
+          },
+          "spriteSheet": "chidi_okeke",
+          "storyPath": "scenarios/test_clue_confirm/ink/cc_owen.json",
+          "currentKnot": "owen",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "cc_dara",
+        "name": "Dara Quill",
+        "role": "Desk manager"
+      },
+      {
+        "id": "cc_nell",
+        "name": "Nell Hart",
+        "role": "Clerk"
+      },
+      {
+        "id": "cc_owen",
+        "name": "Owen Pike",
+        "role": "Porter"
+      }
+    ],
+    "intelFacts": {
+      "cc_owen_has": {
+        "text": "Owen Pike carried a flask.",
+        "label": "Owen Pike: flask",
+        "subject": "cc_owen",
+        "deduction": {
+          "suspect": "cc_owen",
+          "clue": "clue_flask",
+          "routes": [
+            {
+              "via": "object",
+              "id": "cc_daybook",
+              "place": "the day book"
+            }
+          ]
+        }
+      },
+      "cc_nell_has": {
+        "text": "Nell Hart signed out the store key.",
+        "label": "Nell Hart: store key",
+        "subject": "cc_nell",
+        "deduction": {
+          "suspect": "cc_nell",
+          "clue": "clue_key",
+          "routes": [
+            {
+              "via": "object",
+              "id": "cc_keybook",
+              "place": "the key book"
+            },
+            {
+              "via": "object",
+              "id": "cc_keytag",
+              "place": "the key tag"
+            },
+            {
+              "via": "npc",
+              "id": "cc_dara"
+            }
+          ]
+        }
+      },
+      "cc_owen_where": {
+        "text": "Owen Pike was in the loading bay.",
+        "label": "Owen Pike: loading bay",
+        "subject": "cc_owen",
+        "deduction": {
+          "suspect": "cc_owen",
+          "clue": "clue_bay",
+          "routes": [
+            {
+              "via": "object",
+              "id": "cc_still",
+              "place": "the camera still"
+            }
+          ]
+        }
+      },
+      "cc_nell_where": {
+        "text": "Nell Hart was in the store room from 7.00 to 9.00.",
+        "label": "Nell Hart: store room",
+        "subject": "cc_nell",
+        "deduction": {
+          "suspect": "cc_nell",
+          "clue": "clue_store",
+          "routes": [
+            {
+              "via": "object",
+              "id": "cc_doorlog",
+              "place": "the door log"
+            }
+          ]
+        }
+      },
+      "cc_hs_owen_bay": {
+        "text": "Nell thinks Owen Pike was out in the loading bay.",
+        "label": "Nell thinks Owen was in the loading bay",
+        "subject": "cc_owen",
+        "source": "cc_nell",
+        "hearsay": {
+          "suspect": "cc_owen",
+          "clue": "clue_bay",
+          "slot": "where",
+          "source": "cc_nell"
+        }
+      },
+      "cc_hs_nell_bay": {
+        "text": "Owen says Nell Hart was in the loading bay all evening.",
+        "label": "Owen says Nell was in the loading bay",
+        "debriefText": "Owen put Nell Hart in the loading bay. The door log has Nell in the store room.",
+        "subject": "cc_nell",
+        "source": "cc_owen",
+        "hearsay": {
+          "suspect": "cc_nell",
+          "clue": "clue_bay",
+          "slot": "where",
+          "source": "cc_owen"
+        }
+      }
+    },
+    "deduction": {
+      "title": "The store key",
+      "casebook": "book",
+      "verdictNoun": {
+        "guilty": "Refer",
+        "clear": "No action"
+      },
+      "suspects": [
+        "cc_nell",
+        "cc_owen"
+      ],
+      "boardView": "icons",
+      "slots": [
+        {
+          "id": "where",
+          "label": "Where they were",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-where",
+          "short": "Where"
+        },
+        {
+          "id": "has",
+          "label": "What they had",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Has"
+        }
+      ],
+      "clues": {
+        "clue_bay": {
+          "slot": "where",
+          "label": "Loading bay",
+          "count": 1,
+          "icon": "corridor"
+        },
+        "clue_store": {
+          "slot": "where",
+          "label": "Store room",
+          "count": 1,
+          "icon": "door-closed"
+        },
+        "clue_key": {
+          "slot": "has",
+          "label": "Store key",
+          "count": 1,
+          "icon": "key"
+        },
+        "clue_flask": {
+          "slot": "has",
+          "label": "Flask",
+          "count": 1,
+          "icon": "flask"
+        }
+      },
+      "profiles": [
+        {
+          "id": "refer",
+          "label": "Refer",
+          "text": "Had the store key and was in the store room.",
+          "rule": {
+            "all": [
+              {
+                "has": "clue_key"
+              },
+              {
+                "has": "clue_store"
+              }
+            ]
+          }
+        }
+      ],
+      "_why": "Test case: one room, so both suspects are decided early on purpose.",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "closeRoute": "Send the final call from the report form on the desk.",
+      "solution": {
+        "cc_nell": "refer",
+        "cc_owen": null
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Nothing is at stake in this test.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": []
+      },
+      "allowEarly": [
+        "cc_nell",
+        "cc_owen"
+      ],
+      "cluePopup": true
+    }
+  },
+  "disableAttacks": true
+}

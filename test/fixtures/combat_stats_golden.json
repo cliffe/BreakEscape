@@ -6587,6 +6587,15 @@
     "guard"
    ]
   },
+  "test_clue_confirm": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "cc_dara",
+    "cc_nell",
+    "cc_owen"
+   ]
+  },
   "test_collect_wait": {
    "fightDifficulty": "story",
    "hostile": {},
