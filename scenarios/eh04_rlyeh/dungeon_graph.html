@@ -139,8 +139,8 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">7</td></tr>
-      <tr><th>Total tasks</th><td class="val">20</td></tr>
-      <tr><th>Optional tasks</th><td class="val">6 / 20</td></tr>
+      <tr><th>Total tasks</th><td class="val">23</td></tr>
+      <tr><th>Optional tasks</th><td class="val">9 / 23</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">34</td></tr>
@@ -375,7 +375,7 @@
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
   aim_r_camp{{"Ashore (optional)"}}
-  aim_r_favours{{"Favours"}}
+  aim_r_favours{{"Jobs for the crew"}}
   story_enter_open_deck>"Enter Open Deck"]
 
   story_enter_open_deck -.->|r_camp_told| aim_r_camp
@@ -485,7 +485,7 @@
   aim_r_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_r_shut_door{{"Shut the Door"}}
   aim_r_camp{{"Ashore (optional)"}}
-  aim_r_favours{{"Favours"}}
+  aim_r_favours{{"Jobs for the crew"}}
   story_enter_open_deck>"Enter Open Deck"]
 
   door_engine_room --> engine_room
@@ -737,102 +737,104 @@
   rc_relic_bottle_ship_59{"Ship in a bottle"}
   rc_incident_locker_60[["Incident locker"]]
   rc_incident_card_61{"Incident card"}
-  rc_captain_bunk_62{"Captain's bunk"}
-  rc_npc_captain_abena_owusu_63("Captain Abena Owusu")
-  rc_captain_key_64{"Captain's key"}
-  rc_safe_pin_note_65{"Safe PIN"}
-  rc_bridge_login_note_66{"Bridge login"}
-  rc_mess_kettle_67{"Mess kettle"}
-  rc_mess_heater_68{"Mess heater"}
-  rc_brooks_charger_69{"Charger socket"}
-  rc_mess_bench_a_70{"Seat"}
-  rc_mess_bench_b_71{"Seat"}
-  rc_mess_bench_c_72{"Seat"}
-  rc_bell_laptop_73[["Survey laptop"]]
-  rc_bell_sent_folder_74{"Sent folder"}
-  rc_bell_survey_stick_75{"Survey USB stick"}
-  rc_mess_cupboard_76[["Mess cupboard"]]
-  rc_relic_concertina_77{"Concertina"}
-  rc_brooks_satchel_78{"Aaliyah's tool satchel"}
-  rc_ot_int_brooks_79{"Aaliyah's magazine"}
-  rc_ot_loc_bell_80{"Marcus's field notebook"}
-  rc_ot_int_bell_81{"Marcus's cuttings file"}
-  rc_planted_rogue_ap_82{"Planted rogue AP"}
-  rc_npc_aaliyah_brooks_83("Aaliyah Brooks")
-  rc_brooks_pin_cracker_84{"PIN cracker"}
-  rc_brooks_first_aid_85{"First-aid kit"}
-  rc_npc_dr_marcus_bell_86("Dr Marcus Bell")
-  rc_bell_password_note_87{"Bell's password"}
-  rc_bell_locker_note_88{"Chart-table locker code"}
-  rc_bell_prints_89{"Sample brush and powder"}
-  rc_drink_can_flask_90{"Hip flask of brandy"}
-  rc_npc_kit_barlow_91("Kit Barlow")
-  rc_kit_lockpick_92{"Lockpick set"}
-  rc_engine_controller_93[["Engine controller"]]
-  rc_engine_door_log_94{"Door log"}
-  rc_workbench_95[["Workbench"]]
-  rc_freeze_spray_96{"Freeze spray"}
-  rc_relic_village_97{"Drowned-town print"}
-  rc_ot_loc_brooks_98{"Aaliyah's job card"}
-  rc_ot_loc_karimi_99{"Hamid's lookout tally"}
-  rc_engine_fuse_box_100{"Fuse box"}
-  rc_kit_bag_solheim_101[["Ingrid's kit bag"]]
-  rc_kit_photo_solheim_102{"Photo"}
-  rc_kit_bag_brooks_103[["Aaliyah's kit bag"]]
-  rc_kit_photo_brooks_104{"Photo"}
-  rc_kit_bag_bell_105[["Marcus's kit bag"]]
-  rc_kit_photo_bell_106{"Photo"}
-  rc_luggage_label_107{"Luggage label"}
-  rc_kit_bag_ito_108[["Jun's kit bag"]]
-  rc_kit_photo_ito_109{"Photo"}
-  rc_kit_bag_karimi_110[["Hamid's kit bag"]]
-  rc_kit_photo_karimi_111{"Photo"}
-  rc_brig_flask_112{"Flask"}
-  rc_brig_stool_rest_113{"Seat"}
-  rc_npc_pilar_ocampo_114("Pilar Ocampo")
-  rc_bag_key_ring_115{"Kit bag key ring"}
-  rc_incident_key_116{"Incident locker key"}
-  rc_deck_rail_117{"Rail"}
-  rc_lookout_rail_118{"Hamid's lamp"}
-  rc_lifejacket_locker_119[["Lifejacket locker"]]
-  rc_master_card_120{"Master card"}
-  rc_deck_display_121[["Glass case"]]
-  rc_relic_helmet_122{"Diving helmet"}
-  rc_karimi_sea_chest_123{"Hamid's sea chest"}
-  rc_ot_int_karimi_124{"Hamid's pocket book"}
-  rc_npc_hamid_karimi_125("Hamid Karimi")
-  rc_distress_key_126{"Distress locker key"}
-  rc_karimi_pay_127{"1,400 Mythos tokens"}
-  rc_basin_carved_stone_128[["Carved stone"]]
-  rc_relic_amphora_129{"Clay jar"}
-  rc_basin_gangway_130{"Gangway"}
-  rc_basin_gangway_l_131{"Gangway"}
-  rc_basin_gangway_r_132{"Gangway"}
-  rc_comms_box_133{"Comms box"}
-  rc_camp_ap_134{"Camp Wi-Fi box"}
-  rc_mast_logger_135[["Camp logger"]]
-  rc_logger_clients_136{"Client list"}
-  rc_logger_relay_137{"Relayed radio traffic"}
-  rc_hut_key_box_138[["Key box"]]
-  rc_hut_key_139{"Hut key"}
-  rc_hut_table_140[["Camp table"]]
-  rc_relic_lighthouse_141{"Lighthouse model"}
-  rc_door_top_step_142{"Top step"}
-  rc_door_leaf_left_143{"Great Door"}
-  rc_door_leaf_right_144{"Great Door"}
-  rc_npc_ingrid_solheim_145("Ingrid Solheim")
-  rc_npc_aaliyah_brooks_146("Aaliyah Brooks")
-  rc_npc_dr_marcus_bell_147("Dr Marcus Bell")
-  rc_npc_jun_ito_148("Jun Ito")
-  rc_npc_hamid_karimi_149("Hamid Karimi")
-  rc_ship_wheel_150{"Wheel"}
-  rc_post_lookout_151{"Lookout post"}
-  rc_post_sonar_152{"Sonar post"}
-  rc_post_radio_153{"Radio post"}
-  rc_post_engine_154{"Engine post"}
-  rc_npc_figure_at_the_rail_155("Figure at the rail")
-  rc_npc_figure_at_the_rail_156("Figure at the rail")
-  rc_npc_captain_abena_owusu_157("Captain Abena Owusu")
+  rc_spare_start_key_62{"Spare start key"}
+  rc_captain_bunk_63{"Captain's bunk"}
+  rc_npc_captain_abena_owusu_64("Captain Abena Owusu")
+  rc_captain_key_65{"Captain's key"}
+  rc_safe_pin_note_66{"Safe PIN"}
+  rc_bridge_login_note_67{"Bridge login"}
+  rc_mess_kettle_68{"Mess kettle"}
+  rc_mess_heater_69{"Mess heater"}
+  rc_brooks_charger_70{"Charger socket"}
+  rc_mess_bench_a_71{"Seat"}
+  rc_mess_bench_b_72{"Seat"}
+  rc_mess_bench_c_73{"Seat"}
+  rc_bell_laptop_74[["Survey laptop"]]
+  rc_bell_sent_folder_75{"Sent folder"}
+  rc_bell_survey_stick_76{"Survey USB stick"}
+  rc_mess_cupboard_77[["Mess cupboard"]]
+  rc_relic_concertina_78{"Concertina"}
+  rc_brooks_satchel_79{"Aaliyah's tool satchel"}
+  rc_ot_int_brooks_80{"Aaliyah's magazine"}
+  rc_ot_loc_bell_81{"Marcus's field notebook"}
+  rc_ot_int_bell_82{"Marcus's cuttings file"}
+  rc_planted_rogue_ap_83{"Planted rogue AP"}
+  rc_npc_aaliyah_brooks_84("Aaliyah Brooks")
+  rc_brooks_pin_cracker_85{"PIN cracker"}
+  rc_brooks_sandwich_86{"Wrapped sandwich"}
+  rc_npc_dr_marcus_bell_87("Dr Marcus Bell")
+  rc_bell_password_note_88{"Bell's password"}
+  rc_bell_locker_note_89{"Chart-table locker code"}
+  rc_bell_prints_90{"Sample brush and powder"}
+  rc_drink_can_flask_91{"Hip flask of brandy"}
+  rc_npc_kit_barlow_92("Kit Barlow")
+  rc_kit_lockpick_93{"Lockpick set"}
+  rc_engine_controller_94[["Engine controller"]]
+  rc_engine_door_log_95{"Door log"}
+  rc_workbench_96[["Workbench"]]
+  rc_freeze_spray_97{"Freeze spray"}
+  rc_relic_village_98{"Drowned-town print"}
+  rc_ot_loc_brooks_99{"Aaliyah's job card"}
+  rc_ot_loc_karimi_100{"Hamid's lookout tally"}
+  rc_engine_fuse_box_101{"Fuse box"}
+  rc_kit_bag_solheim_102[["Ingrid's kit bag"]]
+  rc_kit_photo_solheim_103{"Photo"}
+  rc_kit_bag_brooks_104[["Aaliyah's kit bag"]]
+  rc_kit_photo_brooks_105{"Photo"}
+  rc_kit_bag_bell_106[["Marcus's kit bag"]]
+  rc_kit_photo_bell_107{"Photo"}
+  rc_luggage_label_108{"Luggage label"}
+  rc_kit_bag_ito_109[["Jun's kit bag"]]
+  rc_kit_photo_ito_110{"Photo"}
+  rc_kit_bag_karimi_111[["Hamid's kit bag"]]
+  rc_kit_photo_karimi_112{"Photo"}
+  rc_brig_flask_113{"Flask"}
+  rc_brig_stool_rest_114{"Seat"}
+  rc_npc_pilar_ocampo_115("Pilar Ocampo")
+  rc_bag_key_ring_116{"Kit bag key ring"}
+  rc_incident_key_117{"Incident locker key"}
+  rc_deck_rail_118{"Rail"}
+  rc_lookout_rail_119{"Hamid's lamp"}
+  rc_lifejacket_locker_120[["Lifejacket locker"]]
+  rc_master_card_121{"Master card"}
+  rc_deck_display_122[["Glass case"]]
+  rc_relic_helmet_123{"Diving helmet"}
+  rc_karimi_sea_chest_124{"Hamid's sea chest"}
+  rc_ot_int_karimi_125{"Hamid's pocket book"}
+  rc_npc_hamid_karimi_126("Hamid Karimi")
+  rc_distress_key_127{"Distress locker key"}
+  rc_karimi_pay_128{"1,400 Mythos tokens"}
+  rc_basin_carved_stone_129[["Carved stone"]]
+  rc_relic_amphora_130{"Clay jar"}
+  rc_basin_gangway_131{"Gangway"}
+  rc_basin_gangway_l_132{"Gangway"}
+  rc_basin_gangway_r_133{"Gangway"}
+  rc_comms_box_134{"Comms box"}
+  rc_camp_ap_135{"Camp Wi-Fi box"}
+  rc_mast_logger_136[["Camp logger"]]
+  rc_logger_clients_137{"Client list"}
+  rc_logger_relay_138{"Relayed radio traffic"}
+  rc_hut_key_box_139[["Key box"]]
+  rc_hut_key_140{"Hut key"}
+  rc_hut_table_141[["Camp table"]]
+  rc_relic_lighthouse_142{"Lighthouse model"}
+  rc_hut_book_143{"Expedition's old book"}
+  rc_door_top_step_144{"Top step"}
+  rc_door_leaf_left_145{"Great Door"}
+  rc_door_leaf_right_146{"Great Door"}
+  rc_npc_ingrid_solheim_147("Ingrid Solheim")
+  rc_npc_aaliyah_brooks_148("Aaliyah Brooks")
+  rc_npc_dr_marcus_bell_149("Dr Marcus Bell")
+  rc_npc_jun_ito_150("Jun Ito")
+  rc_npc_hamid_karimi_151("Hamid Karimi")
+  rc_ship_wheel_152{"Wheel"}
+  rc_post_lookout_153{"Lookout post"}
+  rc_post_sonar_154{"Sonar post"}
+  rc_post_radio_155{"Radio post"}
+  rc_post_engine_156{"Engine post"}
+  rc_npc_figure_at_the_rail_157("Figure at the rail")
+  rc_npc_figure_at_the_rail_158("Figure at the rail")
+  rc_npc_captain_abena_owusu_159("Captain Abena Owusu")
 
   bridge --> open_deck
   bridge --> captain_cabin
@@ -905,108 +907,110 @@
   rc_captain_shelf_58 --> rc_relic_bottle_ship_59
   captain_cabin --> rc_incident_locker_60
   rc_incident_locker_60 --> rc_incident_card_61
-  captain_cabin --> rc_captain_bunk_62
-  captain_cabin --> rc_npc_captain_abena_owusu_63
-  rc_npc_captain_abena_owusu_63 --> rc_captain_key_64
-  rc_npc_captain_abena_owusu_63 --> rc_safe_pin_note_65
-  rc_npc_captain_abena_owusu_63 --> rc_bridge_login_note_66
-  mess --> rc_mess_kettle_67
-  mess --> rc_mess_heater_68
-  mess --> rc_brooks_charger_69
-  mess --> rc_mess_bench_a_70
-  mess --> rc_mess_bench_b_71
-  mess --> rc_mess_bench_c_72
-  mess --> rc_bell_laptop_73
-  rc_bell_laptop_73 --> rc_bell_sent_folder_74
-  mess --> rc_bell_survey_stick_75
-  mess --> rc_mess_cupboard_76
-  rc_mess_cupboard_76 --> rc_relic_concertina_77
-  mess --> rc_brooks_satchel_78
-  mess --> rc_ot_int_brooks_79
-  mess --> rc_ot_loc_bell_80
-  mess --> rc_ot_int_bell_81
-  mess --> rc_planted_rogue_ap_82
-  mess --> rc_npc_aaliyah_brooks_83
-  rc_npc_aaliyah_brooks_83 --> rc_brooks_pin_cracker_84
-  rc_npc_aaliyah_brooks_83 --> rc_brooks_first_aid_85
-  mess --> rc_npc_dr_marcus_bell_86
-  rc_npc_dr_marcus_bell_86 --> rc_bell_password_note_87
-  rc_npc_dr_marcus_bell_86 --> rc_bell_locker_note_88
-  rc_npc_dr_marcus_bell_86 --> rc_bell_prints_89
-  rc_npc_dr_marcus_bell_86 --> rc_drink_can_flask_90
-  mess --> rc_npc_kit_barlow_91
-  rc_npc_kit_barlow_91 --> rc_kit_lockpick_92
-  engine_room --> rc_engine_controller_93
-  rc_engine_controller_93 --> rc_engine_door_log_94
-  engine_room --> rc_workbench_95
-  rc_workbench_95 --> rc_freeze_spray_96
-  rc_workbench_95 --> rc_relic_village_97
-  rc_workbench_95 --> rc_ot_loc_brooks_98
-  rc_workbench_95 --> rc_ot_loc_karimi_99
-  engine_room --> rc_engine_fuse_box_100
-  brig --> rc_kit_bag_solheim_101
-  rc_kit_bag_solheim_101 --> rc_kit_photo_solheim_102
-  brig --> rc_kit_bag_brooks_103
-  rc_kit_bag_brooks_103 --> rc_kit_photo_brooks_104
-  brig --> rc_kit_bag_bell_105
-  rc_kit_bag_bell_105 --> rc_kit_photo_bell_106
-  rc_kit_bag_bell_105 --> rc_luggage_label_107
-  brig --> rc_kit_bag_ito_108
-  rc_kit_bag_ito_108 --> rc_kit_photo_ito_109
-  brig --> rc_kit_bag_karimi_110
-  rc_kit_bag_karimi_110 --> rc_kit_photo_karimi_111
-  brig --> rc_brig_flask_112
-  brig --> rc_brig_stool_rest_113
-  brig --> rc_npc_pilar_ocampo_114
-  rc_npc_pilar_ocampo_114 --> rc_bag_key_ring_115
-  rc_npc_pilar_ocampo_114 --> rc_incident_key_116
-  open_deck --> rc_deck_rail_117
-  open_deck --> rc_lookout_rail_118
-  open_deck --> rc_lifejacket_locker_119
-  rc_lifejacket_locker_119 --> rc_master_card_120
-  open_deck --> rc_deck_display_121
-  rc_deck_display_121 --> rc_relic_helmet_122
-  open_deck --> rc_karimi_sea_chest_123
-  open_deck --> rc_ot_int_karimi_124
-  open_deck --> rc_npc_hamid_karimi_125
-  rc_npc_hamid_karimi_125 --> rc_distress_key_126
-  rc_npc_hamid_karimi_125 --> rc_karimi_pay_127
-  basin --> rc_basin_carved_stone_128
-  rc_basin_carved_stone_128 --> rc_relic_amphora_129
-  basin --> rc_basin_gangway_130
-  basin --> rc_basin_gangway_l_131
-  basin --> rc_basin_gangway_r_132
-  square --> rc_comms_box_133
-  square --> rc_camp_ap_134
-  square --> rc_mast_logger_135
-  rc_mast_logger_135 --> rc_logger_clients_136
-  rc_mast_logger_135 --> rc_logger_relay_137
-  square --> rc_hut_key_box_138
-  rc_hut_key_box_138 --> rc_hut_key_139
-  lab_hut --> rc_hut_table_140
-  rc_hut_table_140 --> rc_relic_lighthouse_141
-  door_steps --> rc_door_top_step_142
-  door_steps --> rc_door_leaf_left_143
-  door_steps --> rc_door_leaf_right_144
-  door_steps --> rc_npc_ingrid_solheim_145
-  door_steps --> rc_npc_aaliyah_brooks_146
-  door_steps --> rc_npc_dr_marcus_bell_147
-  door_steps --> rc_npc_jun_ito_148
-  door_steps --> rc_npc_hamid_karimi_149
-  run_deck --> rc_ship_wheel_150
-  run_deck --> rc_post_lookout_151
-  run_deck --> rc_post_sonar_152
-  run_deck --> rc_post_radio_153
-  run_deck --> rc_post_engine_154
-  run_deck --> rc_npc_figure_at_the_rail_155
-  run_deck --> rc_npc_figure_at_the_rail_156
-  run_deck --> rc_npc_captain_abena_owusu_157
+  captain_cabin --> rc_spare_start_key_62
+  captain_cabin --> rc_captain_bunk_63
+  captain_cabin --> rc_npc_captain_abena_owusu_64
+  rc_npc_captain_abena_owusu_64 --> rc_captain_key_65
+  rc_npc_captain_abena_owusu_64 --> rc_safe_pin_note_66
+  rc_npc_captain_abena_owusu_64 --> rc_bridge_login_note_67
+  mess --> rc_mess_kettle_68
+  mess --> rc_mess_heater_69
+  mess --> rc_brooks_charger_70
+  mess --> rc_mess_bench_a_71
+  mess --> rc_mess_bench_b_72
+  mess --> rc_mess_bench_c_73
+  mess --> rc_bell_laptop_74
+  rc_bell_laptop_74 --> rc_bell_sent_folder_75
+  mess --> rc_bell_survey_stick_76
+  mess --> rc_mess_cupboard_77
+  rc_mess_cupboard_77 --> rc_relic_concertina_78
+  mess --> rc_brooks_satchel_79
+  mess --> rc_ot_int_brooks_80
+  mess --> rc_ot_loc_bell_81
+  mess --> rc_ot_int_bell_82
+  mess --> rc_planted_rogue_ap_83
+  mess --> rc_npc_aaliyah_brooks_84
+  rc_npc_aaliyah_brooks_84 --> rc_brooks_pin_cracker_85
+  rc_npc_aaliyah_brooks_84 --> rc_brooks_sandwich_86
+  mess --> rc_npc_dr_marcus_bell_87
+  rc_npc_dr_marcus_bell_87 --> rc_bell_password_note_88
+  rc_npc_dr_marcus_bell_87 --> rc_bell_locker_note_89
+  rc_npc_dr_marcus_bell_87 --> rc_bell_prints_90
+  rc_npc_dr_marcus_bell_87 --> rc_drink_can_flask_91
+  mess --> rc_npc_kit_barlow_92
+  rc_npc_kit_barlow_92 --> rc_kit_lockpick_93
+  engine_room --> rc_engine_controller_94
+  rc_engine_controller_94 --> rc_engine_door_log_95
+  engine_room --> rc_workbench_96
+  rc_workbench_96 --> rc_freeze_spray_97
+  rc_workbench_96 --> rc_relic_village_98
+  rc_workbench_96 --> rc_ot_loc_brooks_99
+  rc_workbench_96 --> rc_ot_loc_karimi_100
+  engine_room --> rc_engine_fuse_box_101
+  brig --> rc_kit_bag_solheim_102
+  rc_kit_bag_solheim_102 --> rc_kit_photo_solheim_103
+  brig --> rc_kit_bag_brooks_104
+  rc_kit_bag_brooks_104 --> rc_kit_photo_brooks_105
+  brig --> rc_kit_bag_bell_106
+  rc_kit_bag_bell_106 --> rc_kit_photo_bell_107
+  rc_kit_bag_bell_106 --> rc_luggage_label_108
+  brig --> rc_kit_bag_ito_109
+  rc_kit_bag_ito_109 --> rc_kit_photo_ito_110
+  brig --> rc_kit_bag_karimi_111
+  rc_kit_bag_karimi_111 --> rc_kit_photo_karimi_112
+  brig --> rc_brig_flask_113
+  brig --> rc_brig_stool_rest_114
+  brig --> rc_npc_pilar_ocampo_115
+  rc_npc_pilar_ocampo_115 --> rc_bag_key_ring_116
+  rc_npc_pilar_ocampo_115 --> rc_incident_key_117
+  open_deck --> rc_deck_rail_118
+  open_deck --> rc_lookout_rail_119
+  open_deck --> rc_lifejacket_locker_120
+  rc_lifejacket_locker_120 --> rc_master_card_121
+  open_deck --> rc_deck_display_122
+  rc_deck_display_122 --> rc_relic_helmet_123
+  open_deck --> rc_karimi_sea_chest_124
+  open_deck --> rc_ot_int_karimi_125
+  open_deck --> rc_npc_hamid_karimi_126
+  rc_npc_hamid_karimi_126 --> rc_distress_key_127
+  rc_npc_hamid_karimi_126 --> rc_karimi_pay_128
+  basin --> rc_basin_carved_stone_129
+  rc_basin_carved_stone_129 --> rc_relic_amphora_130
+  basin --> rc_basin_gangway_131
+  basin --> rc_basin_gangway_l_132
+  basin --> rc_basin_gangway_r_133
+  square --> rc_comms_box_134
+  square --> rc_camp_ap_135
+  square --> rc_mast_logger_136
+  rc_mast_logger_136 --> rc_logger_clients_137
+  rc_mast_logger_136 --> rc_logger_relay_138
+  square --> rc_hut_key_box_139
+  rc_hut_key_box_139 --> rc_hut_key_140
+  lab_hut --> rc_hut_table_141
+  rc_hut_table_141 --> rc_relic_lighthouse_142
+  lab_hut --> rc_hut_book_143
+  door_steps --> rc_door_top_step_144
+  door_steps --> rc_door_leaf_left_145
+  door_steps --> rc_door_leaf_right_146
+  door_steps --> rc_npc_ingrid_solheim_147
+  door_steps --> rc_npc_aaliyah_brooks_148
+  door_steps --> rc_npc_dr_marcus_bell_149
+  door_steps --> rc_npc_jun_ito_150
+  door_steps --> rc_npc_hamid_karimi_151
+  run_deck --> rc_ship_wheel_152
+  run_deck --> rc_post_lookout_153
+  run_deck --> rc_post_sonar_154
+  run_deck --> rc_post_radio_155
+  run_deck --> rc_post_engine_156
+  run_deck --> rc_npc_figure_at_the_rail_157
+  run_deck --> rc_npc_figure_at_the_rail_158
+  run_deck --> rc_npc_captain_abena_owusu_159
 
   class bridge,captain_cabin,mess,brig,open_deck,basin,square,door_steps room
   class engine_room,lab_hut,run_deck lock
-  class rc_muster_call_1,rc_bridge_radio_2,rc_bridge_flask_3,rc_bridge_lamp_warm_4,rc_engine_mail_6,rc_brooks_mail_reply_7,rc_solheim_session_list_8,rc_chart_code_note_9,rc_bridge_door_log_10,rc_recorder_stills_12,rc_recorder_upload_note_13,rc_feed_viewer_14,rc_relic_chart_16,rc_ot_loc_solheim_17,rc_skerry_card_18,rc_card_missing_updates_found_19,rc_solheim_recorder_21,rc_ito_handset_22,rc_r_found_cake_23,rc_ot_loc_ito_24,rc_spare_engine_card_26,rc_r_found_revolver_27,rc_recorder_dock_28,rc_bridge_pc_bug_29,rc_ship_ap_30,rc_solheim_locker_31,rc_ito_tablet_32,rc_ot_int_solheim_33,rc_ot_int_ito_34,rc_solheim_watch_login_36,rc_kit_rogue_ap_37,rc_capture_log_38,rc_solheim_thermos_39,rc_spares_drawer_key_41,rc_ito_keylogger_42,rc_ito_capture_log_43,rc_ito_first_aid_44,rc_hut_box_code_note_51,rc_cabin_kettle_52,rc_engine_check_print_54,rc_job_note_55,rc_r_found_copier_56,rc_relic_bell_57,rc_relic_bottle_ship_59,rc_incident_card_61,rc_captain_bunk_62,rc_captain_key_64,rc_safe_pin_note_65,rc_bridge_login_note_66,rc_mess_kettle_67,rc_mess_heater_68,rc_brooks_charger_69,rc_mess_bench_a_70,rc_mess_bench_b_71,rc_mess_bench_c_72,rc_bell_sent_folder_74,rc_bell_survey_stick_75,rc_relic_concertina_77,rc_brooks_satchel_78,rc_ot_int_brooks_79,rc_ot_loc_bell_80,rc_ot_int_bell_81,rc_planted_rogue_ap_82,rc_brooks_pin_cracker_84,rc_brooks_first_aid_85,rc_bell_password_note_87,rc_bell_locker_note_88,rc_bell_prints_89,rc_drink_can_flask_90,rc_kit_lockpick_92,rc_engine_door_log_94,rc_freeze_spray_96,rc_relic_village_97,rc_ot_loc_brooks_98,rc_ot_loc_karimi_99,rc_engine_fuse_box_100,rc_kit_photo_solheim_102,rc_kit_photo_brooks_104,rc_kit_photo_bell_106,rc_luggage_label_107,rc_kit_photo_ito_109,rc_kit_photo_karimi_111,rc_brig_flask_112,rc_brig_stool_rest_113,rc_bag_key_ring_115,rc_incident_key_116,rc_deck_rail_117,rc_lookout_rail_118,rc_master_card_120,rc_relic_helmet_122,rc_karimi_sea_chest_123,rc_ot_int_karimi_124,rc_distress_key_126,rc_karimi_pay_127,rc_relic_amphora_129,rc_basin_gangway_130,rc_basin_gangway_l_131,rc_basin_gangway_r_132,rc_comms_box_133,rc_camp_ap_134,rc_logger_clients_136,rc_logger_relay_137,rc_hut_key_139,rc_relic_lighthouse_141,rc_door_top_step_142,rc_door_leaf_left_143,rc_door_leaf_right_144,rc_ship_wheel_150,rc_post_lookout_151,rc_post_sonar_152,rc_post_radio_153,rc_post_engine_154 item
-  class rc_bridge_pc_5,rc_camera_recorder_11,rc_chart_locker_15,rc_spares_drawer_20,rc_distress_locker_25,rc_captain_safe_53,rc_captain_shelf_58,rc_incident_locker_60,rc_bell_laptop_73,rc_mess_cupboard_76,rc_engine_controller_93,rc_workbench_95,rc_kit_bag_solheim_101,rc_kit_bag_brooks_103,rc_kit_bag_bell_105,rc_kit_bag_ito_108,rc_kit_bag_karimi_110,rc_lifejacket_locker_119,rc_deck_display_121,rc_basin_carved_stone_128,rc_mast_logger_135,rc_hut_key_box_138,rc_hut_table_140 container
-  class rc_npc_ingrid_solheim_35,rc_npc_jun_ito_40,rc_npc_recorder_service_45,rc_npc_screen_service_46,rc_npc_logger_service_47,rc_npc_handler_48,rc_npc_handler_49,rc_npc_radio_clerk_50,rc_npc_captain_abena_owusu_63,rc_npc_aaliyah_brooks_83,rc_npc_dr_marcus_bell_86,rc_npc_kit_barlow_91,rc_npc_pilar_ocampo_114,rc_npc_hamid_karimi_125,rc_npc_ingrid_solheim_145,rc_npc_aaliyah_brooks_146,rc_npc_dr_marcus_bell_147,rc_npc_jun_ito_148,rc_npc_hamid_karimi_149,rc_npc_figure_at_the_rail_155,rc_npc_figure_at_the_rail_156,rc_npc_captain_abena_owusu_157 npc
+  class rc_muster_call_1,rc_bridge_radio_2,rc_bridge_flask_3,rc_bridge_lamp_warm_4,rc_engine_mail_6,rc_brooks_mail_reply_7,rc_solheim_session_list_8,rc_chart_code_note_9,rc_bridge_door_log_10,rc_recorder_stills_12,rc_recorder_upload_note_13,rc_feed_viewer_14,rc_relic_chart_16,rc_ot_loc_solheim_17,rc_skerry_card_18,rc_card_missing_updates_found_19,rc_solheim_recorder_21,rc_ito_handset_22,rc_r_found_cake_23,rc_ot_loc_ito_24,rc_spare_engine_card_26,rc_r_found_revolver_27,rc_recorder_dock_28,rc_bridge_pc_bug_29,rc_ship_ap_30,rc_solheim_locker_31,rc_ito_tablet_32,rc_ot_int_solheim_33,rc_ot_int_ito_34,rc_solheim_watch_login_36,rc_kit_rogue_ap_37,rc_capture_log_38,rc_solheim_thermos_39,rc_spares_drawer_key_41,rc_ito_keylogger_42,rc_ito_capture_log_43,rc_ito_first_aid_44,rc_hut_box_code_note_51,rc_cabin_kettle_52,rc_engine_check_print_54,rc_job_note_55,rc_r_found_copier_56,rc_relic_bell_57,rc_relic_bottle_ship_59,rc_incident_card_61,rc_spare_start_key_62,rc_captain_bunk_63,rc_captain_key_65,rc_safe_pin_note_66,rc_bridge_login_note_67,rc_mess_kettle_68,rc_mess_heater_69,rc_brooks_charger_70,rc_mess_bench_a_71,rc_mess_bench_b_72,rc_mess_bench_c_73,rc_bell_sent_folder_75,rc_bell_survey_stick_76,rc_relic_concertina_78,rc_brooks_satchel_79,rc_ot_int_brooks_80,rc_ot_loc_bell_81,rc_ot_int_bell_82,rc_planted_rogue_ap_83,rc_brooks_pin_cracker_85,rc_brooks_sandwich_86,rc_bell_password_note_88,rc_bell_locker_note_89,rc_bell_prints_90,rc_drink_can_flask_91,rc_kit_lockpick_93,rc_engine_door_log_95,rc_freeze_spray_97,rc_relic_village_98,rc_ot_loc_brooks_99,rc_ot_loc_karimi_100,rc_engine_fuse_box_101,rc_kit_photo_solheim_103,rc_kit_photo_brooks_105,rc_kit_photo_bell_107,rc_luggage_label_108,rc_kit_photo_ito_110,rc_kit_photo_karimi_112,rc_brig_flask_113,rc_brig_stool_rest_114,rc_bag_key_ring_116,rc_incident_key_117,rc_deck_rail_118,rc_lookout_rail_119,rc_master_card_121,rc_relic_helmet_123,rc_karimi_sea_chest_124,rc_ot_int_karimi_125,rc_distress_key_127,rc_karimi_pay_128,rc_relic_amphora_130,rc_basin_gangway_131,rc_basin_gangway_l_132,rc_basin_gangway_r_133,rc_comms_box_134,rc_camp_ap_135,rc_logger_clients_137,rc_logger_relay_138,rc_hut_key_140,rc_relic_lighthouse_142,rc_hut_book_143,rc_door_top_step_144,rc_door_leaf_left_145,rc_door_leaf_right_146,rc_ship_wheel_152,rc_post_lookout_153,rc_post_sonar_154,rc_post_radio_155,rc_post_engine_156 item
+  class rc_bridge_pc_5,rc_camera_recorder_11,rc_chart_locker_15,rc_spares_drawer_20,rc_distress_locker_25,rc_captain_safe_53,rc_captain_shelf_58,rc_incident_locker_60,rc_bell_laptop_74,rc_mess_cupboard_77,rc_engine_controller_94,rc_workbench_96,rc_kit_bag_solheim_102,rc_kit_bag_brooks_104,rc_kit_bag_bell_106,rc_kit_bag_ito_109,rc_kit_bag_karimi_111,rc_lifejacket_locker_120,rc_deck_display_122,rc_basin_carved_stone_129,rc_mast_logger_136,rc_hut_key_box_139,rc_hut_table_141 container
+  class rc_npc_ingrid_solheim_35,rc_npc_jun_ito_40,rc_npc_recorder_service_45,rc_npc_screen_service_46,rc_npc_logger_service_47,rc_npc_handler_48,rc_npc_handler_49,rc_npc_radio_clerk_50,rc_npc_captain_abena_owusu_64,rc_npc_aaliyah_brooks_84,rc_npc_dr_marcus_bell_87,rc_npc_kit_barlow_92,rc_npc_pilar_ocampo_115,rc_npc_hamid_karimi_126,rc_npc_ingrid_solheim_147,rc_npc_aaliyah_brooks_148,rc_npc_dr_marcus_bell_149,rc_npc_jun_ito_150,rc_npc_hamid_karimi_151,rc_npc_figure_at_the_rail_157,rc_npc_figure_at_the_rail_158,rc_npc_captain_abena_owusu_159 npc
   class node_start start`
     };
     const rendered = {};

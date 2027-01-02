@@ -180,6 +180,7 @@ If Ingrid's one of them, that leaves her alone with the wheel all night. And I'l
 + [I'll talk to her. #kind:quest]
     #set_global:solheim_doing_yes:true
     #set_global:solheim_doing_no:false
+    #set_global:pq_solheim_taken:true
     ~ solheim_doing_yes = true
     ~ solheim_doing_no = false
     Ingrid Solheim: Good. She won't listen if it comes from me. #unlock_task:r_quest_solheim

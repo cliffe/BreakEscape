@@ -147,6 +147,7 @@ If Aaliyah's one of them, that key goes with her and this ship never starts. #sp
 + [I'll fetch it. #kind:quest]
     #set_global:brooks_key_yes:true
     #set_global:brooks_doing_no:false
+    #set_global:pq_brooks_taken:true
     ~ brooks_key_yes = true
     ~ brooks_doing_no = false
     Aaliyah Brooks: Ta. Float tag, can't miss it. #unlock_task:r_quest_brooks
