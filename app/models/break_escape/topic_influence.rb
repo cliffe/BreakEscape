@@ -191,6 +191,96 @@ module BreakEscape
       { status: :ok, body: { counted: counted } }
     end
 
+    # POST deduction/favour_ask { suspect } (#favour_ask): the favour is now on. Shaped as deduction/quest_ask; the
+    # same answer for every role. A repeat replays.
+    def do_topic_favour_ask!(params)
+      return deduction_no_case unless deduction_case? && TopicClues.on?(scenario_data)
+
+      s = params['suspect']
+      return { status: :unprocessable_entity, body: { error: 'bad request' } } unless favour_param_ok?(s)
+
+      keepsake = TopicClues.relic_owner(scenario_data, s) == 'favour'
+      return { status: :conflict, body: { error: 'not_dealt' } } if keepsake && !TopicClues.dealt(scenario_data)
+
+      if favour_requests.include?(s)
+        entry = topic_heard.find { |e| e['how'] == 'request' && e['from'] == s }
+        return { status: :ok, body: { asked: true, repeat: true, heard: entry ? [entry.deep_dup] : [] } }
+      end
+      reason = relic_ask_refusal(s)
+      return { status: :ok, body: { asked: false, reason: reason } } if reason
+
+      heard = []
+      if keepsake
+        clue = TopicClues.wanted_relic(scenario_data, s)
+        relic = clue && TopicClues.relic_for(scenario_data, clue)
+        return { status: :conflict, body: { error: 'not_dealt' } } unless relic
+      end
+      rec = deduction_record!
+      if relic
+        heard = [relic_request_entry(s, clue, relic)]
+        rec['heard'] = topic_heard + heard
+      end
+      rec['favour_requests'] = favour_requests + [s]
+      refresh_topic_clue_globals!
+      save!
+      { status: :ok, body: { asked: true, heard: heard.map(&:deep_dup) } }
+    end
+
+    # POST deduction/favour { suspect } for a favour of kind 'favour': influence and the reward, no clue. Nothing here
+    # reads guilt, so it is the same for everybody. A repeat replays and pays nothing.
+    def do_topic_favour!(params)
+      return deduction_no_case unless deduction_case?
+
+      prune_deduction_effects!
+      s = params['suspect']
+      return { status: :unprocessable_entity, body: { error: 'no favour' } } unless favour_param_ok?(s)
+
+      favour = favour_of(s)
+      rec = deduction_record!
+      token = "f:#{s}"
+      if Array(rec['favours']).include?(s)
+        return { status: :ok, body: { case: deduction_client_case, facts: {}, effects: deduction_effects_for(token) } }
+      end
+
+      keepsake = favour['relic'] == true
+      item, refusal = favour_hand_in(s, favour, rec)
+      return { status: :unprocessable_entity, body: { error: refusal, case: deduction_client_case } } if refusal
+
+      rec['favours'] = Array(rec['favours']) + [s]
+      deduction_mark_ran!(token)
+      actions = []
+      if item
+        remove = { 'type' => 'remove_item', 'item' => item }
+        remove['name'] = relic_wanted_name(s) if keepsake
+        actions << remove
+      end
+      actions.concat(Array(favour['reward']))
+      add_influence!(s, 'favour', influence_setting('favour'))
+      effects = run_deduction_actions!(actions, token)
+      refresh_topic_clue_globals!
+      save!
+      { status: :ok, body: { case: deduction_client_case, facts: {}, effects: effects } }
+    end
+
+    # The fav_<s>_* values (part of refresh_topic_clue_globals!): only once true (or the keepsake's clue id) or when
+    # a value already written has changed, so an untouched favour writes nothing.
+    def favour_ink_values
+      return {} unless deduction_case?
+
+      current = player_state['globalVariables'] || {}
+      done = Array(deduction_record&.dig('favours'))
+      deduction_suspects.each_with_object({}) do |s, out|
+        favour = favour_of(s)
+        next unless favour
+
+        asked = favour_requests.include?(s)
+        values = { "fav_#{s}_taken" => asked, "fav_#{s}_done" => done.include?(s),
+                   "fav_#{s}_ready" => asked && !done.include?(s) && favour_ready?(s, favour) }
+        values["fav_#{s}_wants"] = TopicClues.wanted_relic(scenario_data, s) if asked && favour['relic'] == true
+        values.each { |name, v| out[name] = v if v || current.key?(name) }
+      end
+    end
+
     # The inf_<s> values (part of refresh_topic_clue_globals!). {} without influence.
     def influence_ink_values
       return {} unless influence_on?
@@ -241,6 +331,37 @@ module BreakEscape
     end
 
     private
+
+    def favour_param_ok?(suspect)
+      suspect.is_a?(String) && !suspect.empty? && suspect.length <= MOMENT_ID_MAX && !favour_of(suspect).nil?
+    end
+
+    def favour_steps_done?(favour)
+      Array(favour['steps']).first(2).all? { |step| deduction_quest_step_ticked?(step) }
+    end
+
+    # Whether there is something to hand in or report now (the request is already checked).
+    def favour_ready?(suspect, favour)
+      return !relic_hand_in_item(suspect).first.nil? if favour['relic'] == true
+
+      item = favour['item']
+      favour_steps_done?(favour) && (!item.is_a?(String) || item.empty? || deduction_holds_item?(item))
+    end
+
+    # [item id to take or nil, nil], or [nil, refusal].
+    def favour_hand_in(suspect, favour, rec)
+      return [nil, 'finale'] if deduction_finale?
+      return [nil, 'accused'] if deduction_accusations.key?(suspect)
+      return [nil, 'case closed'] if rec['closed'] == true
+      return [nil, 'not asked'] unless favour_requests.include?(suspect)
+      return [nil, 'steps'] unless favour_steps_done?(favour)
+      return relic_hand_in_item(suspect) if favour['relic'] == true
+
+      item = favour['item']
+      return [nil, nil] unless item.is_a?(String) && !item.empty?
+
+      deduction_holds_item?(item) ? [item, nil] : [nil, 'item not held']
+    end
 
     def influence_favour_state(suspect)
       return 'none' unless favour_of(suspect)

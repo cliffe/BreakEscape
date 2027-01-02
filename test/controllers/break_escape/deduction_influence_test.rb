@@ -148,6 +148,118 @@ module BreakEscape
       assert_equal 1, game.player_state.dig('globalVariables', 'inf_s1')
     end
 
+    # ------------------------------------------------------------------ favours, keepsakes and quests
+
+    def favour_scenario(guilty_data: nil)
+      s = guilty_data || scenario
+      s['social']['deduction']['favours'] = {
+        's1' => { 'kind' => 'favour', 'title' => 'Lamp', 'want' => 'Light the lamp.', 'room' => 'lobby',
+                  'steps' => [{ 'kind' => 'global', 'id' => 'lamp_lit', 'label' => 'Lamp lit' }],
+                  'reward' => [{ 'type' => 'set_global', 'key' => 'lamp_thanked', 'value' => true }] }
+      }
+      s['social']['deduction']['quests'] = {
+        's2' => { 'kind' => 'quest', 'title' => 'Bell', 'want' => 'Ring the bell.',
+                  'steps' => [{ 'kind' => 'global', 'id' => 'bell_rung' }] }
+      }
+      s['globalVariables'] = s['globalVariables'].merge('lamp_lit' => false, 'bell_rung' => false)
+      s
+    end
+
+    def post_for(game, url, body, status: :success)
+      post url, params: body, as: :json
+      assert_response status
+      response.parsed_body
+    end
+
+    def sync_global(game, name)
+      put sync_state_game_url(game), params: { globalVariables: { name => true } }, as: :json
+      assert_response :success
+    end
+
+    test 'a favour: asked, one step, influence once, no clue, replay pays nothing' do
+      game = make_game(data: favour_scenario)
+      body = { suspect: 's1' }
+      assert_equal 'not asked', post_for(game, deduction_favour_game_url(game), body, status: :unprocessable_entity)['error']
+      assert_equal true, post_for(game, deduction_favour_ask_game_url(game), body)['asked']
+      assert_equal true, post_for(game, deduction_favour_ask_game_url(game), body)['repeat']
+      assert_equal true, game.reload.player_state.dig('globalVariables', 'fav_s1_taken')
+      assert_equal 'steps', post_for(game, deduction_favour_game_url(game), body, status: :unprocessable_entity)['error']
+
+      sync_global(game, 'lamp_lit')
+      assert_equal true, game.reload.player_state.dig('globalVariables', 'fav_s1_ready')
+      earned = game.player_state.dig('deduction', 'earned')
+      done = post_for(game, deduction_favour_game_url(game), body)
+      assert_equal({}, done['facts'])
+      assert_equal 'done', done.dig('case', 'influence', 'people', 's1', 'raised', 'favour')
+      post_for(game, deduction_favour_game_url(game), body)
+      assert_equal 3, have(game, 's1')
+      assert_equal earned, game.player_state.dig('deduction', 'earned')
+      assert_equal true, game.player_state.dig('globalVariables', 'fav_s1_done')
+      assert_equal true, game.player_state.dig('globalVariables', 'lamp_thanked')
+    end
+
+    test 'hostile favour requests are refused' do
+      game = make_game(data: favour_scenario)
+      [nil, '', 's3', 'nobody', 'x' * 500, ['s1'], { 'a' => 'b' }].each do |bad|
+        post_for(game, deduction_favour_ask_game_url(game), { suspect: bad }, status: :unprocessable_entity)
+      end
+      put sync_state_game_url(game), params: { globalVariables: { 'fav_s1_ready' => true, 'fav_s1_done' => true } }, as: :json
+      assert_nil game.reload.player_state.dig('globalVariables', 'fav_s1_done')
+    end
+
+    test 'with influence a quest needs one step and pays every clue about the suspect' do
+      game = make_game(data: favour_scenario)
+      sync_global(game, 'bell_rung')
+      game.reload
+      assert_equal [true], game.deduction_quest_steps('s2')
+      assert_equal game.deduction_suspect_cells('s2'), game.deduction_quest_cells('s2')
+      reply = post_for(game, deduction_quest_game_url(game), { suspect: 's2' })
+      assert_empty game.deduction_suspect_cells('s2') - reply.dig('case', 'earned')
+      assert_equal 1, have(game, 's2'), 'clues a quest pays are not a find'
+    end
+
+    test 'a restart leaves no influence behind' do
+      game = make_game
+      ask(game, 's1', 's3', 'location')
+      game.reset_player_state!
+      assert_empty game.reload.influence_rows
+    end
+
+    SUSPECTS = %w[s1 s2 s3 s4 s5].freeze
+
+    def keepsake_scenario
+      s = scenario
+      ded = s['social']['deduction']
+      ints = ded['clues'].select { |_, d| d['slot'] == 'interests' }.keys
+      ded['topicClues']['relics'] = ints.to_h { |c| [c, { 'name' => "the #{c} relic", 'items' => ["r_#{c}"] }] }
+      ded['favours'] = SUSPECTS.to_h { |x| [x, { 'kind' => 'favour', 'title' => 'Keepsake', 'want' => 'Find it.', 'relic' => true }] }
+      s
+    end
+
+    test 'a keepsake favour names the item, takes it, and answers alike for every suspect, guilty or not' do
+      game = make_game(data: keepsake_scenario)
+      shapes = SUSPECTS.map do |x|
+        asked = post_for(game, deduction_favour_ask_game_url(game), { suspect: x })
+        assert_equal true, asked['asked'], asked.inspect
+        clue = game.reload.player_state.dig('globalVariables', "fav_#{x}_wants")
+        assert clue, 'wants is written once asked'
+        assert_nil game.player_state.dig('globalVariables', "pq_#{x}_wants")
+        refused = post_for(game, deduction_favour_game_url(game), { suspect: x }, status: :unprocessable_entity)
+        assert_equal 'item not held', refused['error']
+
+        item = TopicClues.relic_for(game.scenario_data, clue)['items'].first
+        game.player_state['inventory'] << { 'id' => item, 'type' => item, 'scenarioData' => { 'id' => item, 'type' => item } }
+        game.save!
+        assert_equal true, game.reload.player_state.dig('globalVariables', "fav_#{x}_ready")
+        done = post_for(game, deduction_favour_game_url(game), { suspect: x })
+        assert_equal ['remove_item'], done['effects'].flat_map { |e| Array(e['actions']) }.map { |a| a['type'] }.uniq
+        assert_includes game.reload.handed_in_item_ids, item
+        assert_equal 3, have(game, x)
+        [asked.keys.sort, asked['heard'].first.keys.sort - ['place'], refused.keys.sort, done.keys.sort, done['facts']]
+      end
+      assert_equal 1, shapes.uniq.size, shapes.uniq.inspect
+    end
+
     test 'an innocent accusation lowers everybody else once; people settled automatically change nothing' do
       game = make_game
       game.note_influence_wronged!('s3')
