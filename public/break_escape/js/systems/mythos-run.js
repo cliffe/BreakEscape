@@ -502,7 +502,8 @@ export async function mythosPersonAsk(reach) {
     const w = win();
     if (!s || !reach?.run) return false;
     if (typeof w.gameConfirm !== 'function') return true;
-    const q = personQuestion({ name: s.name, person: reach.run.name, left: assistantWallet(s).left(), mail: !!reach.run.mail });
+    const them = pronounWords(listOf(social().people).find(x => x.id === reach.run.person)?.pronouns).them;
+    const q = personQuestion({ name: s.name, person: reach.run.name, them, left: assistantWallet(s).left(), mail: !!reach.run.mail, nothingNew: reach.run.nothingNew === true });
     try { return (await w.gameConfirm(q.text, q.yes, q.no, { armMs: 300 })) === true; } catch (e) { return false; }
 }
 
