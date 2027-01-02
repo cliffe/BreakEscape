@@ -1,0 +1,13 @@
+{
+  "key": "996713740e7007074e3e7287c7f27cfb",
+  "npc": "solheim",
+  "text": "Stuffy up here. I'll want some air on deck before long.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:27:32Z"
+}

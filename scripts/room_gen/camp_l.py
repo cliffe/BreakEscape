@@ -415,9 +415,19 @@ def build(spec, short, ext):
     return m
 
 
+def refuse_if_base_painted(base, key):
+    """The live map {base} now IS this painting (m08 took it under its own map name), so a rerun would lay a second
+    painting over the first and overwrite hand edits. Refuse; rebuild the _art map from the saved pre-paint base instead."""
+    for ext in ("json", "tmj"):
+        p = ROOMS / f"{base}.{ext}"
+        if p.exists() and any(t.get("name") == key for t in json.loads(p.read_text()).get("tilesets", [])):
+            sys.exit(f"refusing: {p.name} already draws {key} (it is the painted room now); nothing written")
+
+
 def main():
     short = sys.argv[1]
     spec = ROOM_SPECS[short]
+    refuse_if_base_painted(spec["base"], spec["key"])
     spec["sprites"]()
     (OUT / short).mkdir(parents=True, exist_ok=True)
     sheet = spec["sheet"]()

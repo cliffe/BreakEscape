@@ -1,0 +1,13 @@
+{
+  "key": "9276bba741108798bae70bc742c95996",
+  "npc": "solheim",
+  "text": "And it would all go down under my name. Fair point.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T17:47:26Z"
+}

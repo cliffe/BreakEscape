@@ -204,7 +204,10 @@ test('a run reads each message, charges on charged, files hearsay, marks every m
     assert.match(document.querySelector('.ob-mythos-tokens').textContent, /Spent 200\. 800 left\./);
     // The box is fixed on the page and offers an X once done
     assert.equal(box().style.position, 'fixed');
-    assert.ok(box().querySelector('.mythos-mailbox-close'));
+    const x = box().querySelector('.mythos-mailbox-close');
+    assert.ok(x.classList.contains('minigame-close-button'), 'the same small X as other windows');
+    assert.ok(!x.classList.contains('minigame-button'));
+    assert.equal(x.getAttribute('aria-label'), 'Close');
     assert.equal(mythosBusy(), false);
 });
 
@@ -388,7 +391,7 @@ test('the finished strip stays until X, or until another Mythos run starts', asy
 test('offerMail: yes starts the run, in the cast price question\'s yes/no', async () => {
     offerSetup();
     assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'started');
-    assert.deepEqual(asked, [{ text: 'Read the unread mail on PC-1? 3 messages, 300 tokens.', yes: 'Use Mythos', no: 'Not now' }]);
+    assert.deepEqual(asked, [{ text: 'Read the unread mail on PC-1? 3 messages, 300 tokens. You have 1,000.', yes: 'Use Mythos', no: 'Not now' }]);
     await until(() => !mythosBusy());
     assert.equal(stripLine(), 'Read 3 messages on PC-1. 1 note for the casebook.');
 });

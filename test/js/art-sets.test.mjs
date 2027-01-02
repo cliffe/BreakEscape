@@ -1,8 +1,9 @@
 // Art sets (systems/art-sets.js): held room art, props and lazy door styles load only for scenarios that use them.
 // Checks the registry against the files on disk and the maps, the lazy door styles against the door catalogue, a fake
 // scene's load queue for the camp_i gallery (exactly camp_i's files) and for m01..m10 (m01 and m02 their own rooms'
-// sets, m03 its painted hall, m04 its angled-wall sheets, m07 its painted control room, the rest nothing), the `when`
-// trigger with atlas and spritesheet files, `requires`, preloadRoom's wait and the failure log.
+// sets, m03 its painted hall, m06 its checkpoint and server room, m04 its angled-wall sheets, m07 its painted control
+// room, the rest nothing), the `when` trigger with atlas and spritesheet files, `requires`, preloadRoom's wait and the
+// failure log.
 // Run with: node test/js/art-sets.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -354,6 +355,9 @@ const SWITCHED = {
     m01_first_contact: { sets: M01_SETS, rooms: 10, type: /^room_m01_\w+_art$/ },
     m02_ransomed_trust: { sets: M02_SETS, rooms: 6, type: /^room_m02_\w+_art$/ },
     m03_ghost_in_the_machine: { sets: ['m03_hall'], rooms: 1, type: /^room_zds_hall_art$/ },
+    m05_insider_trading: { sets: ['m05_server', 'm05_corridor', 'm05_server_hall'], rooms: 3, type: /^room_(camp_k_qdc_hall|qdc_(server_hall|servers)_art)$/ },
+    m06_follow_the_money: { sets: ['m06_server', 'm06_checkpoint'], rooms: 2, type: /^room_hce_(hall|servers)_art$/ },
+    m10_full_disclosure: { sets: ['m10_security'], rooms: 1, type: /^room_m10_security_art$/ },
 };
 const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 let rendered = {};
@@ -418,7 +422,9 @@ test('an m01 set is chosen by its room type only, not by a scenario that merely 
 // The matched door sheets: chosen by doorStyle, so a room can ask for them on top of its own art.
 const DOOR_SET = 'lth_door_finishes';
 const roomArtSets = (room) => art.artSetsForRoom(room).filter(id => id !== DOOR_SET);
-const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust'];
+const withDoors = (ids) => [...ids, DOOR_SET].sort();
+const keysOf = (ids) => art.filesForSets(ids).map(f => f.key).sort();
+const MATCHED_DOORS = ['m01_first_contact', 'm02_ransomed_trust', 'm03_ghost_in_the_machine', 'm04_critical_failure', 'm05_insider_trading', 'm06_follow_the_money', 'm07_architects_gambit', 'm08_the_mole', 'm09_digital_archaeology', 'm10_full_disclosure'];
 
 for (const [m, { sets: roomSets, rooms, type }] of Object.entries(SWITCHED)) {
     const sets = MATCHED_DOORS.includes(m) ? [...roomSets, DOOR_SET] : roomSets;
@@ -445,11 +451,11 @@ test('m04_critical_failure: asks for its nine angled-wall sheets, by its room ty
     assert.equal(want.length, 15);   // nine sheets, then the operations office's six clutter images
     // the bootstrap carries room types, so a game saved before the sheets existed asks for them too
     for (const view of [bootstrapOf(sc), sc]) {
-        assert.deepEqual(art.artSetsForScenario(view), ['m04_side_walls']);
-        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+        assert.deepEqual([...art.artSetsForScenario(view)].sort(), withDoors(['m04_side_walls']));
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf(withDoors(['m04_side_walls'])));
     }
     // chosen scenario-wide, so a room build asks for nothing more
-    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(art.artSetsForRoom(room), [], id);
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], id);
     // each map draws its room layer from a sheet the set loads, under the tileset's name
     for (const type of new Set(Object.values(sc.rooms).map((r) => r.type))) {
         const map = JSON.parse(readFileSync(join(assets, 'rooms', `${type}.json`), 'utf8'));
@@ -464,10 +470,10 @@ test('m07_architects_gambit: asks for the painted control room set by its room t
     const sc = rendered.m07_architects_gambit;
     const want = setFiles('m07_scada');
     for (const view of [bootstrapOf(sc), sc]) {
-        assert.deepEqual(art.artSetsForScenario(view), ['m07_scada']);
-        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+        assert.deepEqual([...art.artSetsForScenario(view)].sort(), withDoors(['m07_scada']));
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf(withDoors(['m07_scada'])));
     }
-    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(art.artSetsForRoom(room), [], id);
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], id);
     // every held picture the map draws is a file of the set, under the key the engine asks for
     const map = JSON.parse(readFileSync(join(assets, 'rooms', 'room_pnw_scada.json'), 'utf8'));
     const held = [];
@@ -479,7 +485,43 @@ test('m07_architects_gambit: asks for the painted control room set by its room t
     for (const key of held) assert.ok(want.includes(key), key);
 });
 
-for (const m of MISSIONS.filter((x) => !SWITCHED[x] && x !== 'm04_critical_failure' && x !== 'm07_architects_gambit')) {
+// m08 keeps its room types: room_hq_ops, room_hq_intel and room_hq_interview carry the painted rooms, so the three
+// sets are chosen by `when`.
+test('m08_the_mole: asks for its three painted room sets by room type, and nothing else', { skip }, () => {
+    const sc = rendered.m08_the_mole;
+    const ids = ['m07_hq_ops', 'm08_intel', 'm08_interview'];
+    const want = ids.flatMap((id) => setFiles(id)).sort();
+    for (const view of [bootstrapOf(sc), sc]) {
+        assert.deepEqual([...art.artSetsForScenario(view)].sort(), withDoors(ids));
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf(withDoors(ids)));
+    }
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], id);
+    // every held picture each map draws is a file of the sets, under the key the engine asks for
+    for (const [type, floor] of [['room_hq_ops', 'camp_e_ops_floor'], ['room_hq_intel', 'camp_g_intel_floor'], ['room_hq_interview', 'camp_l_interview_floor']]) {
+        const map = JSON.parse(readFileSync(join(assets, 'rooms', `${type}.json`), 'utf8'));
+        const held = [];
+        for (const ts of map.tilesets) {
+            if (ts.image?.includes('art_holding/')) held.push(ts.name);
+            for (const tile of ts.tiles || []) if (tile.image?.includes('art_holding/')) held.push(basename(tile.image, '.png'));
+        }
+        assert.ok(held.includes(floor), `${type} draws the painted floor`);
+        for (const key of held) assert.ok(want.includes(key), `${type}: ${key}`);
+    }
+});
+
+for (const m of MISSIONS.filter((x) => !SWITCHED[x] && x !== 'm04_critical_failure' && x !== 'm07_architects_gambit' && x !== 'm08_the_mole')) {
+    if (MATCHED_DOORS.includes(m)) {
+        test(`${m}: asks for the matched doors and no other held art`, { skip }, () => {
+            const sc = rendered[m];
+            assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);
+            for (const view of [bootstrapOf(sc), sc]) {
+                assert.deepEqual(art.artSetsForScenario(view), [DOOR_SET]);
+                assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), keysOf([DOOR_SET]));
+            }
+            for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(roomArtSets(room), [], `${m} room ${id}`);
+        });
+        continue;
+    }
     test(`${m}: requests no held art (bootstrap, full scenario and each room)`, { skip }, async () => {
         const sc = rendered[m];
         assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);

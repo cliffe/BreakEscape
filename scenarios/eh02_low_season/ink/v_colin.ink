@@ -216,7 +216,7 @@ Colin Thwaite: Kept her in the cool box, mind. I've lost track of my tackle box 
 
 // The story mark (key control). True whatever his role.
 === mark_talk ===
-Colin Thwaite: Lorna lends the regulars a spare set so we're not waiting on the desk.
+Colin Thwaite: Lorna lends the regulars a spare set so we're not waiting on Lorna.
 -> hub.topics
 
 // The relic request: one line per clue id he can be dealt. #quest_ask:v_colin waits for the server.

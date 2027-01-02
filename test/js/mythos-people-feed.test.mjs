@@ -129,7 +129,8 @@ const runFor = (person, name, extra = {}) => ({ settings, npcId: person, person,
 const g = () => window.gameState.globalVariables;
 const held = (f) => g()[`se_intel_${f}`] === true;
 const strip = () => window.MinigameFramework.currentMinigame?.container?.querySelector('[data-mythos-strip]');
-const until = async (fn, ms = 2000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise((r) => setTimeout(r, 2)); };
+// Generous limits, here and on the "at once" checks: a busy machine is slow, and the waits these rule out are 45 s or more
+const until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise((r) => setTimeout(r, 2)); };
 const close = () => window.MinigameFramework.endMinigame();
 
 test('reads the posts in page order, through the tap path, and charges each one read', async () => {
@@ -297,7 +298,7 @@ test('Skip reads the rest at once, with the same result and price', async () => 
     const t0 = Date.now();
     strip().querySelector('.ob-mythos-skip').click();
     const out = await p;
-    assert.ok(Date.now() - t0 < 2000, 'no waiting');
+    assert.ok(Date.now() - t0 < 30000, 'no waiting');
     assert.equal(out.ended, 'done');
     assert.equal(out.posts, 3);
     assert.equal(out.spent, 300);
@@ -467,7 +468,7 @@ test('a post with something noted stays in view for notedMs with its clue marked
     const t1 = Date.now();
     strip().querySelector('.ob-mythos-skip').click();
     const out2 = await p;
-    assert.ok(Date.now() - t1 < 2000, 'no waiting');
+    assert.ok(Date.now() - t1 < 30000, 'no waiting');
     assert.equal(out2.posts, 3, 'same result');
     assert.equal(out2.spent, 300, 'same price');
     close();

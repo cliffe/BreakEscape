@@ -925,8 +925,10 @@
     }
    },
    "defaultNpcs": [
+    "v_booking_admin",
     "v_deep_1",
     "v_deep_2",
+    "v_frontdesk",
     "v_handler",
     "v_handler_here",
     "v_housekeeper",
@@ -1258,6 +1260,7 @@
     "ito_tablet_svc",
     "karimi_steps",
     "kit",
+    "mast_logger_svc",
     "pilar",
     "r_deep_1",
     "r_deep_2",
@@ -5839,6 +5842,11 @@
     "tom",
     "una"
    ]
+  },
+  "test_art_carry_m05_m06_m10": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_art_carry_m07_m08": {
    "fightDifficulty": "story",

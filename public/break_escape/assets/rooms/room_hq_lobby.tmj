@@ -592,6 +592,30 @@
      "width": 16,
      "x": 292.0,
      "y": 200.0
+    },
+    {
+     "gid": 1314,
+     "height": 22,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 132,
+     "y": 300
+    },
+    {
+     "gid": 897,
+     "height": 45,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 268,
+     "y": 170
     }
    ],
    "opacity": 1,
@@ -773,7 +797,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 31,
+ "nextobjectid": 35,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3206,7 +3230,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 502,
+   "tilecount": 504,
    "tileheight": 60,
    "tiles": [
     {
@@ -6220,6 +6244,18 @@
      "image": "../objects/planter-fig1-top-ani1.png",
      "imageheight": 61,
      "imagewidth": 40
+    },
+    {
+     "id": 512,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
+    },
+    {
+     "id": 513,
+     "image": "../objects/lw_recycling_bin1.png",
+     "imageheight": 22,
+     "imagewidth": 18
     }
    ],
    "tilewidth": 60

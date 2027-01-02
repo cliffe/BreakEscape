@@ -37,7 +37,9 @@ test('blockFor: each swivel chair family has its measured block (slice 5)', () =
     for (const base of ['chair-white-1-rotate', 'chair-white-2-rotate']) {
         for (let f = 1; f <= 8; f++) assert.equal(sb.seatFamilyOf({ originalTexture: `${base}${f}` }), 'white32', `${base}${f}`);
     }
-    for (let f = 1; f <= 8; f++) assert.deepEqual(sb.blockFor({ originalTexture: `chair-exec-rotate${f}` }), { w: 18, h: 8, cx: 19, cy: 61 });
+    for (const base of ['chair-exec-rotate', 'chair-duty-rotate']) {
+        for (let f = 1; f <= 8; f++) assert.deepEqual(sb.blockFor({ originalTexture: `${base}${f}` }), { w: 18, h: 8, cx: 19, cy: 61 }, `${base}${f}`);
+    }
     for (let f = 1; f <= 8; f++) assert.deepEqual(sb.blockFor({ originalTexture: `chair-oak-rotate${f}` }), { w: 18, h: 6, cx: 16, cy: 39 });
     // not swivel chairs, or not measured: none
     for (const key of ['desk1', 'chair-grey-2', 'exec_chair_back1', 'crash-cart-rotate1', 'chair-white-3-rotate1']) {

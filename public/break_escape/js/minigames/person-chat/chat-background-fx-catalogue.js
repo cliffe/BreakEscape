@@ -86,7 +86,37 @@ const M03_EXEC_OFFICE = { screen: { area: [[140, 198, 35, 21]], strength: 0.45 }
 const M03_SERVER_ROOM = { screen: { area: [[258, 226, 40, 31], [246, 163, 41, 28]], strength: 0.5 } };
 // m03 conference room by day: the wall screen's glass
 const M03_CONFERENCE = { screen: { area: [[265, 153, 71, 42]], strength: 0.45 } };
+// m06 server room: a slow cold haze drifting through the two ceiling light shafts above the racks
+const M06_SERVER_ROOM = { mist: { area: [40, 80, 330, 95], alpha: 0.1 } };
+// m06 data centre: the desk monitor's glass, and a faint haze high in the light shafts (above the wall signs)
+const M06_DATA_CENTER = { screen: { area: [246, 230, 40, 25], strength: 0.5 }, mist: { area: [60, 40, 290, 55], alpha: 0.1, dir: -1 } };
+// The forward post's centre and east views: the lit laptops only (the big monitor on the trestle is off; the
+// west view's one laptop sits where the chat covers it, so that picture stays still)
+const M10_FORWARD_POST_CENTRE = { screen: { area: [[211, 305, 18, 15], [291, 168, 14, 11]], strength: 0.45 } };
+const M10_FORWARD_POST_EAST = { screen: { area: [[94, 305, 18, 15], [174, 168, 14, 11]], strength: 0.45 } };
+// The workshop: the bench monitor, and a faint haze drifting through the strip light's beams
+const M10_WORKSHOP = { screen: { area: [67, 212, 44, 27], strength: 0.45 }, mist: { area: [140, 60, 140, 170], alpha: 0.1 } };
+const M10_WORKSHOP_LEFT = { screen: { area: [219, 213, 44, 27], strength: 0.45 }, mist: { area: [290, 60, 110, 170], alpha: 0.1 } };
+// The core: the wall screen above the cabinets and the host terminal on the desk
+const M10_CORE = { screen: { area: [[170, 135, 62, 38], [77, 191, 7, 12]], strength: 0.45 } };
+// The security office: the four CCTV monitors on the desk (glass only, the bezels between them left out)
+const M10_SECURITY = { screen: { area: [[241, 187, 27, 19], [272, 187, 25, 19], [241, 214, 27, 18], [272, 214, 25, 18]], strength: 0.4 } };
+// The gallery: a faint haze in the light from the slit windows
+const M10_GALLERY = { mist: { area: [90, 200, 190, 100], alpha: 0.1 } };
+const M10_GALLERY_LEFT = { mist: { area: [180, 200, 190, 100], alpha: 0.1 } };
+// m08: the operations floor's status wall (glass only), and the intelligence room's SIEM and threat map
+const M08_OPS_FLOOR = { screen: { area: [222, 130, 90, 54], strength: 0.45 } };
+const M08_INTEL = { screen: { area: [[85, 180, 69, 40], [243, 180, 68, 41]], strength: 0.45 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
+// m05: the data centre's upload terminal (the orange screen on the desk) and the tape library's small display
+const M05_DATA_CENTER = { screen: { area: [[183, 232, 34, 24], [322, 175, 18, 14]], strength: 0.5 } };
+// m05: steam rising off the kettle and the espresso machine on the break-room counter
+const M05_BREAK_ROOM = { mist: [{ area: [160, 185, 22, 27], alpha: 0.14, dir: -1, every: 3 }, { area: [252, 170, 32, 36], alpha: 0.14, dir: -1, every: 3 }] };
+// m09: the reading room's wall screen and the laptop on the desk (glass only); the salvage cage laptop; a faint
+// haze in the skylight beam behind Sorensen's desk
+const M09_READING_ROOM = { screen: { area: [[298, 90, 54, 38], [202, 179, 22, 12]], strength: 0.45 } };
+const M09_SALVAGE_CAGE = { screen: { area: [162, 209, 15, 12], strength: 0.45 } };
+const M09_SORENSEN_OFFICE = { mist: { area: [[130, 30], [274, 30], [300, 230], [100, 230]], alpha: 0.1 } };
 
 export const CHAT_FX = {
     // Eldritch Hacker: the lodge
@@ -138,6 +168,10 @@ export const CHAT_FX = {
     'm04_loading_dock.png': M04_LOADING_DOCK,
     'm04_loading_dock_blended.png': M04_LOADING_DOCK,
     'm06_hq_night.png': M06_HQ_NIGHT,
+    'm06_server_room.png': M06_SERVER_ROOM,
+    'm06_server_room_blended.png': M06_SERVER_ROOM,
+    'm06_data_center.png': M06_DATA_CENTER,
+    'm06_data_center_blended.png': M06_DATA_CENTER,
     'm10_server_hall.png': M10_SERVER_HALL,
     'm10_server_hall_blended.png': M10_SERVER_HALL,
     'm10_server_hall_left.png': M10_SERVER_HALL_LEFT,
@@ -145,6 +179,22 @@ export const CHAT_FX = {
     'sis02_scada_control_room.png': SIS02_SCADA,
     'sis02_scada_control_room_blended.png': SIS02_SCADA,
     'hq4.png': HQ4,
+    'm10_forward_post_centre.png': M10_FORWARD_POST_CENTRE,
+    'm10_forward_post_centre_blended.png': M10_FORWARD_POST_CENTRE,
+    'm10_forward_post_east.png': M10_FORWARD_POST_EAST,
+    'm10_forward_post_east_blended.png': M10_FORWARD_POST_EAST,
+    'm10_workshop_floor.png': M10_WORKSHOP,
+    'm10_workshop_floor_blended.png': M10_WORKSHOP,
+    'm10_workshop_floor_left.png': M10_WORKSHOP_LEFT,
+    'm10_workshop_floor_left_blended.png': M10_WORKSHOP_LEFT,
+    'm10_core.png': M10_CORE,
+    'm10_core_blended.png': M10_CORE,
+    'm10_security_office.png': M10_SECURITY,
+    'm10_security_office_blended.png': M10_SECURITY,
+    'm10_gallery.png': M10_GALLERY,
+    'm10_gallery_blended.png': M10_GALLERY,
+    'm10_gallery_left.png': M10_GALLERY_LEFT,
+    'm10_gallery_left_blended.png': M10_GALLERY_LEFT,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
     'm03_executive_office.png': M03_EXEC_OFFICE,
@@ -153,4 +203,18 @@ export const CHAT_FX = {
     'm03_server_room_blended.png': M03_SERVER_ROOM,
     'm03_conference_room_01.png': M03_CONFERENCE,
     'm03_conference_room_01_blended.png': M03_CONFERENCE,
+    'm05_data_center.png': M05_DATA_CENTER,
+    'm05_data_center_blended.png': M05_DATA_CENTER,
+    'm05_break_room.png': M05_BREAK_ROOM,
+    'm05_break_room_blended.png': M05_BREAK_ROOM,
+    'm09_reading_room.png': M09_READING_ROOM,
+    'm09_reading_room_blended.png': M09_READING_ROOM,
+    'm09_salvage_cage.png': M09_SALVAGE_CAGE,
+    'm09_salvage_cage_blended.png': M09_SALVAGE_CAGE,
+    'm09_sorensen_office.png': M09_SORENSEN_OFFICE,
+    'm09_sorensen_office_blended.png': M09_SORENSEN_OFFICE,
+    'm08_operations_floor.png': M08_OPS_FLOOR,
+    'm08_operations_floor_blended.png': M08_OPS_FLOOR,
+    'm08_intel_analysis.png': M08_INTEL,
+    'm08_intel_analysis_blended.png': M08_INTEL,
 };

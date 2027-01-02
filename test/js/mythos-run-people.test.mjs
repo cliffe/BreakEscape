@@ -142,6 +142,33 @@ test('an email that needs more than words is no free refusal: nothing shows befo
     }
 });
 
+test('needs more than words: posts still to read get their own question, priced at the posts only', async () => {
+    world({ target: { serverJudge: true }, tokens: M.PEOPLE_COSTS.post });
+    const asked = [];
+    window.gameConfirm = async (text) => { asked.push(text); return true; };
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.ok, true, 'one post is all that must be afforded');
+    assert.equal(r.run.readOnly, true);
+    await R.mythosPersonAsk(r);
+    assert.equal(asked[0], M.personQuestion({ name: 'Mythos', person: 'Ruth Okafor', left: M.PEOPLE_COSTS.post, mail: true, readOnly: true }).text);
+    assert.match(asked[0], /^Mythos can only read about Ruth Okafor, not write to them: an email to them needs more than words\.\n/);
+    assert.ok(asked[0].includes(`${M.tokensText(M.peopleMost(false))} at most`), asked[0]);
+});
+
+test('needs more than words and nothing new to read: said at once, free, after the other free answers', async () => {
+    world({ target: { serverJudge: true }, tokens: 0 });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.reason, 'needs_more');
+    assert.equal(r.text, "Mythos only writes words, and an email to Ruth Okafor needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.");
+    world({ target: { requiredFactors: ['linkCredible'] } });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    assert.equal((await R.mythosPersonReach('ruth')).reason, 'needs_more');
+    world({ target: { serverJudge: true }, locked: true });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    assert.equal((await R.mythosPersonReach('ruth')).reason, 'locked_out');
+});
+
 test('free refusals, in order: locked out, no computer, tokens', async () => {
     world({ target: { factors: [{ id: 'linkCredible', mode: 'advisory' }] }, locked: true, laptop: null, tokens: 0 });
     const lock = await R.mythosPersonReach('ruth');

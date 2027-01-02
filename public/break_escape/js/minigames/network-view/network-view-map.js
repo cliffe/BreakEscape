@@ -485,7 +485,7 @@ export class MapRenderer extends PanelsRenderer {
             this.selectedTechnique = this.selectedTechnique === cardId ? null : cardId;
         }
         this.redraw();
-        if (hit) this.showStep(this.findingElement(hit.finding.alias));
+        if (hit) this.showPicked(hit.finding.alias, cardId);
         return true;
     }
 
@@ -635,7 +635,7 @@ export class MapRenderer extends PanelsRenderer {
         const ready = running || (offered && paid);
         const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : noAttack));
         const helpId = `nv-hail-help-${this._panelSeq}`;
-        const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
+        const lines = (status ? `<span class="nv-hail-status"${h ? ' data-hail-result' : ''}>${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
             + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
                 + `<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false" aria-controls="${helpId}-about">?</button>`
@@ -939,6 +939,30 @@ export class MapRenderer extends PanelsRenderer {
         if (!el || !box || !box.contains(el) || typeof el.getBoundingClientRect !== 'function') return false;
         const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4 - this.headRoom();
         box.scrollTop = Math.max(0, top);
+        return true;
+    }
+
+    /**
+     * An attack just picked is shown whole above the Run bar, which covers the foot of the panel. Nothing
+     * moves when it already is; otherwise its weak spot goes to the top, then down as far as the attack needs.
+     */
+    showPicked(alias, cardId) {
+        const finding = this.findingElement(alias);
+        const item = [...(finding?.querySelectorAll?.('[data-technique]') || [])].find(li => li.dataset.technique === cardId);
+        const box = this.game?.querySelector?.('.nv-target');
+        if (!box || typeof item?.getBoundingClientRect !== 'function') return this.showStep(finding);
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        // The browser's own scrolling (keyboard focus) keeps clear of the bar too
+        if (bar && box.style) box.style.scrollPaddingBottom = `${Math.ceil(bar.getBoundingClientRect().height)}px`;
+        const ceil = () => box.getBoundingClientRect().top + this.headRoom();
+        const floor = () => (bar || box).getBoundingClientRect()[bar ? 'top' : 'bottom'];
+        const was = item.getBoundingClientRect();
+        if (was.height > 0 && was.top >= ceil() && was.bottom <= floor()) return true;
+        this.showStep(finding);
+        const at = item.getBoundingClientRect();
+        const under = at.bottom + 4 - floor();
+        // Too tall for the room (a short phone): its top, with the button, is what shows
+        if (under > 0) box.scrollTop += Math.max(0, Math.min(under, at.top - ceil()));
         return true;
     }
 

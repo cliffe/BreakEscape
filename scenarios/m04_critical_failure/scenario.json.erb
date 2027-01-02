@@ -693,6 +693,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
   "rooms": {
     "main_entrance": {
       "type": "room_aes_reception",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m04_main_entrance_blended.png",
       "lighting": {
         "emitters": {
@@ -1939,6 +1940,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
 
     "operations_office": {
       "type": "room_aes_ops",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m04_operations_office_blended.png",
       <%# Room effects (lth_rooms/m04.md): a warm under-cabinet light on the kitchenette counter, and the SCADA
           screens' cold blue spilling through the shared east doorway. Tile positions hold for the 11-wide repaint. %>
@@ -2162,6 +2164,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
 
     "engineering_workshop": {
       "type": "room_aes_workshop",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m04_engineering_workshop_blended.png",
       "lighting": { "mode": "motion", "ambient": "#aab4c6", "darkAmbient": "#0a0f1c" },
       "dimensions": { "width": 10, "height": 10 },
@@ -2332,6 +2335,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
 
     "security_office": {
       "type": "room_aes_security",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m04_security_office_blended.png",
       "lighting": {
         "mode": "motion",
@@ -2423,6 +2427,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
 
     "battery_hall_1": {
       "type": "room_aes_hall1",
+      "doorStyle": "lth_steel",
       "chatBackground": "assets/backgrounds/rooms/m04_battery_hall_1_blended.png",
       "lighting": {
         "ambient": "#8e9cb4",
@@ -3111,6 +3116,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
 
     "plant_room": {
       "type": "room_aes_plant",
+      "doorStyle": "lth_steel",
       "chatBackground": [
         { "condition": "globalVars.esd_authorized === true && globalVars.attack_prevented !== true", "x": [0.55, 1], "image": "assets/backgrounds/rooms/m04_plant_room_armed_blended.png" },
         { "condition": "globalVars.esd_authorized === true && globalVars.attack_prevented !== true", "x": [0, 0.55], "image": "assets/backgrounds/rooms/m04_plant_room_armed_left_blended.png" },

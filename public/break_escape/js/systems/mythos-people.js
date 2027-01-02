@@ -14,12 +14,12 @@
  * Skip reads the rest at once, with the same result and price.
  */
 
-import { PEOPLE_COSTS, tokensText, pronounWords, possessive } from '../minigames/network-view/mythos.js';
+import { PEOPLE_COSTS, tokensText, pronounWords, possessive, fillLine } from '../minigames/network-view/mythos.js';
 import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions, noReasonFits } from './mythos-mail-options.js';
 import { MORE_BELOW_TEXT } from '../utils/more-below.js';
-import { personMailStatus, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks, markRunning, clearRunning } from './mythos-run.js';
+import { personMailStatus, needsMoreThanWords, onlyInk, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks, markRunning, clearRunning } from './mythos-run.js';
 import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead, NOT_SELECTABLE, worthReading } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
@@ -143,6 +143,7 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     // keeps its full text (the cut is CSS only). A taller screen has no Details and never folds.
     let folded = false;
     let choice = null; // folded or not, as the player last set it with Details
+    let syncMore = () => {}; // set below, for a strip with the parts of an email
     const setRunning = (r) => {
         root.classList.toggle('ob-mythos--running', r);
         try { fold?.onRunning?.(r); } catch (e) { /* the run goes on */ }
@@ -156,6 +157,7 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
         root.classList.toggle('ob-mythos--folded', f);
         details?.setAttribute('aria-expanded', String(!f));
         try { fold?.onFold?.(f); } catch (e) { /* the strip still folds */ }
+        syncMore();
     };
     const disarm = () => {
         if (!armed) return;
@@ -203,7 +205,6 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     let partsTitle = null;
     let partsList = null;
     let more = null; // "More below", while rows of the list are out of sight under its foot
-    const syncMore = () => { if (more) more.hidden = partsBox.hidden || partsBox.scrollHeight - partsBox.clientHeight - partsBox.scrollTop <= 4; };
     if (withParts) {
         partsBox = el('div', 'ob-mythos-parts');
         partsBox.hidden = true;
@@ -214,9 +215,35 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
         more.setAttribute('aria-hidden', 'true');
         more.hidden = true;
         root.append(partsBox, more);
-        partsBox.addEventListener('scroll', syncMore, { passive: true });
+        // While the run is on, the parts scroll in their own box. Once it is over and the strip is open, the
+        // mail window's strip scrolls as a whole, and --cut keeps the mark's height free under the last row.
+        syncMore = () => {
+            const whole = ended && !folded && doc.defaultView?.getComputedStyle?.(root).overflowY === 'auto';
+            if (!whole) {
+                root.classList.remove('ob-mythos--cut');
+                more.hidden = partsBox.hidden || partsBox.scrollHeight - partsBox.clientHeight - partsBox.scrollTop <= 4;
+                return;
+            }
+            // Taking --cut off to measure shortens the strip, which pulls the scroll back: put it where it was
+            const at = root.scrollTop;
+            root.classList.remove('ob-mythos--cut');
+            const cut = root.scrollHeight - root.clientHeight > 4;
+            root.classList.toggle('ob-mythos--cut', cut);
+            root.scrollTop = at;
+            more.hidden = !cut || root.scrollHeight - root.clientHeight - root.scrollTop <= 4;
+        };
+        // A scroll changes only whether the mark shows; measuring again here would move the strip under the finger
+        const onScroll = () => {
+            if (!root.classList.contains('ob-mythos--cut') || folded) return syncMore();
+            more.hidden = root.scrollHeight - root.clientHeight - root.scrollTop <= 4;
+        };
+        partsBox.addEventListener('scroll', onScroll, { passive: true });
+        root.addEventListener('scroll', onScroll, { passive: true });
         const Watch = doc.defaultView?.ResizeObserver;
-        if (typeof Watch === 'function') new Watch(syncMore).observe(partsBox);
+        if (typeof Watch === 'function') {
+            const watch = new Watch(onScroll);
+            for (const n of [root, line, partsBox]) watch.observe(n);
+        }
     }
     return {
         root,
@@ -256,8 +283,10 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
             stop.hidden = true;
             if (onKey) { doc.removeEventListener?.('keydown', onKey); onKey = null; }
             ended = true;
+            root.classList.add('ob-mythos--over');
             if (details && choice === null && folded) setFolded(false);
             syncFold();
+            root.scrollTop = 0;
             syncMore();
         }
     };
@@ -550,7 +579,7 @@ const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join('
 const upper = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 // Marks of tries Mythos has made and been paid for, one JSON per person: { [comboKey]: { keys, verdict } },
-// plus `_sent` (when it sent one), `_s7` (the one paid try on a person it can't work on) and `_gaveUp`
+// plus `_sent` (when it sent one) and `_gaveUp`
 // ({ line, posts }: nobody's words would win this person, see givenUpLine). The key starts like
 // hail-runner.js paidKey, so a Restart forgets these too.
 const SENT_MARK_MS = 60000;
@@ -885,7 +914,6 @@ async function mailRun(run, state) {
     const theDraft = `${mythosLeft ? `${settings.name}'s draft` : 'Your own draft'}${forWhom}`;
     const backLine = hadOwn ? `${theDraft} is ${back}.` : '';
     client._mythosRunning = true;
-    let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
     client._onDraftChange = () => {};
@@ -912,7 +940,7 @@ async function mailRun(run, state) {
     // What the note on the left draft may say: "didn't convince" only of the very draft a try was shown failing
     // with. Stopped while the next parts go in, the form holds one nobody has judged
     let failedDraft = null;
-    const draftMark = (draft) => ({ account: client.account?.id || null, draft, to: name, failed: gaveUp || (!keepTry && !!failedDraft && sameDraft(failedDraft, draft)) });
+    const draftMark = (draft) => ({ account: client.account?.id || null, draft, to: name, failed: gaveUp || (!!failedDraft && sameDraft(failedDraft, draft)) });
     const putBackStored = (skip = null) => {
         const ids = new Set([...Object.keys(savedDrafts), ...Object.keys(client.mailState?.drafts || {})]);
         for (const id of ids) {
@@ -962,7 +990,7 @@ async function mailRun(run, state) {
     };
     // The one place drafts are settled, once: at a send (before any wait for the reply) or at end().
     // With a draft of the player's own: theirs comes back unchanged, whatever the ending. With none: a send
-    // leaves nothing behind, and a settled part (or section 7's paid try) stays in the composer to carry on.
+    // leaves nothing behind, and a settled part stays in the composer to carry on.
     // What Mythos settled is kept in the marks either way, so a recast isn't charged for it again.
     let draftsSettled = false;
     let draftStays = false; // Mythos's own draft is still in the form at the end
@@ -980,8 +1008,8 @@ async function mailRun(run, state) {
         // The player sent one themselves meanwhile: their own stored drafts come back, bar the one they sent
         if (byHand()) { if (hadOwn) putBackStored(ownSent() ? handSent.account : null); return; }
         const settled = plan ? plan.settled() : [];
-        if (moved) { leaveOnPicked(!hadOwn && (keepTry || settled.length > 0)); return; }
-        if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) {
+        if (moved) { leaveOnPicked(!hadOwn && settled.length > 0); return; }
+        if (!hadOwn && settled.length && client.composeOpen && client.composer) {
             const d = client.composer.draft();
             client._onDraftChange(d);
             markLeftDraft(settings, draftMark(d));
@@ -1003,8 +1031,7 @@ async function mailRun(run, state) {
         settleDrafts();
         if (line) show(line);
         if (listed) {
-            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : gaveUp ? gaveUpText(st) : failed.has(st) ? failedText(st)
-                    : judged.has(st) ? `${draftStays ? 'in the draft, but ' : ''}the email failed before this counted` : 'not tried yet' })));
+            strip.parts('What passed:', passedRows());
         }
         strip.done();
         // Nothing sent by Mythos: once the player sends one by hand, its last line ("Stopped after ...") goes
@@ -1025,12 +1052,19 @@ async function mailRun(run, state) {
     const contactOn = () => client.contacts().find((c) => c && c.targetId === target.id) || null;
     const contact = contactOn();
     if (!contact) { end('no-contact', `${name} isn't in this mail program's contacts. Nothing spent.`); return; }
+    const inkOnly = `${name} only answers plain replies: write to ${P.them} yourself. Nothing spent.`;
+    // A person an email alone can't win (MYTHOS_PEOPLE.md section 7): no draft, so nothing is opened or charged
+    if (needsMoreThanWords(target)) {
+        if (await onlyInk(contact)) { end('ink', inkOnly); return; }
+        end('needs-more', fillLine('needsMore', { name: settings.name, person: name }));
+        return;
+    }
     if (client.composeOpen) client.closeCompose(false);
     client.openCompose({ presetContactId: contact.id });
     let composer = client.composer;
     if (!client.composeOpen || !composer) { end('no-compose', 'The mail program has no room for a new message. Nothing spent.'); return; }
     opened = true;
-    if (!composer.useJudgedForm()) { end('ink', `${name} only answers plain replies: write to ${P.them} yourself. Nothing spent.`); return; }
+    if (!composer.useJudgedForm()) { end('ink', inkOnly); return; }
 
     const intel = isObj(social.intelFacts) ? social.intelFacts : {};
     const options = buildMailOptions({
@@ -1116,8 +1150,6 @@ async function mailRun(run, state) {
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : backLine;
         return `Stopped ${after}. Nothing sent. ${kept}`.trim();
     };
-    // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
-    const needsMore = target.serverJudge === true || !!target.expectedLink || arr(target.requiredFactors).includes('linkCredible');
     // A sign-in page that failed for a cause only the page decides (PAGE_CAUSES): the same words for everyone
     const pageLine = `The sign-in page needs work, and Mythos can't change a page. You can change it yourself and try again. Nothing sent.`;
     // The page attached now: its link and what the saved page holds, so a page changed since reads as a new one
@@ -1131,42 +1163,6 @@ async function mailRun(run, state) {
         const norm = (x) => (Array.isArray(x) ? x.map(norm) : isObj(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = norm(x[k]); return o; }, {}) : x);
         return `${id}|${JSON.stringify(norm(isObj(rec) ? { choices: rec.choices, credibility: rec.credibility, meetsThreshold: rec.meetsThreshold } : null))}`;
     };
-    if (needsMore) {
-        let pageNeedsWork = false;
-        const line7 = `Mythos only writes words, and an email to ${name} needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
-        plan = createMailPlan(options, { maxTries: 1 });
-        listed = true;
-        const step = plan.next();
-        const paid = marks._s7 === true;
-        if (step.kind !== 'try') { end('needs-more', line7); return; }
-        if (!paid && wallet.left() < cost) { end('tokens', `Out of tokens. Nothing sent.`); return; }
-        if (!apply(step.parts)) { end('needs-more', line7); return; }
-        showDraft(step.parts, null);
-        if (!paid) {
-            writeMarks(settings, person, { ...readMarks(settings, person), _s7: true });
-            wallet.charge(cost);
-            state.spent += cost;
-            state.drafts += 1;
-        }
-        if (target.serverJudge === true) show(`Filled in a draft to ${name}. Mythos can't test this one.`);
-        else {
-            const r = client.judgeDraft(composer.buildMessage());
-            pageNeedsWork = !!verdictOf(r)?.linkCause;
-            if (verdictOf(r)) for (const st of STEPS) if (step.parts[st]) judged.add(st);
-            const f = arr(r?.factors).find((x) => x && x.mode === 'required' && !x.pass);
-            if (f && OWNER[f.id]) failed.add(OWNER[f.id]);
-            show(f ? `Tried a draft to ${name}: ${L.fail(f)}.` : `Tried a draft to ${name}.`);
-        }
-        await wait(readMs(state.line));
-        if (byHand()) { end('by-hand', stoppedLine()); return; }
-        if (moved) { keepTry = !hadOwn; end('stopped', stoppedLine()); return; }
-        // With no draft of their own, the player carries on from Mythos's; with one, theirs comes back
-        keepTry = !hadOwn;
-        if (pageNeedsWork) { end('page', pageLine); return; }
-        end('needs-more', line7);
-        return;
-    }
-
     const known = Object.entries(marks).filter(([k, v]) => k.startsWith('[') && isObj(v) && isObj(v.keys))
         .map(([, v]) => ({ keys: v.keys, verdict: v.verdict, tried: true }));
     // Somebody no email can win: a few tries over every cast, whose lines show what Mythos ran into, then it stops
@@ -1310,6 +1306,27 @@ async function mailRun(run, state) {
             if (over()) return true;
         }
         return true;
+    }
+
+    // The ending's list: a row for each part that passed or failed, and one row, naming them, for the parts that
+    // share "the email failed before ...", "not tried yet" or the same words once Mythos has given up
+    function passedRows() {
+        const rows = [];
+        const shared = new Map(); // by kind: its row
+        const share = (kind, st, text) => {
+            const row = shared.get(kind);
+            if (row) { row.label = `${row.label}, ${PART_LABEL[st]}`; row.text = text(true); return; }
+            rows.push(shared.set(kind, { label: PART_LABEL[st], text: text(false) }).get(kind));
+        };
+        for (const st of STEPS) {
+            const end = gaveUp && !good[st] ? gaveUpText(st) : null;
+            const own = good[st] ? partText(st, good[st]) : failed.has(st) ? failedText(st) : null;
+            if (end !== null) share(end, st, () => end);
+            else if (own !== null) rows.push({ label: PART_LABEL[st], text: own });
+            else if (judged.has(st)) share('judged', st, (many) => `${draftStays ? 'in the draft, but ' : ''}the email failed before ${many ? 'these' : 'this'} counted`);
+            else share('untried', st, () => 'not tried yet');
+        }
+        return rows;
     }
 
     // The list's words once Mythos has given up: nothing here hints that a better one exists

@@ -44,7 +44,7 @@ const inventoryUrl = copy('systems/inventory.js', 'inventory.mjs', [
 const dom = new JSDOM('<!doctype html><div id="inventory-container"></div>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
-const { initializeInventory, showServerItem } = await import(inventoryUrl);
+const { initializeInventory, showServerItem, addToInventory } = await import(inventoryUrl);
 
 let granted, toasts;
 async function reset(known = new Set()) {
@@ -62,6 +62,7 @@ async function reset(known = new Set()) {
         for (const a of actions) {
             if (a.type !== 'grant_fact' || known.has(a.fact)) continue;
             known.add(a.fact);
+            window.gameState.globalVariables[`se_intel_${a.fact}`] = true;
             granted.push({ fact: a.fact, source: opts?.source });
             toasts.push(['Noted', a.fact]);
         }
@@ -123,4 +124,32 @@ test('a notes-family item (kept in the notepad, no tray slot) grants its facts t
     showServerItem({ ...notes, type: 'notes', id: 'dana_real_notes' });
     await settle();
     assert.deepEqual(granted.map(g => g.fact), ['danaPet', 'danaStreet']);
+});
+
+const take = (item) => addToInventory({ name: item.name, objectId: `container_${item.id}`, scenarioData: { ...item }, setVisible() {} });
+
+test('a take that gives a fact not held before says so with clue; a second file with the same facts does not', async () => {
+    await reset();
+    assert.equal((await take(notes)).clue, true);
+    assert.equal((await take({ ...notes, id: 'dana_notes_2', name: 'Dana notes again' })).clue, undefined);
+    assert.equal((await take(plain)).clue, undefined);
+});
+
+test('clue also for a notes-family take, and when the server\'s answer sets the fact before the grant', async () => {
+    await reset();
+    assert.equal((await take({ ...notes, type: 'notes', id: 'dana_real_notes' })).clue, true);
+    await reset();
+    globalThis.fetch = async () => ({
+        json: async () => {
+            for (const f of notes.revealsFacts) window.gameState.globalVariables[`se_intel_${f}`] = true;
+            return { success: true };
+        },
+    });
+    assert.equal((await take(notes)).clue, true);
+});
+
+test('no clue when nothing could grant the fact', async () => {
+    await reset();
+    delete window.applyActions;
+    assert.equal((await take(notes)).clue, undefined);
 });

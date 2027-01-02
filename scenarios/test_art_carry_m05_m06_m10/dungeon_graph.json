@@ -1,0 +1,146 @@
+{
+  "scenario": "test_art_carry_m05_m06_m10",
+  "start_room": "link_0",
+  "nodes": [
+    {
+      "id": "link_0",
+      "label": "Link 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "security",
+      "label": "Security office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_1",
+      "label": "Link 2",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "checkpoint",
+      "label": "Checkpoint",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_2",
+      "label": "Link 3",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "serverhall",
+      "label": "Server hallway",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "link_3",
+      "label": "Link 4",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "security_north",
+      "label": "Security office, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "security_south",
+      "label": "Security office, south",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "checkpoint_north",
+      "label": "Checkpoint, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "checkpoint_south",
+      "label": "Checkpoint, south",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "serverhall_north",
+      "label": "Server hallway, north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "serverhall_south",
+      "label": "Server hallway, south",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "link_0",
+      "to": "security",
+      "soft": false
+    },
+    {
+      "from": "link_1",
+      "to": "security",
+      "soft": false
+    },
+    {
+      "from": "link_1",
+      "to": "checkpoint",
+      "soft": false
+    },
+    {
+      "from": "link_2",
+      "to": "checkpoint",
+      "soft": false
+    },
+    {
+      "from": "link_2",
+      "to": "serverhall",
+      "soft": false
+    },
+    {
+      "from": "link_3",
+      "to": "serverhall",
+      "soft": false
+    },
+    {
+      "from": "security",
+      "to": "security_north",
+      "soft": false
+    },
+    {
+      "from": "security",
+      "to": "security_south",
+      "soft": false
+    },
+    {
+      "from": "checkpoint",
+      "to": "checkpoint_north",
+      "soft": false
+    },
+    {
+      "from": "checkpoint",
+      "to": "checkpoint_south",
+      "soft": false
+    },
+    {
+      "from": "serverhall",
+      "to": "serverhall_north",
+      "soft": false
+    },
+    {
+      "from": "serverhall",
+      "to": "serverhall_south",
+      "soft": false
+    }
+  ]
+}

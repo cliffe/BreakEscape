@@ -570,7 +570,7 @@
      "y": 196.0
     },
     {
-     "gid": 965,
+     "gid": 1209,
      "height": 27,
      "id": 26,
      "name": "",
@@ -721,8 +721,8 @@
      "type": "",
      "visible": true,
      "width": 10,
-     "x": 89.6,
-     "y": 78.6
+     "x": 87,
+     "y": 71
     },
     {
      "gid": 834,
@@ -733,8 +733,8 @@
      "type": "",
      "visible": true,
      "width": 15,
-     "x": 98.1,
-     "y": 78.6
+     "x": 95,
+     "y": 71
     },
     {
      "gid": 203,
@@ -759,6 +759,18 @@
      "width": 20,
      "x": 167.5,
      "y": 168.94
+    },
+    {
+     "gid": 847,
+     "height": 14,
+     "id": 41,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 190,
+     "y": 170
     }
    ],
    "opacity": 1,
@@ -891,7 +903,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 41,
+ "nextobjectid": 42,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3324,7 +3336,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 398,
+   "tilecount": 399,
    "tileheight": 60,
    "tiles": [
     {
@@ -5714,6 +5726,12 @@
      "image": "../objects/qdc_lab_desk1.png",
      "imageheight": 43,
      "imagewidth": 58
+    },
+    {
+     "id": 408,
+     "image": "../objects/beanbag_teal_mirrored1.png",
+     "imagewidth": 29,
+     "imageheight": 27
     }
    ],
    "tilewidth": 60

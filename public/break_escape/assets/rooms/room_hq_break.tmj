@@ -601,8 +601,8 @@
      "type": "",
      "visible": true,
      "width": 9,
-     "x": 99.996,
-     "y": 71.92
+     "x": 99,
+     "y": 87
     },
     {
      "gid": 1290,
@@ -699,6 +699,18 @@
      "width": 17,
      "x": 120.0,
      "y": 239.3
+    },
+    {
+     "gid": 847,
+     "height": 14,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 15,
+     "x": 40,
+     "y": 69
     }
    ],
    "opacity": 1,
@@ -798,7 +810,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 33,
+ "nextobjectid": 37,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3231,7 +3243,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 494,
+   "tilecount": 495,
    "tileheight": 60,
    "tiles": [
     {
@@ -6197,6 +6209,12 @@
      "image": "../objects/hq_recorder1.png",
      "imageheight": 9,
      "imagewidth": 16
+    },
+    {
+     "id": 504,
+     "image": "../objects/lw_recycling_bin1.png",
+     "imageheight": 22,
+     "imagewidth": 18
     }
    ],
    "tilewidth": 60

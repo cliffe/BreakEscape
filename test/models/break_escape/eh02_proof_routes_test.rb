@@ -65,9 +65,10 @@ module BreakEscape
       assert lines.empty?, lines.first(12).join("\n")
     end
 
-    test 'self-check: each guest machine has a laptop trick, and it is shut in its own closure' do
+    test 'self-check: each sign-in machine has a laptop trick, and it is shut in its own closure' do
       tricks = ProofRoutes.closures(data).select { |c| c.kind == 'laptop trick used up' }
-      assert_equal 4, tricks.size
+      # Four guest machines and the hotel's bookings laptop
+      assert_equal 5, tricks.size
       no_notes = JSON.parse(JSON.generate(data))
       logins = ProofRoutes.things(no_notes).map { |t| t['obj'] }.select { |o| o['lockType'] == 'login' }
       logins.each { |o| o.delete('codeFoundIn') }

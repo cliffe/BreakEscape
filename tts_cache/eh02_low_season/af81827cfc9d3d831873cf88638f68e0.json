@@ -8,6 +8,6 @@
   "model": "gemini-3.8-flash-tts",
   "scenario": "eh02_low_season",
   "source": "generate",
-  "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:56:29Z"
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:32:44Z"
 }
