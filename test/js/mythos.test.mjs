@@ -96,3 +96,51 @@ test('each spoken step has other wordings, which keep the same blanks and come r
     }
     assert.equal(m.fillLine('trying', { attack: 'A' }, 3), m.fillLine('trying', { attack: 'A' }));
 });
+
+test('people is set only by true, and changes nothing otherwise', () => {
+    assert.equal(m.assistantSettings({ people: true }).people, true);
+    for (const people of [undefined, false, 'yes', 1]) assert.deepEqual(m.assistantSettings({ people }), m.assistantSettings({}));
+});
+
+test('what a role uses it on: both unless people is on and the role lists some', () => {
+    const on = m.assistantSettings({ people: true }), off = m.assistantSettings({});
+    const both = ['machines', 'people'];
+    assert.deepEqual(m.assistantUses(on, { assistantUses: ['people'] }), ['people']);
+    assert.deepEqual(m.assistantUses(on, { assistantUses: ['machines'] }), ['machines']);
+    assert.deepEqual(m.assistantUses(on, { assistantUses: ['people', 'machines'] }), both);
+    for (const role of [undefined, {}, { assistantUses: [] }, { assistantUses: 'people' }, { assistantUses: ['cats'] }])
+        assert.deepEqual(m.assistantUses(on, role), both);
+    assert.deepEqual(m.assistantUses(off, { assistantUses: ['people'] }), both);
+});
+
+test('the uses line, exactly', () => {
+    const line = (start, uses, name = 'Mythos') => m.usesLine({ name, start, uses });
+    assert.equal(line(6400, ['machines']), '6,400 Mythos tokens, for hacking machines only.');
+    assert.equal(line(6400, ['people']), '6,400 Mythos tokens, for social engineering only.');
+    assert.equal(line(3200, ['machines', 'people']), '3,200 Mythos tokens, for machines or people.');
+    assert.equal(line(900, ['people'], 'Kestrel'), '900 Kestrel tokens, for social engineering only.');
+});
+
+test('the question about a person comes from PEOPLE_COSTS, with or without mail', () => {
+    assert.equal(m.peopleMost(true), 1800);
+    assert.equal(m.peopleMost(false), 800);
+    const q = m.personQuestion({ name: 'Mythos', person: 'Ruth', left: 6400, mail: true });
+    assert.deepEqual(q, {
+        text: 'Use Mythos on Ruth? 100 tokens a post it reads (up to 8) and 100 a message it tries (up to 10), so at most 1,800. Sending is free. You have 6,400.',
+        yes: 'Use Mythos', no: 'Not now'
+    });
+    assert.equal(m.personQuestion({ name: 'Mythos', person: 'Ruth', left: 3200, mail: false }).text,
+        "Have Mythos read Ruth's feed? 100 tokens a post, up to 8, so at most 800. You have 3,200.");
+});
+
+test('the lines at a person', () => {
+    const v = { name: 'Mythos', person: 'Ruth' };
+    assert.equal(m.fillLine('onlyMachines', v), 'Your Mythos only hacks machines. You can still write to them yourself.');
+    assert.equal(m.fillLine('onlyMachinesTalk', v), 'Your Mythos only hacks machines. You can still talk to them yourself.');
+    assert.equal(m.fillLine('onlyPeople', v), 'Your Mythos only works on people. You can still hack it yourself.');
+    assert.equal(m.fillLine('needComputer'), 'You need a computer with their feed and your mail.');
+    assert.equal(m.fillLine('needComputerFeed'), 'You need a computer with their feed.');
+    assert.equal(m.fillLine('needsMore', v), "An email to Ruth needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.");
+    assert.equal(m.fillLine('notPerson', v), 'Nothing there for Mythos to work on.');
+    assert.equal(m.MYTHOS_LINES.helpPeople, 'On a person, each post it reads costs 100 tokens (up to 8) and each message it tries 100 (up to 10). Sending is free.');
+});

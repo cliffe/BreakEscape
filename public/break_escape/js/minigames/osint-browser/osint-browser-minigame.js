@@ -406,6 +406,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._rxHover = null;
         this.addressText.textContent = this.address;
         this.main.textContent = '';
+        this._drawn = [];
         this.main.setAttribute('aria-label', this._mainLabel());
         const p = this.place;
         if (!p) {
@@ -718,16 +719,32 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (!this._feedReads) {
             this._feedReads = createFeedReadTracker({
                 isRead: (fact) => feedFactRead(this.globals, fact) || feedFactWithdrawn(this.globals, fact),
-                onRead: (fact) => {
-                    if (feedFactRead(this.globals, fact) || feedFactWithdrawn(this.globals, fact)) return;
-                    writeGlobal(`${FEED_READ_PREFIX}${fact}`, true, { openChat: false });
-                    try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
-                    // the cracker lists its chips from the keyring's cached answer: ask again so a reopened cracker shows this one
-                    try { window.keyring?.refresh?.(); } catch (e) { /* a chip appears on the next refresh */ }
-                }
+                onRead: (fact) => this.markFeedRead(fact)
             });
         }
         return this._feedReads;
+    }
+
+    /** A feed post counts as read (the dwell, or a Mythos Skip that reads the rest at once): se_feed_read_<fact>, once. */
+    markFeedRead(fact) {
+        if (typeof fact !== 'string' || !fact) return;
+        if (feedFactRead(this.globals, fact) || feedFactWithdrawn(this.globals, fact)) return;
+        writeGlobal(`${FEED_READ_PREFIX}${fact}`, true, { openChat: false });
+        try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
+        // the cracker lists its chips from the keyring's cached answer: ask again so a reopened cracker shows this one
+        try { window.keyring?.refresh?.(); } catch (e) { /* a chip appears on the next refresh */ }
+    }
+
+    /** Mythos at a person (systems/mythos-people.js): the blocks with an id on the page, in the order drawn. */
+    drawnBlocks() {
+        return [...(this._drawn || [])];
+    }
+
+    /** Mythos at a person: its strip goes at the foot of the browser, in the layout (it takes its own height). */
+    mountFoot(el) {
+        if (!this.root || !el) return false;
+        this.root.insertBefore(el, this.live || null);
+        return true;
     }
 
     /** Is the browser the thing the player is looking at: top minigame, tab visible? */
@@ -1098,6 +1115,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
 
     _addBlock(parent, block, site) {
         if (!block || !entryShown(block, this.globals)) return;
+        if (block.id) this._drawn?.push(block);
         const wait = this._dealtWaitLine(block);
         if (wait) {
             // Plain text and no feed-read mark: nothing to read, claim or note until the post is here

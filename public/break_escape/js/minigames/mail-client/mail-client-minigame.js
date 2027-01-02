@@ -34,6 +34,7 @@ import { registerOpenClient, notifyAccountCreated } from './mail-notification.js
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { pageString } from '../landing-page-builder/landing-page-model.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
 import {
     resolveAccounts, visibleContacts, emptyMailState, ensureMailbox,
@@ -282,6 +283,30 @@ export class MailClientMinigame extends SocialOverlayScene {
             this.openCompose();
             if (kitId && this.composer) this.composer.attachLinkIfBuilt(kitId);
         }
+        // Attach pressed in a builder opened from the laptop desktop: an email with the page on it.
+        if (this.params.attachPageId) {
+            const pageId = this.params.attachPageId;
+            this.params.attachPageId = null;
+            const kit = (this.config.payloadKit || []).find((k) => k?.kind === 'link' && k.landingPageId === pageId);
+            if (kit) {
+                this.openCompose();
+                this.composer?.attachFromDesktop(kit, this.params.attachTargetId, this.params.attachTargetName);
+                // Keyboard and touch users start inside the email, as with Compose
+                this.composer?.root?.querySelector?.('select, input, textarea, button')?.focus?.();
+            }
+            if (!this.composeOpen) this._sayWhyNoEmail(pageId, kit);
+        }
+    }
+
+    /** No email could be started for an attached page: Mail's notice line says why. */
+    _sayWhyNoEmail(pageId, kit) {
+        const key = !kit ? 'mailNoKit'
+            : !this.account ? 'mailNoAccount'
+            : this._sendCapReached() ? 'mailCapReached' : '';
+        if (!key) return;
+        const page = (this.social.landingPages || []).find((p) => p?.id === pageId);
+        this.notice = pageString(page, key);
+        if (this.noticeEl) this.noticeEl.textContent = this.notice;
     }
 
     /**
@@ -599,7 +624,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._refresh();
         if (hadCompose) this.openCompose({ carryDraft: carry, carriedFrom: carry ? owner : null });
         this._changed({ type: 'account', mailbox: next.mailbox, id: next.id });
-        return true;
+        // With Compose open the old composer has gone: hand back the new one.
+        return (hadCompose && this.composer) || true;
     }
 
     openCreateAccount(accountId) {
@@ -894,6 +920,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             accounts: this.accounts,
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
+            pageText: (page, key) => pageString(page, key),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
@@ -1039,6 +1066,41 @@ export class MailClientMinigame extends SocialOverlayScene {
         try { return evaluateMessage(judged, message, ctx); } catch (err) { console.error('mail meter judge failed:', err); return null; }
     }
 
+    // ── hooks for a program working the mail for the player (Mythos at a person) ──
+
+    /** What the send path would make of this message. No side effects and nothing shown. */
+    judgeDraft(message) {
+        return this._liveJudge(message);
+    }
+
+    /**
+     * Whether a send would go now: { ok, why }. Covers the send cap, a read-only mailbox and a
+     * recipient who has stopped reading (the bridge's lockout, without its alert). The draft's own
+     * blanks are the composer's evaluateGate(). Pass the message, or the open draft's target is used.
+     */
+    canSend(message = null) {
+        const no = (why) => ({ ok: false, why });
+        if (this._sendCapReached()) return no('No more messages can be sent from here.');
+        if (this.params.readOnly === true) return no('This mailbox is read only.');
+        const target = resolveTarget(this.social || {}, message ? message.targetId : this.composer?.target?.id);
+        const svc = typeof window !== 'undefined' ? window.socialInfluence : null;
+        const character = target && target.character;
+        if (typeof character === 'string' && character && typeof svc?.isLockedOut === 'function'
+            && svc.isLockedOut(character, 'email')) {
+            const name = svc.getCharacterConfig?.(character)?.displayName || 'They';
+            return no(`${name} will not read your mail right now.`);
+        }
+        return { ok: true, why: '' };
+    }
+
+    /** Put a status strip at the foot of the mail program; the stylesheet keeps the composer above it. */
+    mountFoot(el) {
+        if (!this.root || !el) return false;
+        this.root.classList.add('mail-client--mythos');
+        this.root.appendChild(el);
+        return true;
+    }
+
     /**
      * A gated-open send (01 §3, N6/N17): the bridge judges the message, writes
      * the Sent record and the delivery job, updates metrics and the attempts
@@ -1047,6 +1109,8 @@ export class MailClientMinigame extends SocialOverlayScene {
      */
     _handleComposeSend(message, composer) {
         if (this._sendCapReached()) return;
+        // News of an earlier email goes, or it heads the result of this one
+        this._clearNotice();
         this.lastComposed = message;
         let sendInfo = null;
         try {
