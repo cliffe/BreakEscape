@@ -46,9 +46,10 @@ function flagged(node, id, out) {
 }
 
 test('no flaggedNote names a member or says what to do with what was found', () => {
+    // "staff" is from the front desk's shared sign-in, "Desk staff": a label, not a person's name.
     const names = new Set(Object.values(scenario.rooms).flatMap((r) => r.npcs || [])
         .flatMap((n) => String(n.displayName || '').split(/[^\p{L}'-]+/u))
-        .filter((w) => w.length > 2 && !/^(the|one|net|mender|mrs|miss|professor|desk|line)$/i.test(w)));
+        .filter((w) => w.length > 2 && !/^(the|one|net|mender|mrs|miss|professor|desk|line|staff)$/i.test(w)));
     assert.ok(names.size >= 8, 'the NPC names were found');
     const notes = flagged(scenario, '?', []);
     assert.ok(notes.length >= 3, 'the flaggedNote lines were found');
