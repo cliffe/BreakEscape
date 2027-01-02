@@ -1,0 +1,25 @@
+{
+  "scenario": "test_ship_crew",
+  "start_room": "crew_floor",
+  "nodes": [
+    {
+      "id": "crew_floor",
+      "label": "Floor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "crew_seated",
+      "label": "Seated",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "crew_floor",
+      "to": "crew_seated",
+      "soft": false
+    }
+  ]
+}

@@ -345,8 +345,9 @@ test('the cut image: origin from the constants, bounds door.y - ROWS_ABOVE to do
     assert.ok(scene.images.includes(parts.top), 'the strip is an image of the scene');
 });
 
-test('cutClearCols is empty and cutKeepCols is [[20,31]] on the seven sloped styles; no other style has either; sd2 is never drawn flipped', () => {
-    const SLOPED = ['sd2', 'eh_lodge_sd2', 'eh_lodge_light_sd2', 'eh_lodge_stone_sd2', 'eh_lodge_iron_sd2', 'eh_lodge_plank_sd2', 'sd2_grey'];
+test('cutClearCols is empty and cutKeepCols is [[20,31]] on the eleven sloped styles; no other style has either; sd2 is never drawn flipped', () => {
+    const SLOPED = ['sd2', 'eh_lodge_sd2', 'eh_lodge_light_sd2', 'eh_lodge_stone_sd2', 'eh_lodge_iron_sd2', 'eh_lodge_plank_sd2', 'sd2_grey',
+        'lth_office', 'lth_steel', 'lth_wood', 'lth_secure'];
     for (const name of SLOPED) {
         assert.deepEqual(ds.DOOR_STYLES[name].side.cutClearCols, [], name);
         assert.deepEqual(ds.DOOR_STYLES[name].side.cutKeepCols, [[20, 31]], name);
