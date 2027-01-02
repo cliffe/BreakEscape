@@ -1,8 +1,8 @@
 require 'test_helper'
 
 module BreakEscape
-  # The ship's favours (FB3). The real mission render and the real server paths: each role can take its gift or stand-in
-  # only after the hand-in, Conor's Wi-Fi box (the Hacker's own device id) can be hidden by either side without the two
+  # The ship's quests and favours. The real mission render and the real server paths: each role can take its gift or
+  # stand-in only after the quest hand-in, three people also have a keepsake favour, Conor's Wi-Fi box (the Hacker's own device id) can be hidden by either side without the two
   # colliding, and the Mythos token settings are in place.
   #
   # Nothing here prints a dealt value or a code.
@@ -11,6 +11,7 @@ module BreakEscape
 
     PATH = BreakEscape::Engine.root.join('scenarios/eh03_dead_reckoning/scenario.json.erb')
     PEOPLE = %w[dev joan conor luis beatrix].freeze
+    FAVOURS = %w[joan luis beatrix].freeze
     BOX = 'kit_rogue_ap'.freeze
     SPOT = 'galley_counter'.freeze
 
@@ -77,14 +78,18 @@ module BreakEscape
       response.successful?
     end
 
-    # Ask, carry the keepsake in, hand it over.
-    def favour(person)
+    # Take the quest on, hold the server's evidence for its steps and report back.
+    def quest(person)
       stand_in(npc(person).first)
-      asked = @game.do_relic_quest_ask!('suspect' => person)
-      assert_equal true, asked[:body][:asked], "#{person}: the favour is asked for"
-      relic = @game.relic_wanted_items(person).first
-      patch_state { |state| (state['inventory'] ||= []) << { 'type' => 'notes', 'id' => relic, 'name' => 'Keepsake' } }
-      assert_equal :ok, @game.do_deduction_quest!('suspect' => person)[:status]
+      patch_state do |state|
+        (state['globalVariables'] ||= {})["pq_#{person}_taken"] = true
+        Array(@data.dig('social', 'deduction', 'quests', person, 'steps')).each do |step|
+          assert_equal 'global', step['kind'], "#{person}: this test only knows how to tick a global step"
+          state['globalVariables'][step['id']] = true
+        end
+      end
+      answer = @game.do_deduction_quest!('suspect' => person)
+      assert_equal :ok, answer[:status], "#{person}: #{answer.dig(:body, :error)}"
       assert_equal true, @game.reload.player_state.dig('globalVariables', "pq_#{person}_handed"), "#{person}: handed in"
     end
 
@@ -118,9 +123,9 @@ module BreakEscape
           build(role)
           item = gift(person, id)
           before = held(id)
-          assert_not take(person, item), "#{person}: refused before the favour"
+          assert_not take(person, item), "#{person}: refused before the hand-in"
           assert_equal before, held(id)
-          favour(person)
+          quest(person)
           assert take(person, item), "#{person}: #{response.body}"
           assert_equal before + 1, held(id), "#{person}: #{id} is in the bag"
         end
@@ -139,7 +144,7 @@ module BreakEscape
 
     test "the Hacker gets Conor's stand-in and never a second box" do
       build('technician')
-      favour('conor')
+      quest('conor')
       assert take('conor', gift('conor', 'gift_prints')), response.body
       assert_equal 1, held(BOX)
 
@@ -157,10 +162,30 @@ module BreakEscape
     test 'another role gets the box after the hand-in, hides it, and a catch made with it holds' do
       build('examiner')
       assert_equal 0, held(BOX)
-      favour('conor')
+      quest('conor')
       assert take('conor', gift('conor', BOX)), response.body
       assert_equal 1, held(BOX)
       hide_and_check_catches
+    end
+
+    FAVOURS.each do |person|
+      test "#{person}: the favour is asked for, and the keepsake they name finishes it" do
+        build('examiner')
+        stand_in(npc(person).first)
+        asked = @game.do_topic_favour_ask!('suspect' => person)
+        assert_equal true, asked[:body][:asked], asked.inspect
+        relic = @game.relic_wanted_items(person).first
+        assert relic, "#{person} names a keepsake"
+        patch_state { |state| (state['inventory'] ||= []) << { 'type' => 'notes', 'id' => relic, 'name' => 'Keepsake' } }
+        assert_equal :ok, @game.do_topic_favour!('suspect' => person)[:status]
+        assert_equal true, @game.reload.player_state.dig('globalVariables', "fav_#{person}_done")
+        assert_not_equal true, @game.player_state.dig('globalVariables', "pq_#{person}_handed"), 'the quest stays open'
+      end
+    end
+
+    test 'Dev and Conor have a quest and no favour' do
+      assert_equal PEOPLE, @data.dig('social', 'deduction', 'quests').keys
+      assert_equal FAVOURS, @data.dig('social', 'deduction', 'favours').keys
     end
 
     test 'every gift drops on a knock-out, and the flask has its own picture' do
@@ -230,9 +255,12 @@ module BreakEscape
       found
     end
 
-    test 'all five say the same sentence for where each keepsake is' do
+    test 'all three say the same sentence for where each keepsake is, and the others never ask' do
       expected = WHERE.values.map { |_, _, words| "#{words} That's where I last saw it." }.sort
-      PEOPLE.each do |person|
+      (PEOPLE - FAVOURS).each do |person|
+        assert_not_includes File.read(PATH.dirname.join("ink/s_#{person}.ink")), 'Where should I look for it?', person
+      end
+      FAVOURS.each do |person|
         compiled = JSON.parse(File.read(PATH.dirname.join("ink/s_#{person}.json"), encoding: 'bom|utf-8'))
         said = strings(compiled)
         assert_includes said, '^Where should I look for it?', person
@@ -241,7 +269,7 @@ module BreakEscape
 
         ink = File.read(PATH.dirname.join("ink/s_#{person}.ink"))
         WHERE.each do |clue, (_, _, words)|
-          assert_match(/pq_#{person}_wants == "#{clue}": [^:\n]+: #{Regexp.escape(words)} That's where/, ink, person)
+          assert_match(/fav_#{person}_wants == "#{clue}": [^:\n]+: #{Regexp.escape(words)} That's where/, ink, person)
         end
       end
       WHERE.each_value do |item, room, _|
@@ -249,53 +277,48 @@ module BreakEscape
       end
     end
 
-    # FR: one aim per person, opened by their yes; the job row (old id, with the reward) and the keepsake row.
-    def favour_aims
-      @data['objectives'].last(PEOPLE.size)
+    def aim(id)
+      @data['objectives'].find { |a| a['aimId'] == id } || flunk("no aim #{id}")
     end
 
     def trigger(id)
       @data['triggers'].find { |t| t['id'] == id } || flunk("no trigger #{id}")
     end
 
-    test 'each favour is its own optional unscored aim, opened by the yes, and closes on a knock-out or a no' do
-      assert_not(@data['objectives'].any? { |a| a['aimId'] == 's_favours' }, 'the old shared aim is gone')
-      assert_equal PEOPLE.map { |p| "s_fav_#{p}" }, favour_aims.map { |a| a['aimId'] }
-      PEOPLE.zip(favour_aims).each do |person, aim|
-        assert_equal ['locked', true, false], aim.values_at('status', 'optional', 'scored'), person
-        assert_equal({ 'globalVariable' => "s_fav_#{person}_agreed" }, aim['unlockCondition'], person)
-        task, item = aim['tasks']
-        assert_equal ["s_favour_#{person}", "s_favitem_#{person}"], [task['taskId'], item['taskId']], person
-        assert_nil item['reward'], "#{person}: the reward sits on the job row"
-        [task, item].each do |row|
-          assert_equal ['manual', 'active', true, false, false],
-                       row.values_at('type', 'status', 'optional', 'scored', 'endingCheck'), person
-          assert_operator row['title'].length, :<=, 40, person
-          assert_equal person, row['lostWhenKO'], person
-          assert_equal({ "s_fav_#{person}_refused" => 'You said no', "pq_#{person}_lost" => 'Too late',
-                         "s_lost_fav_told_#{person}" => 'Too late', 'pq_finale' => 'Too late' },
-                       row['lostWhenGlobal'], person)
-        end
-        assert_operator task['reward'].length, :<=, 60, person
+    def assert_optional_aim(aim, unlock, task_id, person, refused, kind)
+      assert_equal ['locked', true, false], aim.values_at('status', 'optional', 'scored'), person
+      assert_equal({ 'globalVariable' => unlock }, aim['unlockCondition'], person)
+      assert_equal [task_id], aim['tasks'].map { |t| t['taskId'] }, person
+      row = aim['tasks'].first
+      assert_equal ['manual', 'active', true, false, false, kind, person],
+                   row.values_at('type', 'status', 'optional', 'scored', 'endingCheck', 'kind', 'suspect'), person
+      assert_operator row['title'].length, :<=, 40, person
+      assert_operator row['reward'].length, :<=, 60, person
+      assert_equal person, row['lostWhenKO'], person
+      assert_equal({ refused => 'You said no', "pq_#{person}_lost" => 'Too late',
+                     "s_lost_fav_told_#{person}" => 'Too late', 'pq_finale' => 'Too late' },
+                   row['lostWhenGlobal'], person)
+    end
 
-        # The job ticks on the doing; the keepsake on held or handed, but only after the yes (else the aim would show early)
-        assert_equal [{ 'type' => 'complete_task', 'taskId' => task['taskId'] }], trigger("t_fav_job_#{person}")['actions']
-        %W[t_fav_item_#{person} t_fav_item_handed_#{person}].each do |id|
-          assert_equal "globalVars.s_fav_#{person}_agreed === true", trigger(id)['condition'], id
-          assert_equal [item['taskId']], trigger(id)['actions'].map { |a| a['taskId'] }, id
-        end
-        assert_equal [item['taskId'], task['taskId']], trigger("t_fav_yes_#{person}")['actions'].map { |a| a['taskId'] }
-
-        ink = File.read(PATH.dirname.join("ink/s_#{person}.ink"))
-        unlock = "#unlock_task:#{task['taskId']}"
-        ticks, opens = ink.lines.grep(/#(un)?lock_task:|#complete_task:/).partition { |l| l.include?('#complete_task:') }
-        assert_equal 1, opens.count { |line| line.include?(unlock) }, "#{person}: opened by the yes"
-        gives = ink.lines.grep(/#give_item:/).grep_v(/conor_toolbox_key/)
-        assert(gives.all? { |line| line.include?("#complete_task:#{task['taskId']}") }, "#{person}: every gift ticks it")
-        # A job done before the yes still ticks: the task is opened on the same line, just before the tick
-        assert(ticks.all? { |line| line.match?(/#{unlock}\s+#complete_task:#{task['taskId']}/) }, "#{person}: opened, then ticked")
-        refute_includes ink, '#unlock_aim', person
+    test 'each quest and each favour is its own optional unscored aim, opened by the yes' do
+      PEOPLE.each do |person|
+        assert_optional_aim(aim("s_fav_#{person}"), "s_fav_#{person}_agreed", "s_favour_#{person}", person,
+                            "s_fav_#{person}_refused", 'quest')
+        assert_equal ["s_favour_#{person}"], trigger("t_fav_job_#{person}")['actions'].map { |a| a['taskId'] }
+        assert_equal "global_variable_changed:pq_#{person}_handed", trigger("t_fav_job_#{person}")['on']
+        assert_includes File.read(PATH.dirname.join("ink/s_#{person}.ink")), "#quest:#{person}", person
       end
+      FAVOURS.each do |person|
+        assert_optional_aim(aim("s_gift_#{person}"), "fav_#{person}_taken", "s_favitem_#{person}", person,
+                            "fav_#{person}_refused", 'favour')
+        assert_equal ["s_favitem_#{person}"], trigger("t_fav_item_#{person}")['actions'].map { |a| a['taskId'] }
+        assert_equal "global_variable_changed:fav_#{person}_done", trigger("t_fav_item_#{person}")['on']
+        ink = File.read(PATH.dirname.join("ink/s_#{person}.ink"))
+        assert_includes ink, "#favour_ask:#{person}", person
+        assert_includes ink, "#favour:#{person}", person
+      end
+      assert_equal PEOPLE.size + FAVOURS.size,
+                   @data['objectives'].count { |a| a['aimId'].match?(/\As_(fav|gift)_/) }
     end
 
     def pc_triggers(node = @data, found = [])
@@ -319,8 +342,9 @@ module BreakEscape
       assert_equal [], items.reject { |i| i['type'] == 'text_file' }.map { |i| i['id'] || i['name'] }
     end
 
-    test 'the favour tasks do not change the possible score' do
-      totals = [@data, @data.merge('objectives' => @data['objectives'][0...-PEOPLE.size])].map do |data|
+    test 'the quest and favour tasks do not change the possible score' do
+      without = @data['objectives'].reject { |a| a['aimId'].match?(/\As_(fav|gift)_/) }
+      totals = [@data, @data.merge('objectives' => without)].map do |data|
         game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
                             scenario_data: data.deep_dup)
         [game.total_tasks, game.total_aims]

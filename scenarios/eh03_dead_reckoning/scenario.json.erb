@@ -2909,11 +2909,11 @@ end
       "tasks": [ <%= { 'taskId' => 's_rite_held', 'title' => 'The rite stopped', 'type' => 'manual', 'status' => 'active', 'scored' => false }.merge(v_signed_title.call('The rite stopped')).to_json %> ] },
 <%# Quests: one aim per person, opened by the yes (s_fav_<s>_agreed), showing the reward before the work. Favours: one
     aim each for Joan, Luis and Beatrix, opened when they name the keepsake. Same words whoever is dealt. Unscored. %>
-<% v_fav_aims = [['dev', 'Dev', 'Set his course in the autopilot', 'PIN cracker, or a hip flask if you have a cracker'],
-                 ['joan', 'Joan', 'Take the governor off the engine', 'Keylogger, or a first-aid kit if you have a keylogger'],
-                 ['conor', 'Conor', 'Move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
-                 ['luis', 'Luis', 'Tip the pail over the stern', v_favour_mythos ? '1,400 Mythos tokens' : 'A sponge cake'],
-                 ['beatrix', 'Beatrix', 'Post her photo and map', 'Lock picks, or a pizza if you have picks']].each_with_index.map do |(s, name, job, reward), i|
+<% v_fav_aims = [['dev', 'Dev', 'Set his course', 'PIN cracker, or a hip flask if you have a cracker'],
+                 ['joan', 'Joan', 'Take off the governor', 'Keylogger, or a first-aid kit if you have a keylogger'],
+                 ['conor', 'Conor', 'Move the radio off 16', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
+                 ['luis', 'Luis', 'Tip the pail over', v_favour_mythos ? '1,400 Mythos tokens' : 'A sponge cake'],
+                 ['beatrix', 'Beatrix', 'Post photo and map', 'Lock picks, or a pizza if you have picks']].each_with_index.map do |(s, name, job, reward), i|
      # s_lost_fav_told_[id] keeps "Too late" after a later knock-out clears pq_[id]_lost.
      lost = { 'lostWhenKO' => s, 'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', "s_lost_fav_told_#{s}" => 'Too late', 'pq_finale' => 'Too late' } }
      { 'aimId' => "s_fav_#{s}", 'title' => "Quest for #{name}", 'description' => "What #{name} asked you to do. Tell #{v_fav_obj.fetch(s)} when it's done.",

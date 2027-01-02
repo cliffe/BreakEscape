@@ -105,15 +105,18 @@ module BreakEscape
       game.scenario_data['rooms'].find { |_id, r| Array(r['npcs']).any? { |n| n['id'] == npc_id } }&.first
     end
 
-    # The errand, through the real routes: they ask in person, the player holds the relic they named, hands it over.
+    # The quest, through the real routes: taken on, the server holds its steps' evidence, reported back.
     def run_errand(game, suspect)
       game.player_state['currentRoom'] = room_of(game, suspect)
       game.player_state['encounteredNPCs'] = (Array(game.player_state['encounteredNPCs']) + [suspect]).uniq
-      assert_equal true, game.do_relic_quest_ask!('suspect' => suspect)[:body][:asked], 'the errand is asked for'
-      clue = TopicClues.wanted_relic(game.scenario_data, suspect)
-      id = TopicClues.relic_for(game.scenario_data, clue)['items'].first
-      game.player_state['inventory'] = [{ 'id' => id, 'type' => id, 'name' => id, 'scenarioData' => { 'id' => id, 'type' => id } }]
-      assert_equal :ok, game.do_deduction_quest!('suspect' => suspect)[:status], 'the hand-in is taken'
+      globals = (game.player_state['globalVariables'] ||= {})
+      globals["pq_#{suspect}_taken"] = true
+      Array(game.scenario_data.dig('social', 'deduction', 'quests', suspect, 'steps')).each do |step|
+        assert_equal 'global', step['kind'], 'this test only knows how to tick a global step'
+        globals[step['id']] = true
+      end
+      answer = game.do_deduction_quest!('suspect' => suspect)
+      assert_equal :ok, answer[:status], "the hand-in is taken: #{answer.dig(:body, :error)}"
       assert_includes game.send(:deduction_quests_handed), suspect, 'the errand is handed in'
     end
 
