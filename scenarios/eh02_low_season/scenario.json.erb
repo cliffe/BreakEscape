@@ -1746,8 +1746,9 @@ v_objs = {
                    'decoys' => [v_decoy.call('screen_watch', "Anyone on the Wi-Fi may be able to watch this laptop's screen as it is sent.",
                                              'Nobody was connected to its remote screen, so no picture was crossing the Wi-Fi.')] }
                ]).merge('codeFoundIn' => ['case_label'])),
-    # Relics (review C1): the glass-fronted bookcase, open to anyone.
-    v_box.call('safe', 'lounge_bookcase', 'Glass-fronted bookcase', 'bookcase2', 17.2, 2.0,
+    # Relics (review C1): the glass-fronted bookcase, open to anyone. Solid on the room map (room_eh02_lounge's
+    # collision rectangle): move the two together, and keep a tile of floor clear before the east door.
+    v_box.call('safe', 'lounge_bookcase', 'Glass-fronted bookcase', 'bookcase2', 15.7, 2.0,
                'A bookcase with glass doors. More sea things than books. The doors are not locked.',
                [v_relic.call('relic_chart', 'Old chart of the bay', 'A sea chart of the bay, the paper brown at the edges.'),
                 v_relic.call('relic_amphora', 'Clay pot from the seabed', 'A clay pot with barnacles still on it, raised from the seabed.')]),
@@ -1869,7 +1870,9 @@ v_objs = {
                 'affordance' => { 'satisfies' => %w[rest social], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
                                   'useFrom' => { 'dx' => 0, 'dy' => 0.3 }, 'seat' => 'stay' } }, 6.14, 3.5),
     # Zadok's seat. After the last bell he has gone home (Z8, unvoiced text).
-    v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
+    # A chair the game can seat him on (a stool is not a seat, so he stood beside it). North-facing: the home prop has no
+    # affordance, so he must face the object's top left from his feet.
+    v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's chair", 'takeable' => false, 'sprite' => 'aw_chair_north_slate1',
                 'observations' => "Old and wobbly. Nobody else sits on it.",
                 'observationVariants' => [{ 'condition' => 'globalVars.pq_last_bell === true',
                                             'value' => "Zadok's seat is empty. He's gone home." },
@@ -1878,9 +1881,9 @@ v_objs = {
                                             'value' => "Zadok's seat is empty. He's gone home." },
                                           # Colin's favour: the player sent him home.
                                           { 'condition' => 'globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true',
-                                            'value' => "Zadok's stool. Empty. His tea has gone cold on the windowsill." }],
-                # Colin's favour: once Zadok is sent home his book lies on the stool. It holds his three stories, so
-                # reading it counts as hearing them (every role). Once he is back on the stool, the book is with him.
+                                            'value' => "Zadok's chair. Empty. His tea has gone cold on the windowsill." }],
+                # Colin's favour: once Zadok is sent home his book lies on the chair. It holds his three stories, so
+                # reading it counts as hearing them (every role). Once he is back on the chair, the book is with him.
                 'text' => '',
                 # One variant per way (conditions only join with &&): never fetched back, or gone again at the squall or the last bell.
                 'textVariants' => ['globalVars.v_sq_colin_fixed !== true', 'globalVars.doom_threshold_squall === true', 'globalVars.pq_last_bell === true'].map { |gone|

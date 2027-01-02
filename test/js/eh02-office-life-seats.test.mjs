@@ -1,14 +1,19 @@
 // Innsmouth (eh02_low_season) office life: a person who should sit at a prop does. The seat
 // question goes to the game's own functions (approachTarget, facePointFor, seatSpec,
 // staticFacesToward, NEAR_CHAIR). Geometry only: no walkability, so the live replay still
-// has to show it. Run: node test/js/eh02-office-life-seats.test.mjs
+// has to show it. The last tests drive seating.js's updateSeatedNPC itself for every person at every
+// prop they can use. Run: node test/js/eh02-office-life-seats.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { renderScenario } from './helpers/mapping-sim.mjs';
 
-globalThis.window = globalThis.window || {};
-const { seatSpec, facePointFor, staticFacesToward, NEAR_CHAIR } =
+globalThis.window = globalThis;
+window.matchMedia = () => ({ matches: false });
+window.eventDispatcher = { emit() {} };
+window.game = { textures: { get: () => ({ has: () => true }) } };
+const { seatSpec, facePointFor, staticFacesToward, updateSeatedNPC, NEAR_CHAIR } =
     await import('../../public/break_escape/js/systems/seating.js');
 const { approachTarget } = await import('../../public/break_escape/js/systems/npc-needs.js');
 
@@ -173,4 +178,124 @@ test('test missions: no static chair at a sitting prop is refused for facing the
         }
     }
     assert.deepEqual(faults, []);
+});
+
+/** A minimal NPC behaviour whose body's feet are at `feet` (as tmp m2_sofa/sofa_probe.mjs). */
+function standingNPC(id, roomId, feet) {
+    const body = { enable: true, immovable: false, width: 10, height: 6, offset: { x: 0, y: 0 }, velocity: { x: 0, y: 0 },
+        checkCollision: { none: false }, position: { x: 0, y: 0, copy() {} }, prev: { copy() {} }, prevFrame: { copy() {} },
+        setSize(w, h) { this.width = w; this.height = h; return this; },
+        setOffset(x, y) { this.offset.x = x; this.offset.y = y; return this; },
+        setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; return this; }, updateFromGameObject() {}, updateCenter() {} };
+    const sprite = { x: feet.x - 5, y: feet.y - 3, visible: true, alpha: 1, body, active: true, scaleX: 1, scaleY: 1,
+        displayOriginX: 0, displayOriginY: 0, texture: { key: 'stub_npc' }, frame: { name: 'x' },
+        anims: { isPlaying: false, stop() {} },
+        setVisible() { return sprite; }, setAlpha() { return sprite; }, setCrop() { return sprite; },
+        setFrame(n) { sprite.frame.name = n; }, setDepth(d) { sprite.depth = d; return sprite; },
+        setPosition(x, y) { sprite.x = x; sprite.y = y; return sprite; } };
+    body.reset = (x, y) => { sprite.x = x; sprite.y = y; };
+    return { npcId: id, sprite, config: { patrol: {} }, roomId, playAnimation() {}, _freshDone: true };
+}
+
+/** Every chair drawn in a room as the game's room objects: a scenario chair takes over one map item of
+ *  its picture (rooms.js item pool), and the map's other chairs stay. */
+function roomChairs(room) {
+    const own = (room.objects || []).map(o => { const i = placed(o); return i && { ...i, id: o.id }; }).filter(Boolean);
+    const claims = own.map(i => i.key);
+    const map = mapItems(room.type).filter(i => !(claims.includes(i.key) && claims.splice(claims.indexOf(i.key), 1)));
+    return Object.fromEntries([...own, ...map].filter(i => seatOf(i)).map((i, n) => {
+        const objectId = i.id || `${i.key}_${n}`;
+        return [objectId, { x: i.x, y: i.y, width: i.width, height: i.height, depth: 10, active: true, objectId,
+            id: objectId, texture: { key: i.key }, name: i.key }];
+    }));
+}
+
+/** Runs updateSeatedNPC for one person stopped at `feet` until any walk onto a chair is over. */
+function drive(npc, roomId, room, prop, feet, stop) {
+    const chairs = roomChairs(room);
+    const box = placed(prop) || { x: feet.x, y: feet.y, width: 0, height: 0 };
+    const obj = Object.assign(chairs[prop.id] || { id: prop.id, roomId, x: box.x, y: box.y }, { affordance: prop.affordance });
+    const b = standingNPC(npc.id, roomId, feet);
+    const ns = { npcId: npc.id, home: { ...feet, roomId }, ...(stop === 'post'
+        ? { mode: 'idle', atPost: true }
+        : { mode: 'job', atPost: false, job: { kind: 'use', phase: 'using', targetId: prop.id,
+            need: [].concat(prop.affordance.satisfies)[0] } }) };
+    Object.assign(window, { rooms: { [roomId]: { objects: chairs } }, pathfindingManager: null,
+        npcManager: { getNPC: () => npc }, npcBehaviorManager: { getBehavior: () => b },
+        npcNeedsSystem: { states: new Map([[npc.id, ns]]), clockMs: 0, _log: () => {},
+            world: { npcStatus: () => ({}), getObject: () => obj, inChatWith: () => false } } });
+    updateSeatedNPC(b, null);
+    for (let i = 0; i < 400 && b._seatMove; i++) {
+        b.sprite.x += b.sprite.body.velocity.x / 60;
+        b.sprite.y += b.sprite.body.velocity.y / 60;
+        updateSeatedNPC(b, null);
+    }
+    return b._seat || null;
+}
+
+/** Every [person, room id, room, prop, stand point, 'job' | 'post'] Innsmouth office life allows. */
+function uses(scenario) {
+    const out = [];
+    const people = Object.values(scenario.rooms).flatMap(r => r.npcs || []).filter(n => n.needs);
+    for (const [roomId, room] of Object.entries(scenario.rooms)) {
+        for (const prop of room.objects || []) {
+            if (!prop.affordance?.satisfies) continue;
+            const box = placed(prop);
+            if (!box) continue;   // the window: placed by the map, a standing prop
+            const points = standPoints(prop, box, [1]);
+            const wants = [].concat(prop.affordance.satisfies);
+            for (const npc of people) {
+                const post = npc.needsHome === prop.id;
+                if (post) out.push([npc, roomId, room, prop, points[0], 'post']);
+                if (!wants.some(w => w in npc.needs)) continue;
+                if (npc.needsRooms && !npc.needsRooms.includes(roomId)) continue;
+                for (const p of points) out.push([npc, roomId, room, prop, p, 'job']);
+            }
+        }
+        // A home prop with no affordance (a stool to sit on)
+        for (const npc of people) {
+            const prop = (room.objects || []).find(o => o.id === npc.needsHome && !o.affordance);
+            if (!prop) continue;
+            const box = placed(prop);
+            out.push([npc, roomId, room, { ...prop, affordance: {} },
+                { x: box.x + box.width / 2, y: box.y + box.height }, 'post']);
+        }
+    }
+    return out;
+}
+
+test('driven: everyone sits at every sitting prop and stands at every standing one', () => {
+    const all = uses(scenario());
+    const faults = [];
+    for (const [npc, roomId, room, prop, feet, stop] of all) {
+        const seat = drive(npc, roomId, room, prop, feet, stop);
+        const name = `${npc.id} at ${prop.id} (${stop}, ${Math.round(feet.x)},${Math.round(feet.y)})`;
+        if (STANDING.has(prop.id)) { if (seat) faults.push(`${name}: sat down`); }
+        else if (!seat) faults.push(`${name}: stands`);
+        else if (seatOf({ key: prop.sprite || prop.type }) && seat.chair.objectId !== prop.id) {
+            faults.push(`${name}: sat on ${seat.chair.objectId}`);
+        }
+    }
+    const sat = [...new Set(all.map(u => u[3].id))];
+    for (const id of ['sofa_book', 'colin_chair', 'kitchen_stool', 'rhys_table', 'zadok_seat']) {
+        assert.ok(sat.includes(id), `${id} was driven`);
+    }
+    assert.deepEqual(faults, []);
+});
+
+test('driven: the kitchen chair seats its user facing the counter', () => {
+    const chair = uses(scenario()).filter(u => u[3].id === 'kitchen_stool');
+    assert.ok(chair.length >= 4, 'several people use the kitchen chair');
+    for (const [npc, roomId, room, prop, feet, stop] of chair) {
+        const seat = drive(npc, roomId, room, prop, feet, stop);
+        assert.equal(seat?.facing, 'north', `${npc.id}`);
+    }
+});
+
+test('driven: Zadok stood beside the old stool', () => {
+    const old = scenario();
+    const stool = find(old, 'zadok_seat');
+    stool.sprite = 'eh_lodge_stool';
+    const [npc, roomId, room, prop, feet, stop] = uses(old).find(u => u[3].id === 'zadok_seat');
+    assert.equal(drive(npc, roomId, room, prop, feet, stop), null);
 });
