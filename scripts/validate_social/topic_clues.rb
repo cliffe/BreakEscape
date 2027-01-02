@@ -358,10 +358,11 @@ module ValidateSocial
 
     # Whether a route the server itself runs or checks gives the plain fact: an NPC's own ink tag, a server-run action
     # list, a flag reward, an item's revealsFacts (not one given by a timer or triggerOnInteract), a post on a phone feed.
-    def self.server_grants?(d, fid)
+    # `listed: false` for a plain fact that is no opener or story mark: the server ignores its ink tag and grant actions.
+    def self.server_grants?(d, fid, listed: true)
       tag = /#\s*grant_fact\s*:\s*#{Regexp.escape(fid)}(?![A-Za-z0-9_])/
-      return true if d.npcs.any? { |n| ValidateSocial::Deduction.story_source(d, n['storyPath']).match?(tag) }
-      return true if grant_action?([d.json.dig('social', 'deduction'), d.json['doom']], fid)
+      return true if listed && d.npcs.any? { |n| ValidateSocial::Deduction.story_source(d, n['storyPath']).match?(tag) }
+      return true if listed && grant_action?([d.json.dig('social', 'deduction'), d.json['doom']], fid)
 
       rewards = []
       ValidateSocial::Deduction.each_hash(d.json) { |h| rewards << h['flagRewards'] if h.key?('flagRewards') }
