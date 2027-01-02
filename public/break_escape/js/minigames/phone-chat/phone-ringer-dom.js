@@ -167,15 +167,16 @@ export function installPhoneRinger(win = window) {
      * Host phone open on a different contact, with a choice menu showing or a line still typing.
      * The call still rings inside the phone; opening waits (phone-ringer.js PHONE_MENU_HOLD_MS).
      * Once the player has picked a reply during the hold, wait only while that reply is typing:
-     * a new menu after the reply does not keep the call held.
+     * a new menu after the reply does not keep the call held. A call the player answered
+     * (answeredByPlayer) is never held by a menu, only by a typing line or a reply in flight.
      */
-    const phoneMenuHold = (npcId) => {
+    const phoneMenuHold = (npcId, answeredByPlayer) => {
         const phone = hostPhone(npcId);
         if (!phone) return false;
         const thread = phone.currentNPCId;
         if (!thread || thread === npcId) return false;
         try {
-            if (phone.incomingCallHoldChose?.() === true) {
+            if (answeredByPlayer || phone.incomingCallHoldChose?.() === true) {
                 if (typeof phone.incomingCallReplyBusy === 'function') {
                     return phone.incomingCallReplyBusy() === true;
                 }
@@ -321,6 +322,7 @@ export function installPhoneRinger(win = window) {
             forced: !!view.forced,
             connecting: !!view.connecting,
             menuHold: !!view.menuHold,
+            typingOnly: !!view.typingOnly,
             onAnswer: () => win.phoneRinger?.answer(view.npcId),
             onDecline: () => win.phoneRinger?.decline(view.npcId),
             // A3 R1 m3: an answered call that has not opened yet can still be hung up from hold
