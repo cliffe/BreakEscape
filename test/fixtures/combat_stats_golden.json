@@ -925,8 +925,10 @@
     }
    },
    "defaultNpcs": [
+    "v_booking_admin",
     "v_deep_1",
     "v_deep_2",
+    "v_frontdesk",
     "v_handler",
     "v_handler_here",
     "v_housekeeper",
