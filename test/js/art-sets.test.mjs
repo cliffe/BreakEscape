@@ -435,7 +435,7 @@ for (const [m, { sets, rooms, type }] of Object.entries(SWITCHED)) {
 test('m04_critical_failure: asks for its nine angled-wall sheets, by its room types, and nothing else', { skip }, () => {
     const sc = rendered.m04_critical_failure;
     const want = setFiles('m04_side_walls');
-    assert.equal(want.length, 9);
+    assert.equal(want.length, 15);   // nine sheets, then the operations office's six clutter images
     // the bootstrap carries room types, so a game saved before the sheets existed asks for them too
     for (const view of [bootstrapOf(sc), sc]) {
         assert.deepEqual(art.artSetsForScenario(view), ['m04_side_walls']);
