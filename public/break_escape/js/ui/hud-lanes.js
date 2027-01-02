@@ -825,6 +825,9 @@ const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#hud-torch-bu
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
 const DOOM_CARD = '.doom-card.doom-card--on';
+// The strip that shows while the assistant reads mail, and its finished line (systems/mythos-mailbox.js). It places
+// itself under the top controls, never by the lanes, so measuring it cannot make the two creep down the page.
+const MAILBOX_BOX = '[data-mythos-mailbox]';
 const DOOM_DELTA = '#doom-bar:not(.doom-bar--rail) .doom-delta.doom-delta--show';
 const RAIL_DELTA = '#doom-bar.doom-bar--rail .doom-delta.doom-delta--show';
 // The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
@@ -903,6 +906,13 @@ export function measureHud(doc = document, win = window) {
   if (delta && delta.top < vh / 2) {
     topBarBottom = Math.max(topBarBottom, delta.bottom);
     topBoxes.push({ left: delta.left, top: delta.top, right: delta.right, bottom: delta.bottom });
+  }
+  // The mail strip: with nothing open, messages start under it, never over its Skip, Stop or X. Over a panel the
+  // toast block finds its own place (placeNotifyBlock).
+  const mail = panelOpenIn(doc, win) ? null : shownRect(doc.querySelector(MAILBOX_BOX));
+  if (mail && mail.top < vh / 2) {
+    topBarBottom = Math.max(topBarBottom, mail.bottom);
+    topBoxes.push({ left: mail.left, top: mail.top, right: mail.right, bottom: mail.bottom });
   }
   const dockTop = dockTopOf(doc, vh);
   // A wide screen with the phone open: toasts and phone texts stay right of the phone, clear of
@@ -3010,7 +3020,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const fight = column && !bossShort && !panelOpen && !!doc.body?.classList.contains(FIGHT_CLASS) && !dialogLayerOpen(doc, win);
   m.fightColumn = fight ? fightColumnWidth(m.vw, m.notifyWidth / 600) : 0;
   // Before the toasts are measured, so their heights are the slim ones
-  const tideShort = column && !bossShort && !fight && !panelOpen && !!shownRect(doc.querySelector(TIDE_BAR_ON))
+  // (the mail strip leaves as little room as the tide bar, so the toasts under it are slim too)
+  const tideShort = column && !bossShort && !fight && !panelOpen
+    && (!!shownRect(doc.querySelector(TIDE_BAR_ON)) || !!shownRect(doc.querySelector(MAILBOX_BOX)))
     && !shownRect(doc.querySelector(DOOM_CARD));
   if (doc.body && doc.body.classList.contains(TIDE_SHORT_CLASS) !== tideShort) doc.body.classList.toggle(TIDE_SHORT_CLASS, tideShort);
   // The caption is the column's width in a fight; back to the stylesheet's after

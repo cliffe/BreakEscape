@@ -347,27 +347,27 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player.
 - **Use / skip**: people with a feed and an email address. Never says who is guilty. Refusals never test who can be caught.
 - **Rules**: owner, 1 Jan 12:45 and 12:49, then the token split in M3.
-- **Set**: `networkView.assistant.people: true`; feed in `social.osint` profile with `npc`; mail contact's `targetId`. Branch `hack1/people`. No mission sets `people` until M10 is on main.
-- **Status**: built, landing (#1445), switched off.
+- **Set**: `networkView.assistant.people: true`; feed in `social.osint` profile with `npc`; mail contact's `targetId`. For a Con Artist whose Mythos works on people only, the mission needs at least four people Mythos can email.
+- **Status**: on main, switched off: no mission sets `people` yet.
 
 ### M9 Hints on objects
 - **Does**: arm Mythos and tap a locked door, box, pad or reader: one or two plain lines say what kind of lock it is and where to look for what opens it (for a lockpick, the room of the person whose favour gives one). Locks it can speak about get purple corner brackets, and the Notebook keeps one entry per lock. Teaches the player to identify a control before choosing how to get past it.
 - **Use / skip**: on in every mission that sets `networkView.assistant`. Use `mythosHint: false` on a lock the player should work out alone.
 - **Rules**: one layer only; must say more than the free "it's locked" (1 Jan 14:55). Costs 100 tokens, asked once with the balance shown; asking again about the same lock is free, and so is a lock the player can already open or one with nothing useful to add or where Mythos can't tell where the code is kept. Not all-knowing: each hint names a source the player could have checked; the person's room is the one exception. A person not yet met and a room not yet entered aren't named. No codes, passwords, keys, guilt or what a clue points to. Every role. Only key, PIN, password and badge locks get hints.
 - **Set**: lock `mythosHint: false`; `networkView.assistant.hintGivers` (`giver`, `item`, `how`: favour, ask or copy, `roles`, `favour`, `opens`, `openedBy`, `closedBy`). In a mission with `playerRoles`, a hint names a person only through this list, unless they have been knocked out. README; example `test_mythos_hints`.
-- **Status**: built, landing (#1464), not on main yet.
+- **Status**: on main.
 
 ### M10 Clues from Mythos are hearsay
 - **Does**: a clue Mythos gets directly, from a person's posts or from their mail, goes in the casebook as an unconfirmed Mythos note. From mail: once the player has a session on a machine, or has got into a mail account, Mythos can read its unread messages. Teaches that what an AI tells you needs checking at the source.
 - **Use / skip**: comes with M8 in a case mission. Posts need a feed tied to a person; mail needs accounts the player can get into.
 - **Rules**: owner, 1 Jan ~15:10: Mythos's first such clue is always right; later ones are wrong one time in five; all its other advice is always right. Asking a person or reading the original settles it. No second route is required for such clues (15:11). No scoring change approved. The server makes the pick and keeps it, so a reload never changes it. Posts and mail share one count.
-- **Set**: no setting of its own: `networkView.assistant.people: true` and a case. Posts: `npc` on a `social.osint` profile. Mail: `accountIds` on mail devices, or `mythosReads` on a sign-in PC; reading costs 100 tokens a message, at most 8. Examples `test_mythos_hearsay`, `test_mythos_mail` (on the branches).
-- **Status**: built, landing, not on main yet. Posts: #1469. Mail: branch `hack1/accounts-page`, no pull request yet.
+- **Set**: no setting of its own: `networkView.assistant.people: true` and a case. Posts: `npc` on a `social.osint` profile. Mail: `accountIds` on mail devices, or `mythosReads` on a sign-in PC; reading costs 100 tokens a message, at most 8. Each message Mythos may read needs `unread: true`. Examples `test_mythos_hearsay`, `test_mythos_mail`.
+- **Status**: on main, switched off: no mission sets `people` yet.
 
 ### M11 Early-catch reward for clues from Mythos
 - **Rules**: clues that only came from Mythos don't count towards the early unmasking reward until the player confirms them another way (1 Jan, evening).
 - **Set**: nothing.
-- **Status**: built, landing with M10, not on main yet.
+- **Status**: on main, with M10.
 
 ---
 

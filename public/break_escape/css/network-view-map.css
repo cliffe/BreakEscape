@@ -723,6 +723,11 @@
     border-radius: 0;
 }
 
+/* "Read its mail" sits beside the assistant's button: one auto margin pushes the pair */
+.network-view-minigame .nv-hail + .nv-hail {
+    margin-left: 0;
+}
+
 .network-view-minigame .nv-hail + .nv-run {
     margin-left: 0;
 }
