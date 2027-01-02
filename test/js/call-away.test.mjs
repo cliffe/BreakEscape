@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import NPCEventDispatcher from '../../public/break_escape/js/systems/npc-events.js';
 import {
-    CallAwaySystem, decide, canCallAway, installCallAway, WAIT_MS, NO_JOB_MS, LOST_RETURN_MS
+    CallAwaySystem, decide, canCallAway, installCallAway, WAIT_MS, NO_JOB_MS, LOST_RETURN_MS, BUSY_MAIL_MS
 } from '../../public/break_escape/js/systems/call-away.js';
+import { MailScheduler } from '../../public/break_escape/js/systems/mail-scheduler.js';
 
 const record = (id) => ({ id, roomId: 'office', needsHome: `${id}_pc`, needs: { called_away: {} } });
 const state = () => ({
@@ -539,3 +540,122 @@ for (const st of ['ko', 'gone', 'hostile']) {
         });
     }
 }
+
+// ---- The email route: a landed marked ask, once the reply job is done ----
+
+const BUSY = "Can't get away just now, sorry.";
+const SOCIAL = {
+    templates: { ask_visit: { id: 'ask_visit', part: 'ask', callAway: true }, ask_open: { id: 'ask_open', part: 'ask' } },
+    phishTargets: [{ id: 'hana_mail', inRoom: 'hana', address: 'hana@example.test', replies: { busy: BUSY } }]
+};
+
+function mailSetup() {
+    const h = setup();
+    let clock = 5000;
+    const scenario = { social: SOCIAL };
+    const mail = new MailScheduler({ now: () => clock, scenario, writeGlobal: () => {} });
+    mail.active = true;
+    mail.onEvent((event, data) => h.dispatcher.emit(event, data));
+    h.sys.env.mail = () => mail;
+    h.sys.env.scenario = () => scenario;
+    const send = (id, { ask = 'ask_visit', landed = true } = {}) => mail.addMessage('box', {
+        id, folder: 'sent', fromAccount: 'box', thread: 'hana_mail:box', targetId: 'hana_mail',
+        subject: 'Hello', templates: { ask }, body: 'x', landed
+    });
+    const reply = (msgId, text = 'OK') => mail.scheduleTextJob({ targetId: 'hana_mail', accountId: 'box', msgId, text, delayMs: 0 });
+    const deliver = () => { clock += BUSY_MAIL_MS; mail.tick(clock); };
+    const busyMails = () => mail.state.mailboxes.box.messages.filter(m => m.folder === 'inbox' && m.body === BUSY);
+    return Object.assign(h, { mail, send, reply, deliver, busyMails });
+}
+
+test('email: a landed marked send calls them once the reply job is done', () => {
+    for (const kind of ['text', 'ink']) {
+        const h = mailSetup();
+        h.send('s1');
+        if (kind === 'text') h.reply('s1');
+        else { h.mail.registerKind('ink', () => true); h.mail.addJob({ kind: 'ink', msgId: 's1' }, 0); }
+        assert.equal(h.sys.stateFor('hana'), null, 'nothing before they have read it');
+        h.deliver();
+        assert.equal(h.sys.stateFor('hana').via, 'email', kind);
+        assert.deepEqual(h.sets, [['hana', 0]]);
+        h.deliver();
+        assert.equal(h.busyMails().length, 0, 'they went: no busy mail');
+    }
+});
+
+test('email: an unopened, refused or unmarked send starts nothing', () => {
+    for (const over of [{ landed: false }, { landed: null }, { ask: 'ask_open' }]) {
+        const h = mailSetup();
+        h.send('s1', over);
+        h.reply('s1', '');
+        h.deliver();
+        assert.equal(h.sys.stateFor('hana'), null);
+        assert.deepEqual(h.sets, []);
+        assert.equal(h.lines.length, 0);
+    }
+});
+
+test('email: busy sends replies.busy back once, and a replayed job adds nothing', () => {
+    const h = mailSetup();
+    h.world.set('hana', { state: 'busy', why: 'scripted' });
+    h.send('s1');
+    h.reply('s1');
+    h.deliver();
+    oneLine(h, 'busy', 'busy');
+    assert.equal(h.lines[0].via, 'email');
+    h.reply('s1');      // replayed while the busy mail is still pending
+    h.deliver();
+    h.reply('s1');      // and again with it in the saved mail
+    h.deliver();
+    h.deliver();
+    assert.equal(h.busyMails().length, 1);
+    assert.equal(h.busyMails()[0].subject, 'Re: Hello');
+    assert.equal(h.lines.length, 1);
+
+    // A later send is its own question
+    h.send('s2');
+    h.reply('s2');
+    h.deliver();
+    h.deliver();
+    assert.equal(h.busyMails().length, 2);
+});
+
+test('email: the 20 s wait and a stopped trip are answered by mail too', () => {
+    const waited = mailSetup();
+    waited.world.set('hana', { state: 'busy', why: 'desk-phone' });
+    waited.send('s1');
+    waited.reply('s1');
+    waited.deliver();
+    assert.equal(waited.busyMails().length, 0);
+    waited.wait(1000);
+    waited.wait(WAIT_MS);
+    waited.deliver();
+    assert.equal(waited.busyMails().length, 1);
+
+    const stopped = mailSetup();
+    stopped.send('s1');
+    stopped.reply('s1');
+    stopped.deliver();
+    stopped.dispatcher.emit('npc_job_failed:hana', { npcId: 'hana', need: 'called_away' });
+    stopped.deliver();
+    oneLine(stopped, 'busy', 'no_route');
+    assert.equal(stopped.busyMails().length, 1);
+});
+
+test('email: no answer sends no mail, and a phone request busy sends none either', () => {
+    const h = mailSetup();
+    h.world.set('hana', { state: 'ko', why: null });
+    h.send('s1');
+    h.reply('s1');
+    h.deliver();
+    h.deliver();
+    oneLine(h, 'silent', 'no_answer');
+    assert.equal(h.busyMails().length, 0);
+
+    const p = mailSetup();
+    p.world.set('hana', { state: 'busy', why: 'scripted' });
+    p.send('s1');
+    p.sys.request('hana', { via: 'phone', msgId: 's1' });
+    p.deliver();
+    assert.equal(p.busyMails().length, 0);
+});

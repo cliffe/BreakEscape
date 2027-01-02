@@ -24,6 +24,10 @@
  * out, hidden or turned hostile after `started`: no call is open then, so nothing is sent. `reason` is for
  * telling "no answer" and "already out" from "can't come": a mission writes one fixed "can't come"
  * line per person, whatever the cause, so the line never hints at anything.
+ *
+ * Email: when the reply job of a landed send whose ask is marked `callAway` is done, the person in the
+ * target's inRoom is asked, via 'email'. Each busy event of that request also mails the target's
+ * `replies.busy` back, once per send. Silent ones send nothing.
  */
 
 export const CALL_NEED = 'called_away';
@@ -32,6 +36,8 @@ export const WAIT_MS = 20000;
 export const NO_JOB_MS = 60000;
 /** 'away' this long with no job and no return seen: forget the trip. */
 export const LOST_RETURN_MS = 120000;
+/** How long after the answer their "can't come" mail arrives. */
+export const BUSY_MAIL_MS = 4000;
 
 /** World states of somebody who can't answer. */
 const NO_ANSWER = new Set(['ko', 'gone', 'hostile']);
@@ -79,7 +85,7 @@ export class CallAwaySystem {
         this._handlers = [];
     }
 
-    /** env: { dispatcher, needs(), moment(), npc(id), now() }. Listens on the dispatcher. */
+    /** env: { dispatcher, needs(), moment(), npc(id), now(), mail(), scenario() }. Listens on the dispatcher. */
     install(env) {
         this.uninstall();
         this.env = env;
@@ -104,6 +110,10 @@ export class CallAwaySystem {
         };
         env.dispatcher?.on?.('call_away:*', call);
         this._handlers.push(['call_away:*', call]);
+
+        const mailed = (data) => this._onMailJob(data?.job);
+        env.dispatcher?.on?.('mail_job_done', mailed);
+        this._handlers.push(['mail_job_done', mailed]);
 
         on('npc_ko:*', (id) => this._interrupted(id, 'silent'));
         on('npc_became_hostile', (id) => this._interrupted(id, 'silent'));
@@ -158,6 +168,52 @@ export class CallAwaySystem {
         this.env?.dispatcher?.emit?.(`call_away_${what}:${npcId}`, { npcId, via, reason, ...extra });
     }
 
+    /** A busy answer, and for an emailed request the mail that says so. */
+    _busy(npcId, via, reason, msgId) {
+        this._emit('busy', npcId, via, reason);
+        if (via === 'email') this._mailBusy(msgId);
+    }
+
+    /** The sent record of a landed marked ask and its target, else null. */
+    _mailedAsk(msgId) {
+        const record = msgId ? this.env?.mail?.()?.findMessage?.(msgId) : null;
+        if (!record || record.folder !== 'sent' || record.landed !== true) return null;
+        const social = this.env?.scenario?.()?.social;
+        if (social?.templates?.[record.templates?.ask]?.callAway !== true) return null;
+        const target = Object.values(social.phishTargets || {}).find((t) => t && t.id === record.targetId);
+        return target ? { record, target } : null;
+    }
+
+    /** Their busy mail for this send is on its way, or in the saved mail (after the send). */
+    _busyMailed(record, target) {
+        const text = target.replies?.busy;
+        const state = this.env?.mail?.()?.state;
+        if (!text || !state) return false;
+        if (state.jobs?.some((j) => j.kind === 'text' && j.msgId === record.id && j.text === text)) return true;
+        const list = state.mailboxes?.[record.fromAccount]?.messages || Object.values(state.mailboxes || {}).flatMap((b) => b.messages || []);
+        const thread = `${target.id}:${record.fromAccount}`;
+        return list.slice(list.findIndex((m) => m.id === record.id) + 1)
+            .some((m) => m.folder === 'inbox' && m.thread === thread && m.body === text);
+    }
+
+    _mailBusy(msgId) {
+        const sent = this._mailedAsk(msgId);
+        const text = sent?.target.replies?.busy;
+        if (!text || this._busyMailed(sent.record, sent.target)) return;
+        this.env.mail().scheduleTextJob({
+            targetId: sent.target.id, accountId: sent.record.fromAccount, msgId, text, delayMs: BUSY_MAIL_MS
+        });
+    }
+
+    /** A reply job is done: they have read it, so a marked ask calls them now. */
+    _onMailJob(job) {
+        if (!job || (job.kind !== 'text' && job.kind !== 'ink') || job.chaser) return;
+        const sent = this._mailedAsk(job.msgId);
+        // Already answered busy (a job replayed after a reload, or the busy mail's own job)
+        if (!sent?.target.inRoom || this._busyMailed(sent.record, sent.target)) return;
+        this.request(sent.target.inRoom, { via: 'email', msgId: job.msgId });
+    }
+
     _warnOnce(key, text) {
         if (this._warned.has(key)) return;
         this._warned.add(key);
@@ -183,11 +239,11 @@ export class CallAwaySystem {
         } else if (action === 'retry') {
             this.trips.set(npcId, { phase: 'waiting', since: now, via, msgId, waited: 0, lastAt: now });
         } else if (action === 'busy') {
-            this._emit('busy', npcId, via, 'busy');
+            this._busy(npcId, via, 'busy', msgId);
         } else if (action === 'silent') {
             this._emit('silent', npcId, via, 'no_answer');
         } else if (action === 'away') {
-            this._emit('busy', npcId, via, 'already_away');
+            this._busy(npcId, via, 'already_away', msgId);
         } else {
             this._warnOnce(`ignore:${npcId}`, `${npcId} can't be called away (needs.called_away and needsHome)`);
         }
@@ -231,7 +287,7 @@ export class CallAwaySystem {
         // Away from the desk isn't enough: they may have been out already, and never said they were off
         const reason = trip.started && left ? 'turned_back' : 'no_route';
         console.warn(`[call-away] ${npcId}: trip stopped (${reason})`);
-        this._emit('busy', npcId, trip.via, reason);
+        this._busy(npcId, trip.via, reason, trip.msgId);
     }
 
     _arrived(needs) {
@@ -257,7 +313,7 @@ export class CallAwaySystem {
         const s = this._needs(npcId);
         if (!s) {   // forgotten by the needs system: nothing left to watch
             this.trips.delete(npcId);
-            if (!trip.started) this._emit('busy', npcId, trip.via, 'no_route');
+            if (!trip.started) this._busy(npcId, trip.via, 'no_route', trip.msgId);
             return;
         }
         if (s.scriptSuspended || s.holdPending) { this._interrupted(npcId, 'busy'); return; }
@@ -310,6 +366,8 @@ export function installCallAway(w = typeof window !== 'undefined' ? window : nul
         needs: () => w.npcNeedsSystem,
         moment: () => w.npcPhoneMoment,
         npc: (id) => w.npcManager?.getNPC?.(id),
-        now: () => w.npcNeedsSystem?.clockMs ?? Date.now()
+        now: () => w.npcNeedsSystem?.clockMs ?? Date.now(),
+        mail: () => w.mailScheduler,
+        scenario: () => w.gameScenario
     });
 }
