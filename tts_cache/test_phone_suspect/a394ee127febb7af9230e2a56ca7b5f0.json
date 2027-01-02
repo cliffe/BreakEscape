@@ -1,0 +1,13 @@
+{
+  "key": "a394ee127febb7af9230e2a56ca7b5f0",
+  "npc": "tom",
+  "text": "Yes?",
+  "voice": "Puck",
+  "style": "Office worker, forties, Manchester accent. Dry and careful.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:31:04Z"
+}
