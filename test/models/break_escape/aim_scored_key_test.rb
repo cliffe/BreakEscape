@@ -134,9 +134,10 @@ module BreakEscape
     # A topic-clue case scores two aims only: its verdicts aim and its conclusion aim are both unscored.
     # eh_lodge leaves eleven unscored: the members' night, stopping the rite (its conclusion), the verdicts, the
     # hidden tide aim and the seven favour side quests (five guests, Gwen, Kwame). It still scores the same two aims
-    # and five verdict tasks as before the favours came in. eh02_low_season, eh03_dead_reckoning and eh04_rlyeh leave
-    # four: the night, its ending, the verdicts and the optional favours aim.
-    AIMS_FEWER = Hash.new(1).merge('eh02_low_season' => 4, 'eh03_dead_reckoning' => 4, 'eh04_rlyeh' => 4, 'eh_lodge' => 11, 'test_topic_clues' => 2).freeze
+    # and five verdict tasks as before the favours came in. eh02_low_season and eh04_rlyeh leave four:
+    # the night, its ending, the verdicts and the optional favours aim. eh03_dead_reckoning leaves eight, as its
+    # favours are five aims, one a person.
+    AIMS_FEWER = Hash.new(1).merge('eh02_low_season' => 4, 'eh03_dead_reckoning' => 8, 'eh04_rlyeh' => 4, 'eh_lodge' => 11, 'test_topic_clues' => 2).freeze
 
     test 'every scenario keeps its aim and task totals, except those with an unscored aim' do
       root = Engine.root.join('scenarios')
