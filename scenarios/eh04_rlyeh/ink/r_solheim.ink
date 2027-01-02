@@ -97,9 +97,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 }
 -> topics
 
-// Six at most, in order: Ask about, the relic slot (ask, then the hand-in while the relic is held), the story mark
-// (greyed until found), the job and the log check (once each), the exit. The Con Artist's login ask shows only once
-// the job is heard, so it takes the job's place.
+// Six at most, in order: Ask about, the relic slot (ask, then the hand-in while the relic is held; two while her
+// ask is unanswered), the story mark (greyed until found), the job and the log check (once each), the exit. The Con
+// Artist's login ask shows only once the job is heard, so it takes the job's place.
 // #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
@@ -124,8 +124,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {pq_solheim_ready and pq_solheim_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
-// The job and the login ask wait while the log check shows, so the menu stays at six.
-* {not solheim_done() and not solheim_job_heard and not (r_bridge_pc_bugged and not r_bridge_pc_captured and not pq_solheim_lost)} [What happened on the Skerry? #kind:ask] -> job
+// The job waits only when it would make seven: the log check showing beside two favour choices (her ask still
+// unanswered, or the change of mind). The login ask waits whenever the log check shows.
+* {not solheim_done() and not solheim_job_heard and not (r_bridge_pc_bugged and not r_bridge_pc_captured and not pq_solheim_lost and relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not (solheim_doing_no and solheim_doing_done))} [What happened on the Skerry? #kind:ask] -> job
 * {r_role_con_artist and not (r_bridge_pc_bugged and not r_bridge_pc_captured) and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
 + [I'll leave you to it. #kind:leave]
