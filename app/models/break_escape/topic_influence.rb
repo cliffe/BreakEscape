@@ -1,0 +1,259 @@
+module BreakEscape
+  # Influence (quests CONTRACT.md): a small whole number per suspect, spent on clues. Opt-in: only a case with
+  # `social.deduction.topicClues.influence` has it.
+  #
+  # Record key (player_state['deduction']['influence'], server-written only): a list in order of { s, id, d }. The
+  # number is the start (by role) with the list applied in order and stopped at 0. One of each id per person: `find`,
+  # `favour`, an event's kind (`moment`, `lapse`, `caught`), `wronged:<s2>`, `ask:<speaker/about/topic>`.
+  #
+  # Nothing here reads a suspect's guilt, except falseAccusation, which is recorded only once the player is shown that
+  # the accused person was innocent.
+  module TopicInfluence
+    extend ActiveSupport::Concern
+
+    EVENT_KINDS = %w[moment lapse caught].freeze
+    DEFAULT_COST = { 'other' => 1, 'self' => 2 }.freeze
+    DEFAULTS = { 'start' => 1, 'find' => 1, 'favour' => 2, 'falseAccusation' => -1 }.freeze
+    MOMENT_ID_MAX = 64
+    # player_state memo: the globals whose turning true the narrow sync must act on (no scenario_data on that row).
+    WATCH_KEY = 'serverInfluenceGlobals'.freeze
+
+    included do
+      before_save :refresh_influence_before_save
+    end
+
+    # The names the memo holds: every event's `when.global`, and every favour step's global.
+    def self.watch_names_in(data)
+      cfg = TopicClues.config(data)&.dig('influence')
+      return [] unless cfg.is_a?(Hash)
+
+      names = events_in(data).filter_map { |e| e['when']['global'] }
+      favours = data.dig('social', 'deduction', 'favours')
+      (favours.is_a?(Hash) ? favours.values : []).each do |f|
+        Array(f.is_a?(Hash) ? f['steps'] : nil).each do |st|
+          names << st['id'] if st.is_a?(Hash) && %w[global talked].include?(st['kind'])
+        end
+      end
+      names.grep(String).reject(&:empty?).uniq
+    end
+
+    # Every inf_ and fav_ name the server writes (for the server-global memo, so a sync never writes one).
+    def self.global_names_in(data)
+      ded = data.is_a?(Hash) ? data.dig('social', 'deduction') : nil
+      return [] unless ded.is_a?(Hash)
+
+      names = []
+      names += Array(ded['suspects']).grep(String).map { |s| "inf_#{s}" } if TopicClues.config(data)&.dig('influence').is_a?(Hash)
+      (ded['favours'].is_a?(Hash) ? ded['favours'] : {}).each do |s, f|
+        names += %w[taken wants ready done].map { |k| "fav_#{s}_#{k}" } if f.is_a?(Hash) && f['kind'] == 'favour'
+      end
+      names
+    end
+
+    # Every well-formed event of the case, each with its suspect under 's'.
+    def self.events_in(data)
+      events = TopicClues.config(data)&.dig('influence', 'events')
+      return [] unless events.is_a?(Hash)
+
+      events.flat_map do |s, list|
+        Array(list).filter_map do |e|
+          next unless e.is_a?(Hash) && e['id'].is_a?(String) && EVENT_KINDS.include?(e['kind']) &&
+                      e['by'].is_a?(Integer) && e['when'].is_a?(Hash)
+
+          e.merge('s' => s)
+        end
+      end
+    end
+
+    def influence_config
+      return nil unless deduction_case?
+
+      cfg = TopicClues.config(scenario_data)&.dig('influence')
+      cfg.is_a?(Hash) ? cfg : nil
+    end
+
+    def influence_on?
+      !influence_config.nil?
+    end
+
+    def influence_setting(key)
+      v = influence_config&.dig(key)
+      v.is_a?(Integer) ? v : DEFAULTS[key]
+    end
+
+    # 'other' or 'self'.
+    def influence_cost(key)
+      v = influence_config&.dig('cost', key)
+      v.is_a?(Integer) && v >= 0 ? v : DEFAULT_COST[key]
+    end
+
+    # The role is the server's own record (player_state['playerRole'], written once by the role pick).
+    def influence_start
+      by_role = influence_config&.dig('startByRole')
+      v = by_role.is_a?(Hash) && player_role_id ? by_role[player_role_id] : nil
+      v.is_a?(Integer) ? v : influence_setting('start')
+    end
+
+    def influence_rows
+      rec = deduction_record
+      rec.is_a?(Hash) && rec['influence'].is_a?(Array) ? rec['influence'].grep(Hash) : []
+    end
+
+    def influence_of(suspect)
+      influence_rows.reduce([influence_start, 0].max) do |have, row|
+        row['s'] == suspect && row['d'].is_a?(Integer) ? [have + row['d'], 0].max : have
+      end
+    end
+
+    def influence_row?(suspect, id)
+      influence_rows.any? { |r| r['s'] == suspect && r['id'] == id }
+    end
+
+    # Appends a row once per person and id. True when it did. Never saves.
+    def add_influence!(suspect, id, delta)
+      return false if @influence_muted || !influence_on?
+      return false unless delta.is_a?(Integer) && !delta.zero? && deduction_suspects.include?(suspect)
+      return false if influence_row?(suspect, id)
+
+      rec = deduction_record!
+      rec['influence'] = influence_rows + [{ 's' => suspect, 'id' => id, 'd' => delta }]
+      true
+    end
+
+    def influence_spend!(speaker, key, cost)
+      add_influence!(speaker, "ask:#{key}", -cost)
+    end
+
+    # Runs the block recording nothing: people settled automatically at the end must not change anything the player
+    # sees, or it would tell them who was innocent (CONTRACT 11.2).
+    def without_influence
+      was = @influence_muted
+      @influence_muted = true
+      yield
+    ensure
+      @influence_muted = was
+    end
+
+    # Called with the origin just written for `id`: the first clue about a suspect that the player found for
+    # themselves. Being told does not count, nor a quest ('errand'), a favour or the opening clue.
+    def note_influence_find!(id, how)
+      return unless influence_on?
+      return if how == 'errand' || !DeductionOrigins::FIND_HOWS.include?(how)
+      return if id == TopicClues.config(scenario_data).dig('opening', 'cell')
+
+      suspect = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(id, 'deduction', 'suspect')
+      add_influence!(suspect, 'find', influence_setting('find')) if suspect.is_a?(String)
+    end
+
+    # The accusation of an innocent person, once the player is shown it: everybody else, once each.
+    def note_influence_wronged!(suspect)
+      return unless influence_on?
+
+      delta = influence_setting('falseAccusation')
+      (deduction_suspects - [suspect]).each { |s| add_influence!(s, "wronged:#{suspect}", delta) }
+    end
+
+    # The events whose fact the server holds or whose variable is true. One of each kind counts per person.
+    def apply_influence_events!
+      return if @influence_muted || !influence_on?
+
+      held = nil
+      TopicInfluence.events_in(scenario_data).each do |e|
+        next if influence_row?(e['s'], e['kind'])
+
+        fact = e['when']['fact']
+        name = e['when']['global']
+        met = if fact.is_a?(String) then (held ||= topic_held_set).include?(fact)
+        elsif name.is_a?(String) then global_true?(name)
+        end
+        add_influence!(e['s'], e['kind'], e['by']) if met
+      end
+    end
+
+    # POST deduction/moment { id }: the conversation reports a moment or lapse (`when.talk`). Best effort: the browser
+    # says it happened, and it counts once, from the written list.
+    def do_influence_moment!(params)
+      return deduction_no_case unless deduction_case? && influence_on?
+
+      id = params['id']
+      event = nil
+      if id.is_a?(String) && !id.empty? && id.length <= MOMENT_ID_MAX
+        event = TopicInfluence.events_in(scenario_data).find { |e| e['id'] == id && e['when']['talk'] == true }
+      end
+      return { status: :unprocessable_entity, body: { error: 'bad request' } } unless event
+
+      closed = deduction_record&.dig('closed') == true || deduction_finale?
+      counted = !closed && add_influence!(event['s'], event['kind'], event['by'])
+      if counted
+        refresh_topic_clue_globals!
+        save!
+      end
+      { status: :ok, body: { counted: counted } }
+    end
+
+    # The inf_<s> values (part of refresh_topic_clue_globals!). {} without influence.
+    def influence_ink_values
+      return {} unless influence_on?
+
+      deduction_suspects.to_h { |s| ["inf_#{s}", influence_of(s)] }
+    end
+
+    # The browser's slice (CONTRACT 5 and 11.3). nil without influence.
+    def influence_public_view
+      return nil unless influence_on?
+
+      events = TopicInfluence.events_in(scenario_data)
+      people = deduction_suspects.to_h do |s|
+        rows = influence_rows.select { |r| r['s'] == s }
+        has_moment = events.any? { |e| e['s'] == s && e['kind'] == 'moment' }
+        raised = { 'find' => rows.any? { |r| r['id'] == 'find' },
+                   'moment' => has_moment ? rows.any? { |r| r['id'] == 'moment' } : nil,
+                   'favour' => influence_favour_state(s) }
+        [s, { 'have' => influence_of(s), 'raised' => raised, 'last' => rows.last&.dig('id') }]
+      end
+      { 'cost' => { 'other' => influence_cost('other'), 'self' => influence_cost('self') },
+        'favour' => influence_setting('favour'), 'people' => people }
+    end
+
+    # The memo the sync reads: written once, only for a scenario that watches something.
+    def seed_influence_watch!(data)
+      found = TopicInfluence.watch_names_in(data)
+      player_state[WATCH_KEY] = found unless found.empty?
+    end
+
+    def influence_watch_names
+      names = player_state.is_a?(Hash) ? player_state[WATCH_KEY] : nil
+      names.is_a?(Array) ? names.grep(String) : []
+    end
+
+    # After a sync's merge: when a watched global has just turned true, load the case and refresh.
+    def refresh_influence_after_sync!(waiting)
+      return unless waiting.any? { |name| global_true?(name) }
+
+      ensure_scenario_data_loaded! unless has_attribute?(:scenario_data)
+      refresh_topic_clue_globals!
+    end
+
+    # The suspect's favour (kind 'favour'), or nil.
+    def favour_of(suspect)
+      f = deduction_config&.dig('favours', suspect)
+      f.is_a?(Hash) && f['kind'] == 'favour' && deduction_suspects.include?(suspect) ? f : nil
+    end
+
+    private
+
+    def influence_favour_state(suspect)
+      return 'none' unless favour_of(suspect)
+
+      Array(deduction_record&.dig('favours')).include?(suspect) ? 'done' : 'open'
+    end
+
+    # Anything saved with the case loaded (an earn, a sign-in, an unlock, the role pick) brings the server-written
+    # values up to date, so no endpoint has to remember to.
+    def refresh_influence_before_save
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+
+      refresh_topic_clue_globals! if influence_on?
+    end
+  end
+end

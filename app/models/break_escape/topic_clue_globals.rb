@@ -16,6 +16,9 @@ module BreakEscape
     # its own suspect whatever the openers list says, and so does a finished break-in of their things, whichever clue it
     # gave (a refused one stores nothing). The one check behind the ask endpoint, the ink values and the page's view.
     def topic_opener_held?(suspect, held = topic_held_set)
+      # With influence, "open" only means "has at least 1 influence now" (CONTRACT 11.1)
+      return influence_of(suspect) >= 1 if influence_on?
+
       return true if topic_breakins[suspect].is_a?(String)
 
       tc = TopicClues.config(scenario_data) || {}
@@ -37,6 +40,7 @@ module BreakEscape
       return {} unless has_attribute?(:scenario_data) && TopicClues.on?(scenario_data)
 
       tc = TopicClues.config(scenario_data)
+      apply_influence_events! # first, so tc_open_* and inf_* see them
       held = topic_held_set
       cells = deduction_earned_cells
       rec = deduction_record || {}
@@ -60,6 +64,7 @@ module BreakEscape
       out['tc_openers'] = openers
       out['tc_breakins'] = rec['breakIns'].is_a?(Hash) ? rec['breakIns'].size : 0
       out['tc_asked'] = rec['asked'].is_a?(Hash) ? rec['asked'].size : 0
+      out.merge!(influence_ink_values)
       out
     end
 

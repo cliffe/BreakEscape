@@ -41,7 +41,7 @@ module BreakEscape
                                         :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
-                                        :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
+                                        :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, :deduction_moment, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
@@ -135,7 +135,7 @@ module BreakEscape
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique, :network_look,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
-                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
+                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, :deduction_moment, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
                                           :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
                                           :deduction_shot,
                                           :choose_role, :choose_difficulty]
@@ -2647,6 +2647,11 @@ module BreakEscape
       reply = result[:body]
       @game.add_server_writes_to_answer!(reply) if result[:status] == :ok || result[:status] == :unprocessable_entity
       render json: reply, status: result[:status]
+    end
+
+    # POST /games/:id/deduction/moment { id } (influence): a moment or lapse the conversation reports, counted once.
+    def deduction_moment
+      deduction_answer(:do_influence_moment!, %w[id])
     end
 
     # POST /games/:id/deduction/quest_ask { suspect } (relic quests): the suspect names the relic they want; stored and

@@ -374,11 +374,16 @@ module BreakEscape
         out['storyMarks'] = tc['storyMarks'].select { |s, id| suspects.include?(s) && id.is_a?(String) }
       end
       cap = tc.dig('askCap', 'perSpeaker')
-      if cap.is_a?(Integer)
-        out['askCap'] = cap
-        out['askCount'] = topic_ask_counts
+      influence = influence_public_view
+      if influence
+        out['influence'] = influence # replaces the cap and the ask cost
+      else
+        if cap.is_a?(Integer)
+          out['askCap'] = cap
+          out['askCount'] = topic_ask_counts
+        end
+        out['askCost'] = true if tc['askCost'].is_a?(Hash)
       end
-      out['askCost'] = true if tc['askCost'].is_a?(Hash)
       out['chat'] = tc['chat'].except('frames').deep_dup if tc['chat'].is_a?(Hash)
       out
     end
@@ -826,6 +831,8 @@ module BreakEscape
         # Relic quests: pq_<s>_wants (the wanted clue id), written only by POST deduction/quest_ask, and pq_<s>_ready
         # (the asked-for relic is held), written only from the server's inventory. pq_<s>_taken is set with _wants
         names.concat(BreakEscape::RelicQuests.wants_global_names_in(data))
+        # Influence and favours: inf_<s> and fav_<s>_*, written only by the server
+        names.concat(BreakEscape::TopicInfluence.global_names_in(data))
         names.uniq.sort
       end
 
