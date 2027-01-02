@@ -752,6 +752,19 @@ v_post_lines = {
 v_cp_title = { 'samira' => 'Samira Haddad, tour leader', 'rhys' => 'Rhys Morgan, photographer',
                'grace' => 'Grace Adeyemi, water scientist', 'colin' => 'Colin Thwaite, angler',
                'lorna' => 'Lorna Petrie, hotel manager' }
+# Grace's Harbour Life post hl_g5 carries the same cell as her case-pack page (tc_v_grace_interests_0), in her own words
+# and saying no more than that page, so Mythos can file it as hearsay. One frame for every clue: the post reads the same
+# whoever is dealt what. Not held at the start (the opening cell is Samira's); reading it by hand notes the cell as the page does.
+v_grace_hl_lines = {
+  'key_bells' => 'Rained all afternoon, so I stayed in and wrote up another old tale of bells under the sea.',
+  'key_towns' => 'Rained all afternoon, so I stayed in with a book about villages the sea has taken.',
+  'int_diving' => 'Rained all afternoon, so I stayed in and wrote up my log from the last wreck dive.',
+  'int_songs' => 'Rained all afternoon, so I stayed in and sang the Homecoming through, every verse of it.',
+  'int_finds' => 'Rained all afternoon, so I stayed in and added another seabed pot to my catalogue.',
+  'int_bottles' => 'Rained all afternoon, so I stayed in and got the masts up on my latest ship in a bottle.',
+  'int_lighthouses' => 'Rained all afternoon, so I stayed in and glued the lamp room onto my lighthouse model.',
+  'int_charts' => 'Rained all afternoon, so I stayed in and sorted through my box of old sea charts.'
+}
 v_osint = {
   'sites' => [
     { 'id' => 'v_case_pack', 'name' => 'Case pack', 'url' => 'https://casepack.example/', 'type' => 'company-site',
@@ -760,7 +773,8 @@ v_osint = {
         block['claimOnOpen'] = true if g == 'samira'
         { 'id' => g, 'title' => v_cp_title[g], 'blocks' => [block] }
       end },
-    # Harbour Life (PS1): two guests' public pages. Same words every game; nothing here touches a clue or a relic.
+    # Harbour Life (PS1): the guests' public pages. Same words every game; nothing here touches a relic, and only
+    # Grace's hl_g5 touches a clue (the case-pack cell above, her words in v_grace_hl_lines).
     { 'id' => 'harbour_life', 'name' => 'Harbour Life', 'url' => 'https://harbourlife.example/', 'type' => 'social',
       'profiles' => [
         { 'person' => 'v_samira', 'npc' => 'v_samira', 'name' => 'Haddad Coach Tours', 'handle' => '@haddadtours',
@@ -804,6 +818,8 @@ v_osint = {
             { 'id' => 'hl_g1', 'date' => 'Mon', 'fact' => 'hl_grace_walks',
               'text' => 'Walked the cliff path to the old coastguard hut and back before breakfast. Nine miles, one seal.' },
             { 'id' => 'hl_g2', 'date' => 'Sun', 'text' => 'Rock pools at low tide. Counted four kinds of anemone and got one wet boot.' },
+            # alsoAwards: the case-pack page v_cp_grace stays the fact's source; this post credits the same cell.
+            { 'id' => 'hl_g5', 'date' => 'Sat', 'text' => '', 'fact' => 'tc_v_grace_interests_0', 'alsoAwards' => true },
             { 'id' => 'hl_g3', 'date' => 'Fri', 'text' => 'Hotel coffee is a crime. Bringing my own tomorrow.' },
             { 'id' => 'hl_g4', 'date' => 'Tue', 'text' => "Still waiting on Ruth's email about my spectrometer booking. I'll sign in to the group portal the minute it lands." }
           ] }
@@ -1152,7 +1168,8 @@ v_tc = {
   end,
   'storyMarks' => v_g.to_h { |g| ["v_#{g}", "v_mark_#{g}"] },
   # Case pack posts (decision 16): each guest's post shows their own line for the dealt clue. Interests has no hidden clue.
-  'postTexts' => v_g.each_with_index.to_h { |g, i| ["v_cp_#{g}", { 'texts' => v_post_lines.transform_values { |row| row[i] } }] },
+  'postTexts' => v_g.each_with_index.to_h { |g, i| ["v_cp_#{g}", { 'texts' => v_post_lines.transform_values { |row| row[i] } }] }
+                    .merge('hl_g5' => { 'texts' => v_grace_hl_lines }),
   # Relic quests: one relic per interests clue, placed in every game (review C1 table; README ids and shape).
   # One tap to hand a relic over: the engine's popup is the only warning.
   'questConfirm' => 'vouch',

@@ -241,7 +241,8 @@ module BreakEscape
       assert_equal 8, interests.size
       interests.each { |id| assert topics['clues'].key?(id), id }
       posts = topics['postTexts']
-      assert_equal SUSPECTS.map { |id| "v_cp_#{id.delete_prefix('v_')}" }.sort, posts.keys.sort
+      # Plus Grace's Harbour Life post, which carries her case-pack cell for Mythos's hearsay (eh02_hearsay_post_test).
+      assert_equal (SUSPECTS.map { |id| "v_cp_#{id.delete_prefix('v_')}" } + ['hl_g5']).sort, posts.keys.sort
       posts.each do |post, entry|
         assert_equal interests.sort, entry['texts'].keys.sort, post
         # Length only: a failure must not print a line.
