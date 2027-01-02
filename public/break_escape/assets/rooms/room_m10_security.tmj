@@ -628,20 +628,7 @@
    "draworder": "topdown",
    "id": 12,
    "name": "table_items",
-   "objects": [
-    {
-     "gid": 217,
-     "height": 11,
-     "id": 23,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 11,
-     "x": 240,
-     "y": 84
-    }
-   ],
+   "objects": [],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,

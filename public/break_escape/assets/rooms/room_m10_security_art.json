@@ -416,8 +416,8 @@
      "type": "",
      "visible": true,
      "width": 29,
-     "x": 137,
-     "y": 118
+     "x": 258,
+     "y": 100
     },
     {
      "gid": 1413,
@@ -468,18 +468,6 @@
      "y": 176
     },
     {
-     "id": 23,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6001,
-     "x": 88,
-     "y": 106,
-     "width": 47,
-     "height": 44
-    },
-    {
      "id": 25,
      "name": "",
      "rotation": 0,
@@ -498,7 +486,7 @@
      "type": "",
      "visible": true,
      "gid": 6004,
-     "x": 112,
+     "x": 98,
      "y": 146,
      "width": 16,
      "height": 35
@@ -559,7 +547,7 @@
      "visible": true,
      "gid": 6007,
      "x": 234,
-     "y": 188,
+     "y": 204,
      "width": 51,
      "height": 49
     },
@@ -576,25 +564,13 @@
      "height": 62
     },
     {
-     "id": 37,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6005,
-     "x": 97,
-     "y": 256,
-     "width": 58,
-     "height": 69
-    },
-    {
      "id": 39,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "gid": 6000,
-     "x": 182,
+     "x": 236,
      "y": 256,
      "width": 50,
      "height": 30
@@ -775,8 +751,8 @@
      "type": "",
      "visible": true,
      "width": 25,
-     "x": 139,
-     "y": 88
+     "x": 260,
+     "y": 70
     },
     {
      "height": 12,
@@ -810,17 +786,6 @@
      "width": 17,
      "x": 204,
      "y": 166
-    },
-    {
-     "id": 24,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 90,
-     "y": 92,
-     "width": 43,
-     "height": 14
     },
     {
      "id": 29,
@@ -862,20 +827,9 @@
      "type": "collision",
      "visible": true,
      "x": 236,
-     "y": 170,
+     "y": 186,
      "width": 47,
      "height": 18
-    },
-    {
-     "id": 38,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 99,
-     "y": 242,
-     "width": 54,
-     "height": 14
     },
     {
      "id": 40,
@@ -883,7 +837,7 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 184,
+     "x": 238,
      "y": 246,
      "width": 46,
      "height": 10
