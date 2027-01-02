@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Art holding, batch camp_d: the grid control room (room_pnw_scada), repainted with clutter.
-Seeded and free to rerun; nothing is resized.
+Seeded; nothing is resized.
 
   python3 scripts/room_gen/camp_d.py     # sheet, sprites, room_m07_scada_art.{json,tmj}
+
+room_pnw_scada now holds the painting and was hand-edited afterwards, and build() reads it as its
+base, so a rerun is refused. --overwrite-hand-edits runs anyway: it rewrites the pictures and stacks
+a second painting into room_m07_scada_art.
 
 The new type sits beside room_pnw_scada, which stays untouched. Every existing object, table,
 collision and door keeps its id and position. Only the floor and walls, the master desk and its
 return change picture; the things a scenario can claim by name keep theirs."""
 import json
 import random
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -22,6 +27,7 @@ SRC = OUT / "src"
 NAME = "room_m07_scada_art"
 SHEET_KEY = "camp_d_scada_floor"
 SHEET_GID, PROP_GID = 5000, 6000
+OVERWRITE_FLAG = "--overwrite-hand-edits"
 
 EDGE = (20, 24, 34, 255)
 STEEL = [(44, 50, 64, 255), (58, 66, 82, 255), (78, 88, 106, 255), (104, 116, 134, 255)]
@@ -210,7 +216,19 @@ def build(ext):
     return m
 
 
-def main():
+def guard_hand_edits(argv):
+    """Exit, before anything is written, if the base map already holds the painting."""
+    if OVERWRITE_FLAG in argv:
+        return
+    for ext in ("json", "tmj"):
+        base = json.loads((ROOMS / f"room_pnw_scada.{ext}").read_text())
+        if any(t.get("name") == SHEET_KEY for t in base["tilesets"]):
+            sys.exit(f"camp_d: room_pnw_scada.{ext} already holds the painting and hand edits; "
+                     f"nothing written. Pass {OVERWRITE_FLAG} to run anyway.")
+
+
+def main(argv=None):
+    guard_hand_edits(sys.argv[1:] if argv is None else argv)
     sprites()
     sheet()
     for ext in ("json", "tmj"):
