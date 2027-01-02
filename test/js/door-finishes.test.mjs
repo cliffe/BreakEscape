@@ -77,6 +77,20 @@ test('the shut flat leaf has no vent slats: the stock line columns show the face
     }
 });
 
+test('the secure finish keeps a light rim, so a shut green door in a dark room is not darker than the wall', () => {
+    const lum = (a, x, y) => { const i = (y * a.width + x) * 4; return (a.rgba[i] + a.rgba[i + 1] + a.rgba[i + 2]) / 3; };
+    // [sheet, a rim pixel, a face pixel]: N/S jamb, flat frame line, sloped slope edge
+    const cases = [['door_lth_secure_ns.png', [2, 30], [16, 30]], ['door_lth_secure_side.png', [12, 15], [20, 15]]];
+    for (const [name, rim, face] of cases) {
+        const a = readPng(join(tiles, name));
+        assert.ok(lum(a, ...rim) > lum(a, ...face) * 1.5, `${name}: rim ${lum(a, ...rim)} vs face ${lum(a, ...face)}`);
+    }
+    const leaf = readPng(join(tiles, 'door_sd2_leaf_secure.png'));
+    const colours = new Set();
+    for (let i = 0; i < leaf.rgba.length; i += 4) if (leaf.rgba[i + 3] === 255) colours.add(leaf.rgba.slice(i, i + 3).join(','));
+    assert.ok(colours.has('134,173,149'), 'sloped secure leaf has the rim colour on its slope edges');
+});
+
 test('the finishes are lazy and all load with art set lth_door_finishes', async () => {
     const { ART_SETS } = await import(join(root, 'public/break_escape/js/systems/art-sets.js'));
     const set = ART_SETS.lth_door_finishes;
