@@ -520,6 +520,42 @@
      "width": 16,
      "x": 292.0,
      "y": 130.0
+    },
+    {
+     "gid": 1307,
+     "height": 36,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 14,
+     "y": 120
+    },
+    {
+     "gid": 123,
+     "height": 19,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 13,
+     "x": 204,
+     "y": 100
+    },
+    {
+     "gid": 968,
+     "height": 14,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 13,
+     "y": 200
     }
    ],
    "opacity": 1,
@@ -578,6 +614,18 @@
      "width": 16,
      "x": 133.84,
      "y": 153.88
+    },
+    {
+     "gid": 188,
+     "height": 12,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 160,
+     "y": 156
     }
    ],
    "opacity": 1,
@@ -666,7 +714,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 22,
+ "nextobjectid": 26,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3099,7 +3147,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 494,
+   "tilecount": 497,
    "tileheight": 60,
    "tiles": [
     {
@@ -6064,6 +6112,24 @@
      "id": 503,
      "image": "../objects/hq_recorder1.png",
      "imageheight": 9,
+     "imagewidth": 16
+    },
+    {
+     "id": 504,
+     "image": "../objects/m10_coat_hooks1.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 505,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
+    },
+    {
+     "id": 506,
+     "image": "../objects/lodge_gb_coat2.png",
+     "imageheight": 36,
      "imagewidth": 16
     }
    ],

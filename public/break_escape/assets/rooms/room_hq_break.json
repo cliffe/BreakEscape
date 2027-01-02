@@ -285,6 +285,30 @@
                  "width":16,
                  "x":292,
                  "y":160
+                }, 
+                {
+                 "gid":866,
+                 "height":26,
+                 "id":33,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":25,
+                 "x":264,
+                 "y":46
+                }, 
+                {
+                 "gid":1305,
+                 "height":22,
+                 "id":35,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":18,
+                 "x":76,
+                 "y":196
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -414,6 +438,30 @@
                  "width":17,
                  "x":120,
                  "y":239.3
+                }, 
+                {
+                 "gid":847,
+                 "height":14,
+                 "id":34,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":15,
+                 "x":40,
+                 "y":82
+                }, 
+                {
+                 "gid":1183,
+                 "height":12,
+                 "id":36,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":10,
+                 "x":122,
+                 "y":76
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -510,7 +558,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":33,
+ "nextobjectid":37,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -2982,7 +3030,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":494,
+         "tilecount":495,
          "tileheight":64,
          "tiles":[
                 {
@@ -3044,8 +3092,7 @@
                  "image":"..\/objects\/chairs_stacked1.png",
                  "imageheight":45,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":10,
                  "image":"..\/objects\/monitor_stand1.png",
@@ -3105,8 +3152,7 @@
                  "image":"..\/objects\/sharps_bin1.png",
                  "imageheight":26,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":20,
                  "image":"..\/objects\/first_aid_kit1.png",
@@ -3166,8 +3212,7 @@
                  "image":"..\/objects\/binders1.png",
                  "imageheight":22,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":30,
                  "image":"..\/objects\/gloves_box1.png",
@@ -3227,8 +3272,7 @@
                  "image":"..\/objects\/eye_chart1.png",
                  "imageheight":24,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":40,
                  "image":"..\/objects\/kitchen_counter_sink1.png",
@@ -3288,8 +3332,7 @@
                  "image":"..\/objects\/directory_sign1.png",
                  "imageheight":26,
                  "imagewidth":34
-                },
-            
+                }, 
                 {
                  "id":50,
                  "image":"..\/objects\/whiteboard1.png",
@@ -3349,8 +3392,7 @@
                  "image":"..\/objects\/health_poster5.png",
                  "imageheight":21,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":60,
                  "image":"..\/objects\/health_poster6.png",
@@ -3410,8 +3452,7 @@
                  "image":"..\/objects\/aircon_unit1.png",
                  "imageheight":63,
                  "imagewidth":32
-                },
-            
+                }, 
                 {
                  "id":70,
                  "image":"..\/objects\/staff_lockers1.png",
@@ -3471,8 +3512,7 @@
                  "image":"..\/objects\/bedhead_unit1.png",
                  "imageheight":44,
                  "imagewidth":26
-                },
-            
+                }, 
                 {
                  "id":80,
                  "image":"..\/objects\/cylinder_rack1.png",
@@ -3532,8 +3572,7 @@
                  "image":"..\/objects\/kvm_cart1.png",
                  "imageheight":61,
                  "imagewidth":37
-                },
-            
+                }, 
                 {
                  "id":90,
                  "image":"..\/objects\/checkin_kiosk1.png",
@@ -3593,8 +3632,7 @@
                  "image":"..\/objects\/filing_cabinet_locked1.png",
                  "imageheight":61,
                  "imagewidth":29
-                },
-            
+                }, 
                 {
                  "id":100,
                  "image":"..\/objects\/hospital_chair_north2.png",
@@ -3654,8 +3692,7 @@
                  "image":"..\/objects\/cable_tray1.png",
                  "imageheight":14,
                  "imagewidth":150
-                },
-            
+                }, 
                 {
                  "id":110,
                  "image":"..\/objects\/year_planner1.png",
@@ -3715,8 +3752,7 @@
                  "image":"..\/objects\/cctv_monitors2.png",
                  "imageheight":34,
                  "imagewidth":46
-                },
-            
+                }, 
                 {
                  "id":120,
                  "image":"..\/objects\/wall_rail2.png",
@@ -3776,8 +3812,7 @@
                  "image":"..\/objects\/uni_timetable1.png",
                  "imageheight":22,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":130,
                  "image":"..\/objects\/uni_poster1.png",
@@ -3837,8 +3872,7 @@
                  "image":"..\/objects\/lecture_ledge1.png",
                  "imageheight":12,
                  "imagewidth":198
-                },
-            
+                }, 
                 {
                  "id":140,
                  "image":"..\/objects\/lecture_ledge2.png",
@@ -3898,8 +3932,7 @@
                  "image":"..\/objects\/beanbag1.png",
                  "imageheight":41,
                  "imagewidth":44
-                },
-            
+                }, 
                 {
                  "id":157,
                  "image":"..\/objects\/stanchions1.png",
@@ -3959,8 +3992,7 @@
                  "image":"..\/objects\/uni_certificate1.png",
                  "imageheight":14,
                  "imagewidth":18
-                },
-            
+                }, 
                 {
                  "id":168,
                  "image":"..\/objects\/uni_portrait1.png",
@@ -4020,8 +4052,7 @@
                  "image":"..\/objects\/uni_sign_study1.png",
                  "imageheight":11,
                  "imagewidth":44
-                },
-            
+                }, 
                 {
                  "id":179,
                  "image":"..\/objects\/uni_banner_soc1.png",
@@ -4081,8 +4112,7 @@
                  "image":"..\/objects\/laser_cutter2.png",
                  "imageheight":60,
                  "imagewidth":46
-                },
-            
+                }, 
                 {
                  "id":190,
                  "image":"..\/objects\/it_workbench2.png",
@@ -4142,8 +4172,7 @@
                  "image":"..\/objects\/display_table1.png",
                  "imageheight":39,
                  "imagewidth":78
-                },
-            
+                }, 
                 {
                  "id":200,
                  "image":"..\/objects\/whitehat_sign1.png",
@@ -4203,8 +4232,7 @@
                  "image":"..\/objects\/marble_desk1.png",
                  "imageheight":44,
                  "imagewidth":63
-                },
-            
+                }, 
                 {
                  "id":210,
                  "image":"..\/objects\/fig_plant1.png",
@@ -4264,8 +4292,7 @@
                  "image":"..\/objects\/club_chair_w1.png",
                  "imageheight":46,
                  "imagewidth":36
-                },
-            
+                }, 
                 {
                  "id":220,
                  "image":"..\/objects\/credenza1.png",
@@ -4325,8 +4352,7 @@
                  "image":"..\/objects\/coffee_cups1.png",
                  "imageheight":20,
                  "imagewidth":21
-                },
-            
+                }, 
                 {
                  "id":230,
                  "image":"..\/objects\/cable_tangle1.png",
@@ -4386,8 +4412,7 @@
                  "image":"..\/objects\/aes_esd_station1.png",
                  "imageheight":25,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":240,
                  "image":"..\/objects\/aes_esd_button2.png",
@@ -4447,8 +4472,7 @@
                  "image":"..\/objects\/aes_pegboard1.png",
                  "imageheight":19,
                  "imagewidth":27
-                },
-            
+                }, 
                 {
                  "id":250,
                  "image":"..\/objects\/aes_cctv1.png",
@@ -4508,8 +4532,7 @@
                  "image":"..\/objects\/aes_battery_rack2.png",
                  "imageheight":63,
                  "imagewidth":30
-                },
-            
+                }, 
                 {
                  "id":260,
                  "image":"..\/objects\/aes_beacon1.png",
@@ -4569,8 +4592,7 @@
                  "image":"..\/objects\/aes_control_panel1.png",
                  "imageheight":60,
                  "imagewidth":57
-                },
-            
+                }, 
                 {
                  "id":270,
                  "image":"..\/objects\/aes_drum1.png",
@@ -4630,8 +4652,7 @@
                  "image":"..\/objects\/aes_pallet_truck1.png",
                  "imageheight":28,
                  "imagewidth":28
-                },
-            
+                }, 
                 {
                  "id":280,
                  "image":"..\/objects\/aes_suppression1.png",
@@ -4691,8 +4712,7 @@
                  "image":"..\/objects\/aes_esd_sign1.png",
                  "imageheight":17,
                  "imagewidth":43
-                },
-            
+                }, 
                 {
                  "id":290,
                  "image":"..\/objects\/aes_inverter_sign1.png",
@@ -4752,8 +4772,7 @@
                  "image":"..\/objects\/aes_spill_kit1.png",
                  "imageheight":27,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":300,
                  "image":"..\/objects\/aes_spill_cabinet1.png",
@@ -4813,8 +4832,7 @@
                  "image":"..\/objects\/aes_cabinet_dark1.png",
                  "imageheight":26,
                  "imagewidth":18
-                },
-            
+                }, 
                 {
                  "id":310,
                  "image":"..\/objects\/aes_floor_grate1.png",
@@ -4874,8 +4892,7 @@
                  "image":"..\/objects\/aes_skip1.png",
                  "imageheight":53,
                  "imagewidth":50
-                },
-            
+                }, 
                 {
                  "id":320,
                  "image":"..\/objects\/aes_tool_chest1.png",
@@ -4935,8 +4952,7 @@
                  "image":"..\/objects\/aes_office_chair1.png",
                  "imageheight":54,
                  "imagewidth":33
-                },
-            
+                }, 
                 {
                  "id":330,
                  "image":"..\/objects\/hce_logo_sign1.png",
@@ -4996,8 +5012,7 @@
                  "image":"..\/objects\/hce_cage_panel1.png",
                  "imageheight":54,
                  "imagewidth":53
-                },
-            
+                }, 
                 {
                  "id":340,
                  "image":"..\/objects\/hce_cage_door1.png",
@@ -5057,8 +5072,7 @@
                  "image":"..\/objects\/hce_kiosk1.png",
                  "imageheight":58,
                  "imagewidth":30
-                },
-            
+                }, 
                 {
                  "id":350,
                  "image":"..\/objects\/hce_hsm1.png",
@@ -5118,8 +5132,7 @@
                  "image":"..\/objects\/hce_whitepaper_frame1.png",
                  "imageheight":26,
                  "imagewidth":20
-                },
-            
+                }, 
                 {
                  "id":360,
                  "image":"..\/objects\/hce_custody_sign1.png",
@@ -5179,8 +5192,7 @@
                  "image":"..\/objects\/qdc_cryostat1.png",
                  "imageheight":64,
                  "imagewidth":50
-                },
-            
+                }, 
                 {
                  "id":370,
                  "image":"..\/objects\/qdc_dewar1.png",
@@ -5240,8 +5252,7 @@
                  "image":"..\/objects\/qdc_recycling_bins1.png",
                  "imageheight":32,
                  "imagewidth":58
-                },
-            
+                }, 
                 {
                  "id":380,
                  "image":"..\/objects\/qdc_instrument_rack1.png",
@@ -5301,8 +5312,7 @@
                  "image":"..\/objects\/qdc_it_sign1.png",
                  "imageheight":11,
                  "imagewidth":47
-                },
-            
+                }, 
                 {
                  "id":390,
                  "image":"..\/objects\/qdc_lab_rules1.png",
@@ -5362,8 +5372,7 @@
                  "image":"..\/objects\/qdc_poster_ready1.png",
                  "imageheight":21,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":400,
                  "image":"..\/objects\/qdc_poster_team1.png",
@@ -5423,8 +5432,7 @@
                  "image":"..\/objects\/filing_cabinet_locked2.png",
                  "imageheight":60,
                  "imagewidth":29
-                },
-            
+                }, 
                 {
                  "id":410,
                  "image":"..\/objects\/qdc_hsm1.png",
@@ -5484,8 +5492,7 @@
                  "image":"..\/objects\/notes_plantlog1.png",
                  "imageheight":26,
                  "imagewidth":16
-                },
-            
+                }, 
                 {
                  "id":420,
                  "image":"..\/objects\/pnw_genplate_one1.png",
@@ -5545,8 +5552,7 @@
                  "image":"..\/objects\/pnw_genhall_sign1.png",
                  "imageheight":17,
                  "imagewidth":67
-                },
-            
+                }, 
                 {
                  "id":430,
                  "image":"..\/objects\/pnw_vault_sign1.png",
@@ -5606,8 +5612,7 @@
                  "image":"..\/objects\/pnw_console1.png",
                  "imageheight":49,
                  "imagewidth":64
-                },
-            
+                }, 
                 {
                  "id":440,
                  "image":"..\/objects\/pnw_console2.png",
@@ -5667,8 +5672,7 @@
                  "image":"..\/objects\/notes_clip1.png",
                  "imageheight":26,
                  "imagewidth":11
-                },
-            
+                }, 
                 {
                  "id":450,
                  "image":"..\/objects\/pnw_backup_tag1.png",
@@ -5728,8 +5732,7 @@
                  "image":"..\/objects\/hq_logo_sign1.png",
                  "imageheight":21,
                  "imagewidth":82
-                },
-            
+                }, 
                 {
                  "id":460,
                  "image":"..\/objects\/hq_logo_small1.png",
@@ -5789,8 +5792,7 @@
                  "image":"..\/objects\/hq_badge_reader1.png",
                  "imageheight":12,
                  "imagewidth":8
-                },
-            
+                }, 
                 {
                  "id":470,
                  "image":"..\/objects\/hq_poster_postit1.png",
@@ -5850,8 +5852,7 @@
                  "image":"..\/objects\/hq_director_sign1.png",
                  "imageheight":11,
                  "imagewidth":39
-                },
-            
+                }, 
                 {
                  "id":480,
                  "image":"..\/objects\/hq_archive_sign1.png",
@@ -5911,8 +5912,7 @@
                  "image":"..\/objects\/notes_legalpad1.png",
                  "imageheight":16,
                  "imagewidth":14
-                },
-            
+                }, 
                 {
                  "id":490,
                  "image":"..\/objects\/hq_interview_table1.png",
@@ -5972,8 +5972,7 @@
                  "image":"..\/objects\/hq_console1.png",
                  "imageheight":41,
                  "imagewidth":52
-                },
-            
+                }, 
                 {
                  "id":500,
                  "image":"..\/objects\/hq_rack1.png",
@@ -5997,6 +5996,12 @@
                  "image":"..\/objects\/hq_recorder1.png",
                  "imageheight":9,
                  "imagewidth":16
+                }, 
+                {
+                 "id":504,
+                 "image":"..\/objects\/lw_recycling_bin1.png",
+                 "imageheight":22,
+                 "imagewidth":18
                 }],
          "tilewidth":252
         }],
