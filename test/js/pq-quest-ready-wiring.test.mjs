@@ -14,7 +14,7 @@ test('runtime exports syncQuestReady and writes pq_<npc>_ready from steps and th
     const src = read('public/break_escape/js/systems/deduction-runtime.js');
     assert.match(src, /async function syncQuestReady\(npcId\)/);
     assert.match(src, /`pq_\$\{npcId\}_ready`/);
-    assert.match(src, /t\[0\] === true && t\[1\] === true && \(!item \|\| held\)/);
+    assert.match(src, /t\.length > 0 && t\.every\(\(x\) => x === true\) && \(!item \|\| held\)/);
     assert.match(src, /refreshQuestSteps,\n\s+syncQuestReady,/);
 });
 

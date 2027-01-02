@@ -79,7 +79,10 @@ module BreakEscape
 
       key = "#{speaker}/#{about}/#{topic}"
       replay = topic_ask_replay(key)
-      return replay if replay
+      if replay
+        with_influence_case(replay[:body])
+        return replay
+      end
 
       reason = topic_ask_refusal(speaker, channel)
       return { status: :ok, body: { asked: false, reason: reason } } if reason
@@ -112,7 +115,7 @@ module BreakEscape
       save!
       body = { asked: true, heard: [entry.deep_dup], line: entry['line'] }
       body[:influence] = { speaker: speaker, have: influence_of(speaker), spent: cost } if cost
-      { status: :ok, body: body }
+      { status: :ok, body: with_influence_case(body) }
     end
 
     # The cells the player has for certain: earned, and not only on someone's word (TOLD_HOWS).

@@ -4,19 +4,29 @@ module BreakEscape
   #
   # Record key (player_state['deduction']['influence'], server-written only): a list in order of { s, id, d }. The
   # number is the start (by role) with the list applied in order and stopped at 0. One of each id per person: `find`,
-  # `favour`, an event's kind (`moment`, `lapse`, `caught`), `wronged:<s2>`, `ask:<speaker/about/topic>`.
+  # `favour`, an event's kind (`moment`, `lapse`, `caught`, `con`, `rapport`), `wronged:<s2>`,
+  # `ask:<speaker/about/topic>`.
+  #
+  # `con` and `rapport` (section 12) count only while on offer, which the server decides (influence_offered?): a con
+  # from the role the server holds or an influence level ever reached, rapport from a post the server served and the
+  # player read. Their globals con_<s> and rap_<s> are true only while on offer and unused.
   #
   # Nothing here reads a suspect's guilt, except falseAccusation, which is recorded only once the player is shown that
   # the accused person was innocent.
   module TopicInfluence
     extend ActiveSupport::Concern
 
-    EVENT_KINDS = %w[moment lapse caught].freeze
+    EVENT_KINDS = %w[moment lapse caught con rapport].freeze
+    # Kinds that are offered, each with its global's prefix.
+    OFFER_GLOBALS = { 'con' => 'con', 'rapport' => 'rap' }.freeze
+    CON_LEVEL = 2
     DEFAULT_COST = { 'other' => 1, 'self' => 2 }.freeze
     DEFAULTS = { 'start' => 1, 'find' => 1, 'favour' => 2, 'falseAccusation' => -1 }.freeze
     MOMENT_ID_MAX = 64
     # player_state memo: the globals whose turning true the narrow sync must act on (no scenario_data on that row).
     WATCH_KEY = 'serverInfluenceGlobals'.freeze
+    # Record key: set when the end settles people by itself. Nothing but a spend moves a number after that.
+    FROZEN_KEY = 'influence_frozen'.freeze
 
     included do
       before_save :refresh_influence_before_save
@@ -37,13 +47,16 @@ module BreakEscape
       names.grep(String).reject(&:empty?).uniq
     end
 
-    # Every inf_ and fav_ name the server writes (for the server-global memo, so a sync never writes one).
+    # Every inf_, con_, rap_ and fav_ name the server writes (for the server-global memo, so a sync never writes one).
     def self.global_names_in(data)
       ded = data.is_a?(Hash) ? data.dig('social', 'deduction') : nil
       return [] unless ded.is_a?(Hash)
 
       names = []
-      names += Array(ded['suspects']).grep(String).map { |s| "inf_#{s}" } if TopicClues.config(data)&.dig('influence').is_a?(Hash)
+      if TopicClues.config(data)&.dig('influence').is_a?(Hash)
+        prefixes = ['inf', *OFFER_GLOBALS.values]
+        names += Array(ded['suspects']).grep(String).flat_map { |s| prefixes.map { |p| "#{p}_#{s}" } }
+      end
       (ded['favours'].is_a?(Hash) ? ded['favours'] : {}).each do |s, f|
         names += %w[taken wants ready done].map { |k| "fav_#{s}_#{k}" } if f.is_a?(Hash) && f['kind'] == 'favour'
       end
@@ -111,7 +124,7 @@ module BreakEscape
 
     # Appends a row once per person and id. True when it did. Never saves.
     def add_influence!(suspect, id, delta)
-      return false if @influence_muted || !influence_on?
+      return false if !influence_on? || (influence_frozen? && !id.start_with?('ask:'))
       return false unless delta.is_a?(Integer) && !delta.zero? && deduction_suspects.include?(suspect)
       return false if influence_row?(suspect, id)
 
@@ -120,18 +133,18 @@ module BreakEscape
       true
     end
 
+    def influence_frozen?
+      deduction_record&.dig(FROZEN_KEY) == true
+    end
+
     def influence_spend!(speaker, key, cost)
       add_influence!(speaker, "ask:#{key}", -cost)
     end
 
-    # Runs the block recording nothing: people settled automatically at the end must not change anything the player
-    # sees, or it would tell them who was innocent (CONTRACT 11.2).
-    def without_influence
-      was = @influence_muted
-      @influence_muted = true
-      yield
-    ensure
-      @influence_muted = was
+    # People settled automatically at the end must not change anything the player sees, or it would tell them who was
+    # innocent (CONTRACT 11.2). The mark is stored, so a clue that settle earned can't fire an event on a later save.
+    def freeze_influence!
+      deduction_record![FROZEN_KEY] = true if influence_on?
     end
 
     # Called with the origin just written for `id`: the first clue about a suspect that the player found for
@@ -155,13 +168,16 @@ module BreakEscape
 
     # The events whose fact the server holds or whose variable is true. One of each kind counts per person.
     def apply_influence_events!
-      return if @influence_muted || !influence_on?
+      return if !influence_on? || influence_frozen?
 
       held = nil
       TopicInfluence.events_in(scenario_data).each do |e|
         next if influence_row?(e['s'], e['kind'])
 
-        fact = e['when']['fact']
+        offer = OFFER_GLOBALS.key?(e['kind'])
+        next if offer && !influence_offered?(e)
+
+        fact = e['when']['fact'] unless offer # a con or rapport is never earned by a fact
         name = e['when']['global']
         met = if fact.is_a?(String) then (held ||= topic_held_set).include?(fact)
         elsif name.is_a?(String) then global_true?(name)
@@ -170,8 +186,56 @@ module BreakEscape
       end
     end
 
-    # POST deduction/moment { id }: the conversation reports a moment or lapse (`when.talk`). Best effort: the browser
-    # says it happened, and it counts once, from the written list.
+    # Whether any of `suspect`'s influence has ever been `level` or more: the start, then the ledger in order, so a
+    # later spend doesn't take it away.
+    def influence_reached?(suspect, level)
+      have = [influence_start, 0].max
+      return true if have >= level
+
+      influence_rows.any? do |row|
+        next false unless row['s'] == suspect && row['d'].is_a?(Integer)
+
+        have = [have + row['d'], 0].max
+        have >= level
+      end
+    end
+
+    # Whether a con or rapport event is on offer now. Nothing here reads guilt. The role is the server's own record,
+    # and a post counts only by feed_fact_read? (served by the server and read).
+    def influence_offered?(event)
+      s = event['s']
+      return false if influence_closed? || influence_row?(s, event['kind'])
+
+      case event['kind']
+      when 'con'
+        con = influence_config&.dig('con')
+        con = {} unless con.is_a?(Hash)
+        level = con['level'].is_a?(Integer) && con['level'] >= 1 ? con['level'] : CON_LEVEL
+        (!player_role_id.nil? && Array(con['roles']).include?(player_role_id)) || influence_reached?(s, level)
+      when 'rapport'
+        Array(event['posts']).grep(String).any? { |fact| feed_fact_read?(fact) }
+      else
+        false
+      end
+    end
+
+    # 'none' (nothing written for them), 'done', 'open' (on offer) or 'locked'.
+    def influence_offer_state(suspect, kind, events)
+      own = events.select { |e| e['s'] == suspect && e['kind'] == kind }
+      return 'none' if own.empty?
+      return 'done' if influence_row?(suspect, kind)
+
+      own.any? { |e| influence_offered?(e) } ? 'open' : 'locked'
+    end
+
+    # The case is closed, at its finale, or people have been settled automatically: nothing more is counted or offered.
+    def influence_closed?
+      deduction_record&.dig('closed') == true || deduction_finale? || influence_frozen?
+    end
+
+    # POST deduction/moment { id }: the conversation reports a moment, lapse, con or rapport (`when.talk`). Best effort:
+    # the browser says it happened, and it counts once, from the written list. A con or rapport that isn't on offer
+    # answers counted: false like a repeat, with no reason.
     def do_influence_moment!(params)
       return deduction_no_case unless deduction_case? && influence_on?
 
@@ -182,13 +246,13 @@ module BreakEscape
       end
       return { status: :unprocessable_entity, body: { error: 'bad request' } } unless event
 
-      closed = deduction_record&.dig('closed') == true || deduction_finale?
-      counted = !closed && add_influence!(event['s'], event['kind'], event['by'])
+      open = OFFER_GLOBALS.key?(event['kind']) ? influence_offered?(event) : !influence_closed?
+      counted = open && add_influence!(event['s'], event['kind'], event['by'])
       if counted
         refresh_topic_clue_globals!
         save!
       end
-      { status: :ok, body: { counted: counted } }
+      { status: :ok, body: with_influence_case({ counted: counted }) }
     end
 
     # POST deduction/favour_ask { suspect } (#favour_ask): the favour is now on. Shaped as deduction/quest_ask; the
@@ -204,7 +268,7 @@ module BreakEscape
 
       if favour_requests.include?(s)
         entry = topic_heard.find { |e| e['how'] == 'request' && e['from'] == s }
-        return { status: :ok, body: { asked: true, repeat: true, heard: entry ? [entry.deep_dup] : [] } }
+        return { status: :ok, body: with_influence_case({ asked: true, repeat: true, heard: entry ? [entry.deep_dup] : [] }) }
       end
       reason = relic_ask_refusal(s)
       return { status: :ok, body: { asked: false, reason: reason } } if reason
@@ -223,7 +287,7 @@ module BreakEscape
       rec['favour_requests'] = favour_requests + [s]
       refresh_topic_clue_globals!
       save!
-      { status: :ok, body: { asked: true, heard: heard.map(&:deep_dup) } }
+      { status: :ok, body: with_influence_case({ asked: true, heard: heard.map(&:deep_dup) }) }
     end
 
     # POST deduction/favour { suspect } for a favour of kind 'favour': influence and the reward, no clue. Nothing here
@@ -281,11 +345,27 @@ module BreakEscape
       end
     end
 
-    # The inf_<s> values (part of refresh_topic_clue_globals!). {} without influence.
+    # The inf_<s>, con_<s> and rap_<s> values (part of refresh_topic_clue_globals!). {} without influence. The offer
+    # flags follow the fav_ rule: written once true, or when one already written changes (missing means false).
     def influence_ink_values
       return {} unless influence_on?
 
-      deduction_suspects.to_h { |s| ["inf_#{s}", influence_of(s)] }
+      current = player_state['globalVariables'] || {}
+      events = TopicInfluence.events_in(scenario_data)
+      deduction_suspects.each_with_object({}) do |s, out|
+        out["inf_#{s}"] = influence_of(s)
+        OFFER_GLOBALS.each do |kind, prefix|
+          name = "#{prefix}_#{s}"
+          open = influence_offer_state(s, kind, events) == 'open'
+          out[name] = open if open || current.key?(name)
+        end
+      end
+    end
+
+    # An answer with the case beside it (CONTRACT 11.11), so the browser has every number. Unchanged without influence.
+    def with_influence_case(body)
+      body[:case] = deduction_client_case if influence_on?
+      body
     end
 
     # The browser's slice (CONTRACT 5 and 11.3). nil without influence.
@@ -298,7 +378,9 @@ module BreakEscape
         has_moment = events.any? { |e| e['s'] == s && e['kind'] == 'moment' }
         raised = { 'find' => rows.any? { |r| r['id'] == 'find' },
                    'moment' => has_moment ? rows.any? { |r| r['id'] == 'moment' } : nil,
-                   'favour' => influence_favour_state(s) }
+                   'favour' => influence_favour_state(s),
+                   'con' => influence_offer_state(s, 'con', events),
+                   'rapport' => influence_offer_state(s, 'rapport', events) }
         [s, { 'have' => influence_of(s), 'raised' => raised, 'last' => rows.last&.dig('id') }]
       end
       { 'cost' => { 'other' => influence_cost('other'), 'self' => influence_cost('self') },
