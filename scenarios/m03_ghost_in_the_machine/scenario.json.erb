@@ -630,6 +630,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
   "rooms": {
     "reception_lobby": {
       "type": "room_zds_reception",
+      "doorStyle": "lth_office",
       "chatBackground": [
         { "condition": "globalVars.clone_call_done === true", "image": "assets/backgrounds/rooms/m03_reception_lobby_night_blended.png" },
         { "image": "assets/backgrounds/rooms/m03_reception_lobby_blended.png" }
@@ -2241,6 +2242,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
     "main_hallway": {
       "type": "room_zds_hall_art",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m03_main_hallway_blended.png",
       "lighting": {
         "mode": "motion", "offAfter": 75,
@@ -2275,6 +2277,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
     "conference_room_01": {
       "type": "room_zds_conference",
+      "doorStyle": "lth_office",
       "chatBackground": [
         { "condition": "globalVars.clone_call_done === true", "image": "assets/backgrounds/rooms/m03_conference_room_01_night_blended.png" },
         { "image": "assets/backgrounds/rooms/m03_conference_room_01_blended.png" }
@@ -2402,6 +2405,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
     "server_room": {
       "type": "room_zds_servers",
+      "doorStyle": "lth_secure",
+      "doors": [
+        { "connectedRoom": "main_hallway", "direction": "south", "doorStyle": "lth_secure" }
+      ],
       "chatBackground": "assets/backgrounds/rooms/m03_server_room_blended.png",
       "lighting": {
         "mode": "motion", "darkAmbient": "#0a0f1c", "ambient": "#a0b0c0",
@@ -2612,6 +2619,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
     "executive_wing_hallway": {
       "type": "room_zds_hall_exec",
+      "doorStyle": "lth_wood",
       "chatBackground": [
         { "condition": "globalVars.clone_call_done === true", "x": [0.45, 1], "image": "assets/backgrounds/rooms/m03_executive_wing_hallway_night_blended.png" },
         { "condition": "globalVars.clone_call_done === true", "x": [0, 0.45], "image": "assets/backgrounds/rooms/m03_executive_wing_hallway_night_left_blended.png" },
@@ -2876,6 +2884,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
     "executive_office": {
       "type": "room_zds_ceo",
+      "doorStyle": "lth_wood",
       "chatBackground": "assets/backgrounds/rooms/m03_executive_office_blended.png",
       "lighting": {
         "mode": "motion", "ambient": "#d2cdc8",
@@ -2993,6 +3002,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
     "danny_office": {
       "type": "room_zds_office",
+      "doorStyle": "lth_office",
       "chatBackground": "assets/backgrounds/rooms/m03_danny_office_blended.png",
       "lighting": {
         "mode": "on", "darkAmbient": "#1e2740",
