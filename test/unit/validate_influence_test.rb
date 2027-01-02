@@ -31,7 +31,7 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
   end
 
   def quest(suspect)
-    { 'kind' => 'quest', 'steps' => [{ 'kind' => 'global', 'id' => 'g' }],
+    { 'kind' => 'quest', 'steps' => [{ 'kind' => 'global', 'id' => 'g' }, { 'kind' => 'held', 'id' => 'thing' }],
       'reward' => [{ 'type' => 'set_global', 'key' => "#{suspect}_thanks", 'value' => true }],
       'onReveal' => [{ 'type' => 'quest_reveal', 'npc' => suspect }] }
   end
@@ -152,6 +152,22 @@ class ValidateInfluenceTest < ActiveSupport::TestCase
     assert_issue(/no ending for a guilty ann/) { |_, d| ann.call(d)['onReveal'] = [] }
     assert_issue(/no thank-you ending/) { |_, d| ann.call(d).delete('reward') }
     assert_equal [], run_check { |_, d| ann.call(d)['reward'] = [] }
+  end
+
+  test 'a quest whose every step is only a browser variable is warned about, never refused' do
+    ann = ->(d) { d['quests']['ann'] }
+    flag = { 'kind' => 'global', 'id' => 'g' }
+    [[flag], [flag, { 'kind' => 'talked', 'id' => 'g' }],
+     [{ 'kind' => 'held', 'id' => 'thing', 'or' => flag }]].each do |steps|
+      issues = run_check { |_, d| ann.call(d)['steps'] = steps }.grep(/only the browser/)
+      assert_equal 1, issues.size, issues.join("\n")
+      assert_match(/INF4: quests 'ann': every step can be ticked/, issues.first)
+      refute_includes issues.first, '❌'
+    end
+    [[flag, { 'kind' => 'held', 'id' => 'thing' }], [{ 'kind' => 'unlocked', 'id' => 'o' }],
+     [{ 'kind' => 'global', 'id' => 'deduction_solved' }]].each do |steps|
+      assert_empty run_check { |_, d| ann.call(d)['steps'] = steps }.grep(/only the browser/), steps.inspect
+    end
   end
 
   # ---- favours ----------------------------------------------------------------------------------------------------

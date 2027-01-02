@@ -293,6 +293,7 @@ module ValidateSocial
         issues << D.err("#{at} needs \"kind\": \"quest\"") unless q['kind'] == 'quest'
         issues << D.err("#{at} has \"relic\"; a keepsake is a favour, never a quest") if q['relic']
         issues.concat(steps(d, at, q['steps']))
+        issues.concat(honour_system(d, at, q['steps']))
         issues.concat(endings(at, s, q))
       end
       issues
@@ -309,6 +310,23 @@ module ValidateSocial
 
         [D.err("#{where}: a \"global\" step names a variable in globalVariables as its \"id\" (got '#{st['id']}')")]
       end
+    end
+
+    # A "global" or "talked" step reads a variable the browser reports, unless the server writes it
+    def self.honour_system(d, where, steps)
+      return [] unless steps.is_a?(Array) && !steps.empty?
+
+      written = D.server_written_globals(d)
+      trusted = steps.all? do |st|
+        st.is_a?(Hash) && [st, st['or']].any? do |way|
+          way.is_a?(Hash) && %w[global talked].include?(way['kind']) && !written.include?(way['id'])
+        end
+      end
+      return [] unless trusted
+
+      [D.warn_("#{where}: every step can be ticked by a variable that only the browser sets, so the server takes the " \
+               'player\'s word for the whole quest and hands over its clues. Make at least one step something the server ' \
+               'checks itself: something found or held, a flag, or a break-in')]
     end
 
     def self.endings(where, suspect, quest)
