@@ -2685,8 +2685,8 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.victoria_call_deferred === true && !globalVars.mercer_fighting && !globalVars.victoria_line_done && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "victoria_call_deferred": false }, "conversationMode": "phone-chat", "targetKnot": "victoria_call", "resume": true, "voiced": true, "delayMs": 6000 },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.m03_victoria_fate === 'arrested' && !globalVars.victoria_line_done && !globalVars.hax_jammed && !globalVars.mercer_fighting", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "victoria_call", "resume": true, "voiced": true, "delayMs": 1500 },
             { "eventPattern": "conversation_closed:agent_0x99", "condition": "globalVars.gallery_open === true && globalVars.m03_victoria_fate === 'arrested' && !globalVars.victoria_line_done && !globalVars.hax_jammed && !globalVars.mercer_fighting", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "victoria_call", "resume": true, "voiced": true, "delayMs": 1500 },
-            <%# A reload inside the flag-2 row's 1.5 s delay dropped her call. victoria_line_deal is '' until the call's first line. 5000 is under the deferred twin's 6000, so this is judged while victoria_call_deferred is still true and the two never both ring. The gallery_open row above owns an opened gallery. Appended last so no saved once index moves. %>
-            { "eventPattern": "game_loaded", "condition": "globalVars.flag2_submitted === true && globalVars.m03_victoria_fate === 'arrested' && globalVars.victoria_line_deal === '' && !globalVars.victoria_line_done && !globalVars.victoria_call_deferred && !globalVars.gallery_open && !globalVars.hax_jammed && !globalVars.mercer_fighting", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "victoria_call", "resume": true, "voiced": true, "delayMs": 5000 }
+            <%# A reload inside the flag-2 row's 1.5 s delay, or while the call was unanswered, drops her call. Only victoria_line_done means it was heard (victoria_line_deal is set by the first line). 5000 is under the deferred twin's 6000, so this is judged while victoria_call_deferred is still true and the two never both ring. The gallery_open row above owns an opened gallery. Appended last so no saved once index moves. %>
+            { "eventPattern": "game_loaded", "condition": "globalVars.flag2_submitted === true && globalVars.m03_victoria_fate === 'arrested' && !globalVars.victoria_line_done &&!globalVars.victoria_call_deferred && !globalVars.gallery_open && !globalVars.hax_jammed && !globalVars.mercer_fighting", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "victoria_call", "resume": true, "voiced": true, "delayMs": 5000 }
           ]
         },
         {
@@ -4684,7 +4684,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "name": "Keypad Job Sheet",
           "takeable": true,
           "readable": true,
-          "position": { "x": 2.5, "y": 3.5 },
+          "position": { "x": 2.375, "y": 3.5 },
           "observations": "A fitter's job sheet, left on the floor by the monitor post after the keypad was serviced.",
           "text": "TOMB GAMMA. GALLERY OUTER LOCK, SERVICE JOB SHEET.\nKeypad serviced. Sheet left at the monitor post.\nThe old code is retired. The lock was set to tonight's shift code after this job, and that code is on the gallery night-shift card the lock guard carries.\nNothing on this sheet will open the door.",
           "puzzle_graph_role": "clue",
