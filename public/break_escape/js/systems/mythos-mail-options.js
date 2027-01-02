@@ -63,6 +63,32 @@ export function subjectsFor(target, heldIds, pretextId) {
 }
 
 /**
+ * True when no reason the mission wrote can convince this person, whatever the player finds out: every one of
+ * the target's pretexts has room for fewer details than it asks for (phish-rules.js judgePretext: the pretext's
+ * own slots and its `implies`, against primedFor). Slots are only counted, never matched to the details: the
+ * page doesn't hold every fact yet, so a detail that looks too few here may only be one the player hasn't found.
+ * Whatever is not certain counts as "could be won": a target whose checks can change or are listed as `factors`,
+ * and a person whose mail needs a page or the server's own check.
+ */
+export function noReasonFits(target, templates) {
+    if (!isObj(target) || !isObj(target.primedFor) || !arr(target.requiredFactors).includes('pretextRelevant')) return false;
+    if (Array.isArray(target.factors) || (isObj(target.boostIfGlobal) && Object.keys(target.boostIfGlobal).length)) return false;
+    if (target.serverJudge === true || target.expectedLink || arr(target.requiredFactors).includes('linkCredible')) return false;
+    const pretexts = arr(isObj(target.templateSets) ? target.templateSets.pretext : null)
+        .map((id) => (isStr(id) && isObj(templates) ? templates[id] : null)).filter(isObj);
+    if (!pretexts.length) return false;
+    const details = [...new Set(arr(target.primedFor.distinctiveValues).filter(isStr))];
+    const min = target.primedFor.minDistinct;
+    let need = Number.isInteger(min) && min > 0 ? min : 1;
+    // A rushed person lets high urgency stand in for one detail, never for all of them
+    if (isObj(target.urgency) && target.urgency.rushed) need = Math.max(1, need - 1);
+    return pretexts.every((tpl) => {
+        const implied = new Set(arr(tpl.implies).map((i) => i && i.value).filter((v) => details.includes(v)));
+        return implied.size + Math.min(arr(tpl.slots).filter(isObj).length, details.length - implied.size) < need;
+    });
+}
+
+/**
  * @param {object} d
  * @param {object} d.target        the phishTargets entry
  * @param {object} d.templates     social.templates

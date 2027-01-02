@@ -47,6 +47,8 @@ Test scenarios to try each feature in (open them, they are not missions):
 | `roomGrade` | `{ saturation -0.8..0.3, contrast -0.3..0.3 }` | Cheap. A per-room grade on the camera, eased over 600 ms on room change; a room without one returns to the scenario `colorGrade`. |
 | `probe` | `true` | Test marker only; validator warns outside `test_` scenarios. |
 
+The wall attack map (picture `threat_map1`, `systems/atmosphere/attack-map.js`) needs no key: it animates wherever it hangs at Full, and is still at Reduced, Off, under reduced motion and in a room with `lighting.atmosphere: false`.
+
 Unknown keys are allowed by the schema, ignored by the engine and warned about by the validator.
 
 **`colorGrade`** (top level, `systems/color-grade.js`): `{ saturation, contrast }`, same ranges. Darkness and tint stay with lighting `ambient`. `?grade=off` or `localStorage breakEscapeGrade=off` turns it off.

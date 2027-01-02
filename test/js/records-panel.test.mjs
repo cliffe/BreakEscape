@@ -284,6 +284,7 @@ test('the sign-in desktop shows the button only with the records key, and takes 
     plain.m.cleanup();
     const staff = await desktop({ records: RECORDS() });
     assert.equal(staff.el.querySelector('#records-btn')?.textContent, 'Front desk records');
+    assert.ok(staff.el.querySelector('.pc-desktop-tools > .records-panel'), 'in the holder, though it loads late');
     staff.el.querySelector('#records-btn').click();
     assert.ok($('.records-overlay'));
     staff.m.cleanup();

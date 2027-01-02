@@ -1,0 +1,13 @@
+{
+  "key": "eab17e2989167a1571fbc93313940309",
+  "npc": "joan",
+  "text": "Try the glass case in the captain's cabin. That's where I last saw it.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:54:58Z"
+}

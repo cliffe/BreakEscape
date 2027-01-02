@@ -17,7 +17,7 @@ import {
     tileTagLabels, tileBadgeGroups, badgeSrc,
     REMOTE_CHECKING_TEXT, REMOTE_STILL_CHECKING_TEXT, REMOTE_CAPTURES_FAILED_TEXT,
     tileFullNames, nowrapHostsHtml, REMOTE_MORE_BELOW_TEXT,
-    remoteTypedLine, remoteHeadlessLine, remoteAccountsFailedLine, remoteBothFailedLine,
+    remoteTypedLine, remoteTypedSwitchLine, remoteHeadlessLine, remoteAccountsFailedLine, remoteBothFailedLine,
     notRespondingMessage, unreachableMessage, remoteOffMessage, remoteNotPermittedMessage, remoteLockedOutMessage,
     KEYRING_FAILED_TEXT, KEYBOARD_BOTH_FAILED_TEXT, FOUND_PASSWORD_LEAD_TEXT, CONNECT_WITH_TEXT, lockedSlabText,
     kindRefusedMessage, kindRefusedShort, credentialRefusalLine, teachLine, chosenAccountLine, tokenExpiredMessage
@@ -2523,7 +2523,7 @@ export class PasswordMinigame extends MinigameScene {
         if (s.keyringFailed) return KEYRING_FAILED_TEXT;
         // Not beside an account the player has saved for this machine
         if (s.headless) return s.keyring?.length ? SIGNIN_PROMPT : remoteHeadlessLine(host);
-        if (s.remoteScreen === 'typed') return remoteTypedLine(host);
+        if (s.remoteScreen === 'typed') return s.current ? remoteTypedSwitchLine(host) : remoteTypedLine(host);
         return SIGNIN_PROMPT;
     }
 

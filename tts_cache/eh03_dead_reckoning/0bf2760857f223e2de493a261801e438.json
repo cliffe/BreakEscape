@@ -1,0 +1,13 @@
+{
+  "key": "0bf2760857f223e2de493a261801e438",
+  "npc": "captain",
+  "text": "It does. Kit's thorough, and I'm glad of him tonight. What do you need?",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:34:16Z"
+}

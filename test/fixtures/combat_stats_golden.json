@@ -1080,6 +1080,7 @@
     "bridge_watch",
     "captain",
     "captain_bow",
+    "captain_phone",
     "conor_bow",
     "conor_bow_helped",
     "conor_crew",
@@ -1092,12 +1093,17 @@
     "joan_bow",
     "joan_bow_helped",
     "joan_crew",
+    "joan_phone",
     "kit",
+    "kit_phone",
     "luis_bow",
     "luis_bow_helped",
     "luis_crew",
+    "luis_phone",
+    "radio_watch",
     "s_deep_1",
     "s_deep_2",
+    "scanner_admin",
     "ship_watch"
    ]
   },
@@ -5834,6 +5840,11 @@
     "una"
    ]
   },
+  "test_art_carry_m07_m08": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_art_hold_camp_i": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6367,6 +6378,15 @@
     "tcw_guard"
    ]
   },
+  "test_call_after_end": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector",
+    "test_desk"
+   ]
+  },
   "test_call_over_popup": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6589,6 +6609,15 @@
     "guard"
    ]
   },
+  "test_clue_confirm": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "cc_dara",
+    "cc_nell",
+    "cc_owen"
+   ]
+  },
   "test_collect_wait": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6710,6 +6739,60 @@
      "guardReactivity": 0,
      "guardBreakAt": 30,
      "restMs": 950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "arena_pair_a": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "arena_pair_b": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
@@ -7031,6 +7114,11 @@
     "dom_dm",
     "priya_dm"
    ]
+  },
+  "test_door_finishes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_door_styles": {
    "fightDifficulty": "story",
@@ -8737,7 +8825,10 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "quay_guide"
+    "boat_hand",
+    "quay_guide",
+    "slip_keeper",
+    "slip_runner"
    ]
   },
   "test_outdoor_open_rooms": {
@@ -10142,6 +10233,19 @@
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
+   ]
+  },
+  "test_ship_crew": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "aaliyah",
+    "hamid",
+    "seat_aaliyah",
+    "seat_hamid",
+    "seat_town",
+    "town",
+    "walker"
    ]
   },
   "test_shot_target": {

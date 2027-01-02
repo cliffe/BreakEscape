@@ -1,0 +1,13 @@
+{
+  "key": "e9a923cd4fdbce89ddcbb85fafa53012",
+  "npc": "beatrix",
+  "text": "I'll just make a cup of tea, dear.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T17:47:38Z"
+}

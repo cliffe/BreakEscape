@@ -800,7 +800,11 @@ function confirmResult(offer, answer, view, mode, env = null) {
     const lines = framework
         ? [bracketed(slots(CHECK_VULNERABLE_TEXT, { target: target(aim) })), note(slots(REAL_TEXT, { f: alias }))]
         : [lineOf(span('[+]', 'ok'), span(` ${target(aim)} - ${alias} is real.`))];
-    lines.push(note(CHECK_NOTE_TEXT));
+    // With a module selected, what the check did not test. Typed `confirm`: no attack is chosen, so what was confirmed,
+    // in the answer's words only (the view's are from before the test)
+    const said = framework ? '' : str(findingText(kindNow(aim, f), findingSummary(f), advisoryOf(view)));
+    if (framework) lines.push(note(CHECK_NOTE_TEXT));
+    else if (said) lines.push(note(said));
     const worked = !!(workedOn(view, f, env?.workedBy) || workedOn(view, aim.finding, env?.workedBy));
     for (const need of findingNeeds(f)) if (needLine(need) && !(need.met && worked)) lines.push([span(`  ${needLine(need)}`, need.met ? 'ok' : 'bad')]);
     if (isFixed(f)) lines.push([span(`  ${FIXED_TEXT}`, 'note')]);

@@ -1,0 +1,13 @@
+{
+  "key": "cd476c10b41c60995ec0bd6eced172c2",
+  "npc": "luis_phone",
+  "text": "In the cold store, behind the galley. Every fish and every onion on this ship.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:33:10Z"
+}

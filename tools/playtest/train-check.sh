@@ -327,6 +327,13 @@ run_opened_scan() {
   local rc try what
   rm -f "$OUT"/opened_scan.crash*.txt
   for try in 1 2 3 4; do
+    # Ruby 2.7.0p0's GC can mark a freed object in this long single-process scan ("[BUG] try to mark
+    # T_NONE", or a NoMethodError in attribute_set during a rollback). A big starting heap and high GC
+    # limits make it collect far less often: 4 of 4 runs crashed without them, 0 of 4 with them (1 Jan 2027).
+    # About 6 min and 650 MB a run. Remove once the VM runs Ruby 2.7.8.
+    RUBY_GC_HEAP_INIT_SLOTS=4000000 RUBY_GC_HEAP_FREE_SLOTS=1000000 RUBY_GC_HEAP_GROWTH_FACTOR=1.25 \
+    RUBY_GC_MALLOC_LIMIT=256000000 RUBY_GC_MALLOC_LIMIT_MAX=512000000 \
+    RUBY_GC_OLDMALLOC_LIMIT=256000000 RUBY_GC_OLDMALLOC_LIMIT_MAX=1000000000 \
     RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 BE_TEST_WORKERS=1 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1; rc=$?
     case "$rc" in
       134|139) grep -qE '^[0-9]+ runs, ' "$OUT/opened_scan.txt" && break; what="Ruby crashed (exit $rc)" ;;

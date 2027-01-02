@@ -1,0 +1,13 @@
+{
+  "key": "2607bf6161743aa12dff0fa2bab58894",
+  "npc": "kit",
+  "text": "The owners can ring the captain, mate. I've lashings to check.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:32:00Z"
+}

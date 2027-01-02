@@ -1,5 +1,5 @@
 // Mythos's step up to admin: on a machine held as an ordinary user, and only for a mistake the player
-// has found there. The run is driven through the scene's own cast, view and requests; the server is a
+// has found and tested there. The run is driven through the scene's own cast, view and requests; the server is a
 // fake ApiClient shaped like the contract.
 // Run with: node test/js/mythos-step-up.test.mjs
 import test from 'node:test';
@@ -34,6 +34,7 @@ const find = (n, over = {}) => ({
     id: `${PC}.this_machine.m${n}`, alias: `f${n}`, hostId: PC, service: 'this_machine', local: true,
     summary: 'Something here looks out of place. Confirm it to see what.', status: 'unconfirmed', kindHidden: true, ...over
 });
+const tested = (n, over = {}) => find(n, { status: 'confirmed', kindHidden: false, ...over });
 const CARDS = { local_misconfig: { itemId: 'card_local', name: 'Local misconfiguration' }, other: { itemId: 'card_other', name: 'Other trick' } };
 
 function body({ local = null, session = SESSION, techniques = CARDS, hints = null, findings = null } = {}) {
@@ -109,7 +110,7 @@ async function answers(h, tokens = 12000) {
     const s = settingsFor(tokens);
     const { view, row } = seenMachine(h.scene.view, PC, h.scene.kindShown);
     const offer = mythosOffer(s, view, row, { view, row });
-    const button = [...h.scene.container.querySelectorAll('[data-hail], [data-hail-status], .nv-runbar')].map(e => e.outerHTML).join('');
+    const button = [...h.scene.container.querySelectorAll('[data-hail], .nv-hail-status')].map(e => e.outerHTML).join('');
     return {
         offer, left: whatLeft(s, view, row), price: runPrice(s, view, row, PC), owes: owesLooking(s, PC, row, view),
         button, glance: mythosGlance(PC), reach: await mythosReach(PC), stepUp: mythosStepUp(PC)
@@ -118,7 +119,7 @@ async function answers(h, tokens = 12000) {
 
 test.after(() => window.MinigameFramework?.endMinigame?.(false, null));
 
-test('an unfound weakness: every word, offer, price, glow and reply is a clean machine\'s, with the look lines in the page', async () => {
+test('an unfound or untested weakness: every word, offer, price, glow and reply is a clean machine\'s, with the look lines in the page', async () => {
     const seen = [];
     for (const look of [null, LOOK]) {
         const h = await open(body({ local: [] }), { look });
@@ -132,12 +133,27 @@ test('an unfound weakness: every word, offer, price, glow and reply is a clean m
     seen.push({ a, said: said(h), spent: spent(h), confirms: h.confirms, runs: h.runs });
     assert.deepEqual(seen[1], seen[0]);
     assert.deepEqual(seen[2], seen[0]);
-    assert.deepEqual(seen[0].a.left, { state: 'session', unknown: null, open: 0 });
+    // A mistake listed but not tested yet, with attacks held, with none, and with too few tokens: the same again
+    for (const [over, opts] of [[{}, {}], [{ techniques: {} }, {}], [{ hints: 'ask' }, {}]]) {
+        const u = await open(body({ local: [find(1), find(2)], ...over }), opts);
+        const ua = await answers(u);
+        await cast(u);
+        assert.deepEqual({ a: ua, said: said(u), spent: spent(u), confirms: u.confirms, runs: u.runs }, seen[0]);
+    }
+    const poor = [];
+    for (const local of [[], [find(1)]]) {
+        const u = await open(body({ local }), { tokens: 100 });
+        const ua = await answers(u, 100);
+        await cast(u);
+        poor.push({ a: ua, said: said(u), spent: spent(u, 100), confirms: u.confirms, runs: u.runs });
+    }
+    assert.deepEqual(poor[1], poor[0]);
+    assert.deepEqual(seen[0].a.left, { state: 'session', unknown: null, open: 0, needsTest: true });
     assert.equal(seen[0].a.offer.offer, false);
     assert.equal(seen[0].a.reach.session, true);
     assert.equal(seen[0].a.price, null);
     assert.equal(seen[0].spent, 0);
-    assert.match(seen[0].said.join(' '), /already/i);
+    assert.deepEqual(seen[0].said, [`${NAME}: Already in on Front desk PC as an ordinary user. To go further I need a vulnerability you've tested there. Nothing spent.`]);
 });
 
 test('nothing to step up with: a settings find, a used, false or fixed one, admin already, a locked session', async () => {
@@ -147,18 +163,37 @@ test('nothing to step up with: a settings find, a used, false or fixed one, admi
         used: body({ local: [find(1, { status: 'confirmed', used: true, workedWith: 'local_misconfig' })] }),
         false: body({ local: [find(1, { status: 'false' })] }),
         fixed: body({ local: [find(1, { status: 'confirmed', fixed: true })] }),
-        admin: body({ local: [find(1)], session: { ...SESSION, access: 'admin' } }),
-        locked: body({ local: [find(1)], session: { ...SESSION, locked: true } })
+        admin: body({ local: [tested(1)], session: { ...SESSION, access: 'admin' } }),
+        untested: body({ local: [find(1)] }),
+        locked: body({ local: [tested(1)], session: { ...SESSION, locked: true } })
     };
     for (const [name, b] of Object.entries(cases)) {
         assert.deepEqual(stepUpFindings(rowOf(b), { view: b.footholds[0] }), [], name);
         const h = await open(b);
         const a = await answers(h);
         assert.equal(a.offer.offer, false, name);
-        assert.equal(a.stepUp, false, name);
+        assert.equal(a.stepUp, ['admin', 'locked'].includes(name) ? false : 'needsTest', name);
         await cast(h);
         assert.deepEqual([h.confirms.length, h.runs.length, spent(h)], [0, 0, 0], name);
+        assert.equal(/you've tested there/.test(said(h).join(' ')), !['admin', 'locked'].includes(name), name);
     }
+});
+
+test('what Mythos needs: not said where machines cannot be looked round, and gone from the panel after a Test', async () => {
+    const plain = body();
+    plain.localLook = false;
+    const n = await open(plain);
+    await cast(n);
+    assert.deepEqual([(await answers(n)).stepUp, said(n)], [false, [`${NAME}: Already in on Front desk PC. Nothing spent.`]]);
+    const h = await open(body({ local: [find(1)] }));
+    const line = () => h.scene.container.querySelector('.nv-hail-status')?.textContent || '';
+    assert.doesNotMatch(line(), /you've tested/, 'not shown until Mythos is asked');
+    await cast(h);
+    assert.match(line(), /you've tested there/);
+    Object.assign(h.scene.allRows().find(r => r.id === PC).localFindings[0], { status: 'confirmed', kindHidden: false });
+    h.scene.redraw();
+    assert.doesNotMatch(line(), /you've tested there/);
+    assert.ok(h.scene.container.querySelector('[data-hail]'), 'the button is offered instead');
 });
 
 test('a role without the assistant: nothing is offered', async () => {
@@ -169,48 +204,48 @@ test('a role without the assistant: nothing is offered', async () => {
     assert.equal(mythosStepUp(PC), false);
 });
 
-test('untested, then won: tested first, 400 once and 800, with pc in both requests', async () => {
-    const h = await open(body({ local: [find(1)] }));
+test('tested, then won: 800 for the attack, nothing for looking, with pc in the request', async () => {
+    const h = await open(body({ local: [tested(1)] }));
     const a = await answers(h);
     assert.equal(a.offer.offer, true);
     assert.deepEqual(a.offer.left, { stepUp: 'Front desk PC' });
     assert.equal(a.left.state, 'stepup');
-    assert.equal(a.owes, true);
-    assert.equal(a.price.looking, true);
-    assert.equal(a.price.most, 400 + 800 + 200);
+    assert.equal(a.owes, false);
+    assert.equal(a.price.looking, undefined);
+    assert.equal(a.price.most, 800 + 200);
     assert.equal(a.stepUp, true);
     assert.equal(a.reach.session, undefined);
     assert.equal(a.reach.ok, true);
     await cast(h);
-    assert.deepEqual(h.confirms.map(c => c[1]), [{ findingId: find(1).id, pc: PC }]);
+    assert.deepEqual(h.confirms, [], 'Mythos never tests for the player');
     assert.equal(h.runs.length, 1);
     assert.equal(h.runs[0][1].pc, PC);
-    assert.equal(spent(h), 400 + 800);
+    assert.equal(spent(h), 800);
     assert.ok(said(h).some(t => t.startsWith(`${NAME} is in as admin on Front desk PC.`)), said(h).join('\n'));
     assert.equal(h.scene.view.footholds, undefined);
     assert.equal(h.scene.view.hosts.find(r => r.id === PC).session.access, 'admin');
     assert.equal((await answers(h)).offer.offer, false);
 });
 
-test('a wrong attack then the right one: 400, 800, 200, and no line names what works', async () => {
-    const h = await open(body({ local: [find(1)] }), { wins: 'card_other' });
+test('a wrong attack then the right one: 800, 200, and no line names what works', async () => {
+    const h = await open(body({ local: [tested(1)] }), { wins: 'card_other' });
     await cast(h);
     assert.deepEqual(h.runs.map(r => r[1].itemId), ['card_local', 'card_other']);
-    assert.equal(spent(h), 400 + 800 + 200);
+    assert.equal(spent(h), 800 + 200);
     assert.ok(said(h).some(t => t.startsWith(`${NAME} is in as admin`)), said(h).join('\n'));
     const before = said(h).slice(0, said(h).findIndex(t => /Local misconfiguration/.test(t)));
     assert.ok(!before.join(' ').includes('Other trick'), before.join('\n'));
 });
 
-test('nothing fits the untested find (no card held): nothing is offered or charged', async () => {
-    const h = await open(body({ local: [find(1)], techniques: {} }));
+test('nothing fits the find (no card held): nothing is offered or charged', async () => {
+    const h = await open(body({ local: [tested(1)], techniques: {} }));
     assert.equal((await answers(h)).offer.offer, false);
     await cast(h);
     assert.deepEqual([h.confirms.length, h.runs.length, spent(h)], [0, 0, 0]);
 });
 
 test('every attack misses: it never says the machine is not compromised', async () => {
-    const h = await open(body({ local: [find(1)] }), { wins: 'none' });
+    const h = await open(body({ local: [tested(1)] }), { wins: 'none' });
     await cast(h);
     assert.equal(h.runs.length, 2);
     assert.ok(!said(h).join(' ').includes('Not compromised'), said(h).join('\n'));
@@ -219,62 +254,22 @@ test('every attack misses: it never says the machine is not compromised', async 
     assert.ok(!said(h).some(t => /Nothing got in/.test(t)), 'it already has a way in');
 });
 
-test('a false find: tested, said, no attack', async () => {
-    const h = await open(body({ local: [find(1)] }), { tests: { [find(1).id]: 'false' } });
-    await cast(h);
-    assert.deepEqual([h.confirms.length, h.runs.length, spent(h)], [1, 0, 400]);
-    assert.ok(!said(h).join(' ').includes('Not compromised'), said(h).join('\n'));
-});
-
-test('a refused test: plain words, no attack', async () => {
-    const h = await open(body({ local: [find(1)] }), { tests: { [find(1).id]: 'refused' } });
-    await cast(h);
-    assert.deepEqual([h.confirms.length, h.runs.length], [1, 0]);
-    assert.ok(spent(h) <= 400);
-});
-
 test('too few tokens: nothing is sent', async () => {
-    const h = await open(body({ local: [find(1)] }), { tokens: 1000 });
-    assert.equal((await answers(h, 1000)).reach.reason, 'no_tokens');
+    const h = await open(body({ local: [tested(1)] }), { tokens: 700 });
+    assert.equal((await answers(h, 700)).reach.reason, 'no_tokens');
     await cast(h);
-    assert.deepEqual([h.confirms.length, h.runs.length, spent(h, 1000)], [0, 0, 0]);
-});
-
-test('looking already paid, or already tested: no looking charge', async () => {
-    // A refused test pays the looking; the next run on that machine does not
-    const h = await open(body({ local: [find(1)] }), { tests: { [find(1).id]: 'refused' } });
-    await cast(h);
-    assert.equal(spent(h), 400);
-    assert.equal((await answers(h)).price.looking, undefined);
-    serve(h, h.body);
-    h.scene._castStarted = false;
-    await cast(h);
-    assert.equal(spent(h), 400 + 800);
-
-    const t = await open(body({ local: [find(1, { status: 'confirmed', kindHidden: false })] }));
-    const a = await answers(t);
-    assert.equal(a.owes, false);
-    assert.equal(a.price.most, 1000);
-    await cast(t);
-    assert.deepEqual([t.confirms.length, spent(t)], [0, 800]);
-});
-
-test('Stop after the test: no attack is sent', async () => {
-    let h = null;
-    h = await open(body({ local: [find(1)] }), { onTest: () => { h.scene.hail.stopped = true; } });
-    await cast(h);
-    assert.deepEqual([h.confirms.length, h.runs.length, spent(h)], [1, 0, 400]);
+    assert.deepEqual([h.confirms.length, h.runs.length, spent(h, 700)], [0, 0, 0]);
 });
 
 test('a lost reply: the attack is not charged and the run ends', async () => {
-    const h = await open(body({ local: [find(1)] }), { lost: true });
+    const h = await open(body({ local: [tested(1)] }), { lost: true });
     await cast(h);
     assert.equal(h.runs.length, 1);
-    assert.equal(spent(h), 400);
+    assert.equal(spent(h), 0);
 });
 
-test('a hidden kind is never shown before its test', async () => {
-    const b = body({ local: [find(1, { family: 'sudo_rule' })], hints: 'ask' });
+test('a kind still hidden after its test is never named', async () => {
+    const b = body({ local: [tested(1, { kindHidden: true, family: 'sudo_rule' })], hints: 'ask' });
     const h = await open(b);
     const a = await answers(h);
     const runs = stepUpRuns(h.scene.view, rowOf(b), { kindShown: new Set() });
@@ -285,11 +280,24 @@ test('a hidden kind is never shown before its test', async () => {
     assert.ok(!said(h).slice(0, first).join(' ').toLowerCase().includes('sudo'), said(h).join('\n'));
 });
 
+test('two mistakes, one tested: only the tested one is attacked, and nothing says the other is there', async () => {
+    const seen = [];
+    for (const local of [[tested(1)], [tested(1), find(2)]]) {
+        const h = await open(body({ local }), { wins: 'none' });
+        const a = await answers(h);
+        await cast(h);
+        assert.ok(h.runs.every(r => r[1].findingId === find(1).id));
+        seen.push({ offer: a.offer, left: a.left, price: a.price, reach: a.reach, said: said(h), spent: spent(h), confirms: h.confirms, runs: h.runs });
+    }
+    assert.deepEqual(seen[1], seen[0]);
+});
+
 test('on a held machine the findings found from outside are left alone', async () => {
     const outside = [{ id: `${PC}.web.v1`, alias: 'f9', hostId: PC, service: 'web', summary: 'Old version', status: 'unconfirmed' }];
-    const h = await open(body({ local: [find(1)], findings: outside }));
+    const h = await open(body({ local: [tested(1)], findings: outside }));
     await cast(h);
-    assert.deepEqual(h.confirms.map(c => c[1].findingId), [find(1).id]);
+    assert.deepEqual(h.confirms, []);
+    assert.ok(h.runs.length > 0);
     assert.ok(h.runs.every(r => r[1].findingId === find(1).id));
     assert.ok(!said(h).join(' ').includes('Old version'));
 });

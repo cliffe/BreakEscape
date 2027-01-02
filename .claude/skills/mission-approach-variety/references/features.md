@@ -170,6 +170,7 @@ Setting names are in ACCESS under each id. One line each; the ids match `coverag
 - **Use / skip**: not every machine (1 Jan 16:55). Admin opens what is stored on that one machine, never every suspect's account. A staff desk is one no suspect owns, can sign in to or is cached on.
 - **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. The path to admin works like the path to a vulnerability, in both the friendly view and the console: find, test, pick the attack that fits, run (1 Jan, evening). Approved (1 Jan, evening): the player finds the mistake, then Mythos may test and attack; the copied record is firm; one record per staff machine and at most two such machines a mission; a cost only if the mission sets one; a destroyed clue stays lost.
 - **Set**: on the sign-in PC's own service, `local: true`; on its weakness, `foundBy` (`sudo`, `cron`, `perms`, `config`) and `look`, with `grants.session.access: "admin"`. `system` (`linux` or `windows`) on a sign-in PC: once one PC has a planted mistake, set it on every sign-in PC, so it gives nothing away. Staff desks: `social.deduction.topicClues.staffRecords` (`pc`, `name`, `topics`, `doomSource`, `lines`). Examples `test_ops_local_step`, `test_staff_records` (on the branches).
+- **Look round**: the friendly view lists things by kind (admin rules, timed jobs, programs run as admin, settings files), ordinary ones beside any mistake, the same ones the console shows. Nothing says which is which until the player presses **Test** on a line. A harmless one says what was seen and why it is fine, and costs nothing; a real one then appears as a vulnerability to attack. With a session as an ordinary user, Mythos can attack a mistake there only after the player has tested it. Write a planted job or program so that it looks like the ordinary ones beside it: an odd time or a folder of its own stands out.
 - **Settings file**: Look round never finds a planted file with an admin password by itself. It names the file, on clean machines too, and the player presses **Read the file** (or types `cat` in the console). On a faulty machine that gives the admin sign-in, used at the PC in the ordinary way; on a clean one it says why the file is fine.
 - **Check**: the friendly view and the console must both lead to the same mistake; play it once in each. Don't give two machines in a row the same way in.
 - **Status**: built, landing (#1484 for the look round and the staff records; branch `hack1/step-up-run` for the Console and Mythos parts), not on main yet.
@@ -344,11 +345,11 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: on main: with any session on a machine, Mythos isn't offered there. Stepping up with Mythos after the player finds the mistake is built and landing (branch `hack1/step-up-run`), not on main yet.
 
 ### M8 Aimed at a person
-- **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player.
+- **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player. Where no email could win the person over, it makes at most three tries, then says what gave the emails away, and asking again is free; it doesn't stop early on somebody the player could still win by finding out more. Each part of the email says where its detail came from, and with nothing new to read it says so before asking to spend.
 - **Use / skip**: people with a feed and an email address. Never says who is guilty. Refusals never test who can be caught.
 - **Rules**: owner, 1 Jan 12:45 and 12:49, then the token split in M3.
 - **Set**: `networkView.assistant.people: true`; feed in `social.osint` profile with `npc`; mail contact's `targetId`. For a Con Artist whose Mythos works on people only, the mission needs at least four people Mythos can email.
-- **Status**: on main, switched off: no mission sets `people` yet.
+- **Status**: on main, switched off: no mission sets `people` yet. Stopping early, sources and the phone layout are built and landing (branch `hack1/mail-sources`). Example `test_hack_people`.
 
 ### M9 Hints on objects
 - **Does**: arm Mythos and tap a locked door, box, pad or reader: one or two plain lines say what kind of lock it is and where to look for what opens it (for a lockpick, the room of the person whose favour gives one). Locks it can speak about get purple corner brackets, and the Notebook keeps one entry per lock. Teaches the player to identify a control before choosing how to get past it.
@@ -423,6 +424,13 @@ Full rules in `references/side-quests.md`.
 | Never mark the right answer. Easy may mark the fitting attack. | 1 Jan |
 | Pixel UI: 2px borders or 9-slice, pixel fonts, no rounded corners; works by touch at 844x390. | standing |
 | Clue-found popup, tide events and scoring: leave alone. | 1 Jan |
+
+### V1 Clue confirmed popup
+- **Does**: when something told is backed by what the player finds, the clue card says CLUE CONFIRMED (NOTE CONFIRMED for a Mythos note on a clue still only told). A clue already certain, met again at a second source, gets a small "Confirmed" popup. Teaches that a second source is what turns a claim into something to rely on.
+- **Use / skip**: nothing to set beyond the clue popup. It pays off where a mission has hearsay a found clue backs up, or a clue with more than one route.
+- **Rules**: each source says it once; reading the same thing or asking the same person again shows nothing. Hearsay proved wrong is struck as before, with no new notice. Nothing is said about clues the player doesn't hold. Points and scoring unchanged.
+- **Set**: `social.deduction.cluePopup: true`; the "told" and "certain" cases need `casebook: "book"`. Example `test_clue_confirm`.
+- **Status**: built; played live at desktop and phone size.
 
 ---
 

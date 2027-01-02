@@ -24,8 +24,8 @@ module BreakEscape
     MAX_READS = 500
     USES = %w[machines people].freeze
     READ_REFUSED = { read: false, facts: {} }.freeze
-    MAIL_FRAME = "Mythos read %<name>s's mail: %<label>s"
-    MAIL_FRAME_ABOUT = "Mythos read %<name>s's mail, about %<about>s: %<label>s"
+    MAIL_FRAME = "Mythos read %<name>s's mail%<says>s: %<label>s"
+    MAIL_FRAME_ABOUT = "Mythos read %<name>s's mail, about %<about>s%<says>s: %<label>s"
 
     # The controller has checked mythos_people_enabled? and the run, under the game lock. Returns { status:, body: }.
     def mythos_read!(params)

@@ -4,19 +4,23 @@
 
 TEST: outdoorLoadAhead (systems/outdoor-rooms.js). The rooms run quay_w (start), quay_e, cliff_top, cliff_path going east then north, with pier_end east of quay_e.
 
-From quay_w, both quay_e and cliff_top load. cliff_path loads only once you are in quay_e. pier_end never loads until you unlock it (PIN on the note on the west quay). The Reach the cliff top objective completes only when you step into the cliff top, not when it loads.
+From quay_w, both quay_e and cliff_top load. cliff_path loads only once you are in quay_e. pier_end never loads until you unlock it (PIN on the note on the west quay).
+
+Doorways: the slipway south of the west quay loads at once and its gap opens by itself; the boathouse to the north loads but its door stays shut; the store south of the slipway is indoors and never loads early. A runner comes up from the slipway to the west quay after a few seconds and has a tide table for you.
+
+The Reach the cliff top objective completes only when you step into the cliff top, not when it loads.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 5 |
-| Puzzle graph nodes / edges | 6 / 4 |
+| Rooms | 8 |
+| Puzzle graph nodes / edges | 9 / 7 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -75,16 +79,22 @@ flowchart TD
   pier_end("Pier end")
   quay_w("West quay")
   quay_e("East quay")
+  slip("Slipway")
+  boathouse("Boathouse")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  store("Store")
 
   door_pier_end --> pier_end
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   cliff_top --> cliff_path
+  slip --> store
 
   class door_pier_end lock
-  class pier_end,quay_w,quay_e,cliff_top,cliff_path room
+  class pier_end,quay_w,quay_e,slip,boathouse,cliff_top,cliff_path,store room
   class node_start start
 ```
 
@@ -145,18 +155,25 @@ flowchart TD
   pier_end("Pier end")
   quay_w("West quay")
   quay_e("East quay")
+  slip("Slipway")
+  boathouse("Boathouse")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  store("Store")
   aim_test{{"Walk to the cliff top"}}
 
   door_pier_end --> pier_end
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   cliff_top --> cliff_path
+  slip --> store
   cliff_top -.-> aim_test
+  boathouse -.-> aim_test
 
   class door_pier_end lock
-  class pier_end,quay_w,quay_e,cliff_top,cliff_path room
+  class pier_end,quay_w,quay_e,slip,boathouse,cliff_top,cliff_path,store room
   class aim_test aim
   class node_start start
 ```
@@ -190,14 +207,20 @@ flowchart TD
   quay_e("East quay")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  slip("Slipway")
+  store("Store")
+  boathouse("Boathouse")
   pier_end["Pier end<br/>(locked)"]
 
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   quay_e --> pier_end
   cliff_top --> cliff_path
+  slip --> store
 
-  class quay_w,quay_e,cliff_top,cliff_path room
+  class quay_w,quay_e,cliff_top,cliff_path,slip,store,boathouse room
   class pier_end lock
   class node_start start
 ```
@@ -231,22 +254,36 @@ flowchart TD
   quay_e("East quay")
   cliff_top("Cliff top")
   cliff_path("Cliff path")
+  slip("Slipway")
+  store("Store")
+  boathouse("Boathouse")
   pier_end["Pier end<br/>(locked)"]
   rc_pier_pin_note_1{"Pier PIN note"}
   rc_npc_guide_2("Guide")
   rc_cliff_note_3{"Cliff note"}
+  rc_npc_slip_keeper_4("Slip keeper")
+  rc_npc_runner_5("Runner")
+  rc_tide_table_6{"Tide table"}
+  rc_npc_boat_hand_7("Boat hand")
 
   quay_w --> quay_e
+  quay_w --> slip
+  quay_w --> boathouse
   quay_e --> cliff_top
   quay_e --> pier_end
   cliff_top --> cliff_path
+  slip --> store
   quay_w --> rc_pier_pin_note_1
   quay_e --> rc_npc_guide_2
   cliff_top --> rc_cliff_note_3
+  slip --> rc_npc_slip_keeper_4
+  slip --> rc_npc_runner_5
+  rc_npc_runner_5 --> rc_tide_table_6
+  boathouse --> rc_npc_boat_hand_7
 
-  class quay_w,quay_e,cliff_top,cliff_path room
+  class quay_w,quay_e,cliff_top,cliff_path,slip,store,boathouse room
   class pier_end lock
-  class rc_pier_pin_note_1,rc_cliff_note_3 item
-  class rc_npc_guide_2 npc
+  class rc_pier_pin_note_1,rc_cliff_note_3,rc_tide_table_6 item
+  class rc_npc_guide_2,rc_npc_slip_keeper_4,rc_npc_runner_5,rc_npc_boat_hand_7 npc
   class node_start start
 ```

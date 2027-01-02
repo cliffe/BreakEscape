@@ -1,2 +1,2 @@
 [bad|[-]] Exploit failed: wrong variant.
-[bad|This finding is real. Right kind of vulnerability, but not the variant this attack is made for. Pick an attack made for this variant.]
+[bad|This finding is real. Right kind of vulnerability, but a different mistake from the one this attack uses. Pick an attack made for this mistake.]

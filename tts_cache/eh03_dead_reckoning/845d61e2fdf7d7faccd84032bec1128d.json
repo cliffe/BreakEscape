@@ -1,0 +1,13 @@
+{
+  "key": "845d61e2fdf7d7faccd84032bec1128d",
+  "npc": "captain",
+  "text": "The night's done as far as I'm concerned. Get some rest.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:34:00Z"
+}

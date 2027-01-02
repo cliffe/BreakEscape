@@ -42,6 +42,7 @@ const STARTING = '[*] Starting interaction with <n>...';
 const PROMPT_NOTE = '(prompt added by this console; a raw shell may show none)';
 const CLOSED = '[*] <address> - Command shell session <n> closed.  Reason: User exit';
 const BACKGROUND_ASK = 'Background session <n>? [y/N]';
+const ANSWER_YN = 'Type y or n.';
 const NOT_HERE = "<cmd> isn't part of this console. Type help for what is.";
 const IN_SESSION = "You are in session <n>'s shell. background (Ctrl+Z) returns to msf.";
 const ON_WINDOWS = 'This is a Windows command shell: type help for its commands.';
@@ -201,7 +202,7 @@ const ABSENT = Object.freeze({
 
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
-    STARTING, PROMPT_NOTE, CLOSED, '[*] Command shell session <n> closed.  Reason: User exit', BACKGROUND_ASK, NOT_HERE,
+    STARTING, PROMPT_NOTE, CLOSED, '[*] Command shell session <n> closed.  Reason: User exit', BACKGROUND_ASK, ANSWER_YN, NOT_HERE,
     IN_SESSION, ON_WINDOWS, ON_LINUX, DESKTOP_NOTE, DESK_NOTE, DESK_MISSED, DESKTOP_OPENING, SHADOW_NOTE, HELP_DESKTOP, READS_ONLY, LONG_CUT, LONG_STOP,
     DIR_ATTRS, ...Object.values(L), ...Object.values(W),
     '<cmd>: <description>', '<user>@<host>:<path>$', '<user>@<host>:<path>#', '<path>>', '<n>  <line>', 'Linux',
@@ -837,13 +838,17 @@ function runText(fs, text, state, row, view, opts, long = false) {
 
 /**
  * Run one typed line: `{ lines, state, action }`. A pending background question takes the line as its
- * answer: `y` gives action 'background', anything else returns to the prompt.
+ * answer: `y` gives action 'background', `n` or nothing returns to the prompt, anything else asks again.
  */
 export function run(line, state, row, view = null, opts = {}) {
     const fs = fsFor(row, view, opts);
     const text = cleanInput(line);
     if (isObj(state) && state.pending === 'background') {
         const yes = /^\s*y(es)?\s*$/i.test(text);
+        // A command typed at the question would be lost without a word: ask again
+        if (!yes && !/^\s*(no?)?\s*$/i.test(text)) {
+            return result([note(ANSWER_YN)], { ...stateFor(fs, state), pending: 'background' });
+        }
         return result([], stateFor(fs, state), yes ? 'background' : null);
     }
     const long = String(line ?? '').length > MAX_INPUT;

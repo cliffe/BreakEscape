@@ -648,7 +648,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               { "x": 6.2, "y": 1.1, "color": "#ffb070", "radius": 44, "intensity": 0.65 }
             ],
             "emitters": { "reception_counter": { "color": "#4de8ff", "radius": 64, "intensity": 0.8, "offsetY": 8 } } }
-        ]
+        ],
+        "atmosphere": { "steam": { "when": "globalVars.clone_call_done === false", "strength": 0.5 } }
       },
       "connections": {
         "north": "main_hallway"
@@ -2239,7 +2240,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     },
 
     "main_hallway": {
-      "type": "room_zds_hall",
+      "type": "room_zds_hall_art",
       "chatBackground": "assets/backgrounds/rooms/m03_main_hallway_blended.png",
       "lighting": {
         "mode": "motion", "offAfter": 75,
@@ -2283,7 +2284,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "power_panel": { "color": "#7dffa0", "radius": 14, "intensity": 0.4, "effect": null },
           "fire_alarm_point": [ { "intensity": 0 } ],
           "exec_laptop": { "color": "#9fd4ff", "radius": 28, "intensity": 0.45, "effect": "screen" }
-        }
+        },
+        "atmosphere": { "windowLight": { "strength": 0.3, "night": "globalVars.clone_call_done === true" } }
       },
       "locked": true,
       "lockType": "rfid",
@@ -2413,7 +2415,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             { "color": "#a8f0c8", "radius": 56, "intensity": 1.0, "offsetY": 4, "effect": "screen" }
           ]
         },
-        "atmosphere": { "roomGrade": { "saturation": -0.15, "contrast": 0.08 } }
+        "atmosphere": { "roomGrade": { "saturation": -0.15, "contrast": 0.08 }, "screenLight": { "strength": 0.35 } }
       },
       "connections": {
         "south": "main_hallway"
@@ -2881,7 +2883,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "exec_desk_mahogany": { "color": "#ffc880", "radius": 64, "intensity": 0.8, "offsetX": 19, "offsetY": -6 },
           "drinks_cabinet": { "color": "#ffcf8a", "radius": 26, "intensity": 0.45, "offsetY": -12 },
           "trophy_cabinet": { "color": "#fff1d0", "radius": 30, "intensity": 0.5 }
-        }
+        },
+        "atmosphere": { "windowLight": { "strength": 0.3, "night": "globalVars.clone_call_done === true" } }
       },
       "connections": {
         "south": "executive_wing_hallway"

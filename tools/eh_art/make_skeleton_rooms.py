@@ -10,6 +10,11 @@ import copy
 import json
 import os
 import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/room_gen"))
+import map_guard  # noqa: E402
 
 BASE_DIR = os.path.join(os.path.dirname(__file__), "..", "..")
 ROOMS = os.path.join(BASE_DIR, "public", "break_escape", "assets", "rooms")
@@ -25,10 +30,9 @@ VARIANTS = {
 }
 
 
-def build(short, spec):
+def build(short, spec, overwrite=False):
     sheet, base, ts_name, ts_image = spec
     name = "room_eh_skel_" + short
-    shutil.copyfile(os.path.join(SRC, sheet), os.path.join(TILES, name + ".png"))
     with open(os.path.join(ROOMS, base + ".json")) as f:
         room = copy.deepcopy(json.load(f))
     hits = 0
@@ -38,12 +42,13 @@ def build(short, spec):
             ts["image"] = ts["image"].replace(ts_image, name + ".png")
             hits += 1
     assert hits == 1, (name, hits)
-    for ext in (".json", ".tmj"):
-        with open(os.path.join(ROOMS, name + ext), "w") as f:
-            json.dump(room, f)
+    maps = {Path(ROOMS) / (name + ext): json.dumps(room) for ext in (".json", ".tmj")}
+    if not map_guard.write_maps(name, maps, overwrite):
+        return name  # kept, and so is its sheet
+    shutil.copyfile(os.path.join(SRC, sheet), os.path.join(TILES, name + ".png"))
     print("wrote", name)
 
 
 if __name__ == "__main__":
-    for short, spec in VARIANTS.items():
-        build(short, spec)
+    overwrite, _ = map_guard.take_flag(sys.argv[1:])
+    map_guard.exit_if_left([left for short, spec in VARIANTS.items() if (left := build(short, spec, overwrite))])
