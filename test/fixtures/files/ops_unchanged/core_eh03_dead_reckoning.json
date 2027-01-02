@@ -198,7 +198,7 @@
         "topUps": true,
         "people": true
       },
-      "learnHint": "You can learn more attacks aboard."
+      "learnHint": "Have a look at the desks in the radio room."
     },
     "unlimitedTries": true,
     "playerRoles": [
@@ -622,6 +622,7 @@
       "s_fav_dev_refused": false,
       "s_fav_dev_done": false,
       "s_fav_dev_fixed": false,
+      "s_ko_fav_told_dev": false,
       "se_intel_s_mark_dev": false,
       "tc_mark_dev": false,
       "tc_open_dev": false,
@@ -649,6 +650,7 @@
       "s_fav_joan_refused": false,
       "s_fav_joan_done": false,
       "s_fav_joan_fixed": false,
+      "s_ko_fav_told_joan": false,
       "se_intel_s_mark_joan": false,
       "tc_mark_joan": false,
       "tc_open_joan": false,
@@ -676,6 +678,7 @@
       "s_fav_conor_refused": false,
       "s_fav_conor_done": false,
       "s_fav_conor_fixed": false,
+      "s_ko_fav_told_conor": false,
       "se_intel_s_mark_conor": false,
       "tc_mark_conor": false,
       "tc_open_conor": false,
@@ -703,6 +706,7 @@
       "s_fav_luis_refused": false,
       "s_fav_luis_done": false,
       "s_fav_luis_fixed": false,
+      "s_ko_fav_told_luis": false,
       "se_intel_s_mark_luis": false,
       "tc_mark_luis": false,
       "tc_open_luis": false,
@@ -730,6 +734,7 @@
       "s_fav_beatrix_refused": false,
       "s_fav_beatrix_done": false,
       "s_fav_beatrix_fixed": false,
+      "s_ko_fav_told_beatrix": false,
       "se_intel_s_mark_beatrix": false,
       "tc_mark_beatrix": false,
       "tc_open_beatrix": false,
@@ -6494,7 +6499,8 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
+                    "title": "Further off course",
+                    "immediate": true,
                     "message": "You lost that fight. Word got round, and the ship has drifted further off course."
                   },
                   {
@@ -6511,7 +6517,8 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
+                    "title": "Further off course",
+                    "immediate": true,
                     "message": "You lost that fight. Word got round, and the ship has drifted further off course."
                   },
                   {
@@ -6528,7 +6535,8 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
+                    "title": "Further off course",
+                    "immediate": true,
                     "message": "You lost that fight. Word got round, and the ship has drifted further off course."
                   },
                   {
@@ -6545,7 +6553,8 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
+                    "title": "Further off course",
+                    "immediate": true,
                     "message": "You lost that fight. Word got round, and the ship has drifted further off course."
                   },
                   {
@@ -6562,7 +6571,8 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
+                    "title": "Further off course",
+                    "immediate": true,
                     "message": "You lost that fight. Word got round, and the ship has drifted further off course."
                   },
                   {
@@ -6579,7 +6589,8 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
+                    "title": "Further off course",
+                    "immediate": true,
                     "message": "You lost that fight. Word got round, and the ship has drifted further off course."
                   },
                   {
@@ -6596,8 +6607,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Dev won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6613,8 +6625,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Dev won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6630,8 +6643,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Dev won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6647,8 +6661,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Dev won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6664,8 +6679,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Joan won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6681,8 +6697,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Joan won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6698,8 +6715,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Joan won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6715,8 +6733,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Joan won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6732,8 +6751,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Conor won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6749,8 +6769,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Conor won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6766,8 +6787,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Conor won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6783,8 +6805,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Conor won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6800,8 +6823,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Luis won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6817,8 +6841,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Luis won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6834,8 +6859,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Luis won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6851,8 +6877,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Luis won't take your help after that. The favour he asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6868,8 +6895,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6885,8 +6913,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6902,8 +6931,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -6919,8 +6949,9 @@
                 "actions": [
                   {
                     "type": "hint",
-                    "title": "",
-                    "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
                   },
                   {
                     "type": "set_global",
@@ -9253,6 +9284,366 @@
                     "value": false
                   }
                 ]
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_dev",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:dev",
+                "condition": "globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_dev",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_dev === true && globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_dev",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:dev",
+                "condition": "globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed === true && globalVars.s_fav_dev_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Dev, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_dev",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_dev === true && globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed === true && globalVars.s_fav_dev_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_joan",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:joan",
+                "condition": "globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_joan",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_joan === true && globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_joan",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:joan",
+                "condition": "globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed === true && globalVars.s_fav_joan_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Joan, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_joan",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_joan === true && globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed === true && globalVars.s_fav_joan_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_conor",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:conor",
+                "condition": "globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_conor",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_conor === true && globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_conor",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:conor",
+                "condition": "globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed === true && globalVars.s_fav_conor_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Conor, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_conor",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_conor === true && globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed === true && globalVars.s_fav_conor_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_luis",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:luis",
+                "condition": "globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_luis",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_luis === true && globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_luis",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:luis",
+                "condition": "globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed === true && globalVars.s_fav_luis_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Luis, so the favour he asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_luis",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_luis === true && globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed === true && globalVars.s_fav_luis_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_beatrix",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:beatrix",
+                "condition": "globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_beatrix",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_beatrix === true && globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_beatrix",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "npc_ko:beatrix",
+                "condition": "globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed === true && globalVars.s_fav_beatrix_done !== true"
+              },
+              {
+                "delayMs": 2500,
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Favour off",
+                    "immediate": true,
+                    "message": "You accused Beatrix, so the favour she asked of you is off."
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "s_ko_fav_told_beatrix",
+                    "value": true
+                  }
+                ],
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.s_down_beatrix === true && globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed === true && globalVars.s_fav_beatrix_done !== true"
               }
             ]
           },
@@ -10233,7 +10624,7 @@
                 "card_id": "SHIP-MASTER-01",
                 "takeable": true,
                 "withholdTextUntilGiven": true,
-                "observations": "The captain's master card. Card sleeve: Ship login, bridge and engine PCs: davit17"
+                "observations": "The captain's master card. Card sleeve: Ship login, bridge and engine PCs: fender50"
               },
               {
                 "type": "notes",
@@ -10244,7 +10635,7 @@
                 "withholdTextUntilGiven": true,
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
-                "text": "Ship login, bridge and engine PCs: davit17"
+                "text": "Ship login, bridge and engine PCs: fender50"
               },
               {
                 "type": "bluetooth_scanner",
@@ -10264,7 +10655,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "Radio room scanner login: hawser01",
+            "text": "Radio room scanner login: compass82",
             "observations": "A comms sheet clipped to the desk.",
             "position": {
               "x": 4.3,
@@ -10297,7 +10688,7 @@
                 "name": "Spare master card",
                 "card_id": "SHIP-MASTER-01",
                 "takeable": true,
-                "observations": "The spare master card. Card sleeve: Ship login, bridge and engine PCs: davit17"
+                "observations": "The spare master card. Card sleeve: Ship login, bridge and engine PCs: fender50"
               },
               {
                 "type": "notes",
@@ -10740,7 +11131,7 @@
             "staff": true,
             "creds": {
               "username": "ormecrew",
-              "password": "compass87"
+              "password": "windlass02"
             }
           },
           {
@@ -10751,7 +11142,7 @@
             "staff": true,
             "creds": {
               "username": "ormebridge",
-              "password": "davit17"
+              "password": "fender50"
             }
           },
           {
@@ -10763,7 +11154,7 @@
             "role": "crew",
             "creds": {
               "username": "radiowatch",
-              "password": "hawser01"
+              "password": "compass82"
             }
           },
           {
@@ -10775,7 +11166,7 @@
             "role": "it",
             "creds": {
               "username": "scanadmin",
-              "password": "scupper69-sounding75",
+              "password": "ballast77-bilge99",
               "admin": true,
               "accountKind": "local",
               "localTo": [
@@ -11142,7 +11533,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "Scanner login: hawser01",
+            "text": "Scanner login: compass82",
             "observations": "A sticker on the edge of the desk.",
             "position": {
               "x": 7.6,
@@ -11990,7 +12381,7 @@
             ],
             "creds": {
               "username": "blund",
-              "password": "bosun51"
+              "password": "gunwale22"
             },
             "needs": {
               "thirst": {
@@ -13833,7 +14224,8 @@
             "position": {
               "x": 12.34,
               "y": 0.24
-            }
+            },
+            "refuseBeforeConfirm": true
           },
           {
             "type": "pc",
@@ -24401,7 +24793,15 @@
               },
               {
                 "text": "You didn't stop a single cultist.",
-                "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'"
+                "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 0 && globalVars.ship_grade !== 'fed'"
+              },
+              {
+                "text": "You didn't stop a single cultist, and you knocked out someone innocent.",
+                "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 1 && globalVars.ship_grade !== 'fed'"
+              },
+              {
+                "text": "You didn't stop a single cultist, and you knocked out innocent people.",
+                "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n >= 2 && globalVars.ship_grade !== 'fed'"
               },
               {
                 "text": "You fell short because you handed a cultist the keepsake they wanted.",
@@ -24607,7 +25007,8 @@
         "lost_fight": {
           "amount": 5,
           "repeat": 3,
-          "reason": "Word got round that you lost a fight."
+          "reason": "Word got round that you lost a fight.",
+          "toast": false
         },
         "early_catch": {
           "amount": -4,
@@ -24907,6 +25308,7 @@
             "lostWhenGlobal": {
               "s_fav_dev_refused": "You said no",
               "pq_dev_lost": "Too late",
+              "s_lost_fav_told_dev": "Too late",
               "pq_finale": "Too late"
             }
           },
@@ -24922,6 +25324,7 @@
             "lostWhenGlobal": {
               "s_fav_dev_refused": "You said no",
               "pq_dev_lost": "Too late",
+              "s_lost_fav_told_dev": "Too late",
               "pq_finale": "Too late"
             }
           }
@@ -24952,6 +25355,7 @@
             "lostWhenGlobal": {
               "s_fav_joan_refused": "You said no",
               "pq_joan_lost": "Too late",
+              "s_lost_fav_told_joan": "Too late",
               "pq_finale": "Too late"
             }
           },
@@ -24967,6 +25371,7 @@
             "lostWhenGlobal": {
               "s_fav_joan_refused": "You said no",
               "pq_joan_lost": "Too late",
+              "s_lost_fav_told_joan": "Too late",
               "pq_finale": "Too late"
             }
           }
@@ -24997,6 +25402,7 @@
             "lostWhenGlobal": {
               "s_fav_conor_refused": "You said no",
               "pq_conor_lost": "Too late",
+              "s_lost_fav_told_conor": "Too late",
               "pq_finale": "Too late"
             }
           },
@@ -25012,6 +25418,7 @@
             "lostWhenGlobal": {
               "s_fav_conor_refused": "You said no",
               "pq_conor_lost": "Too late",
+              "s_lost_fav_told_conor": "Too late",
               "pq_finale": "Too late"
             }
           }
@@ -25042,6 +25449,7 @@
             "lostWhenGlobal": {
               "s_fav_luis_refused": "You said no",
               "pq_luis_lost": "Too late",
+              "s_lost_fav_told_luis": "Too late",
               "pq_finale": "Too late"
             }
           },
@@ -25057,6 +25465,7 @@
             "lostWhenGlobal": {
               "s_fav_luis_refused": "You said no",
               "pq_luis_lost": "Too late",
+              "s_lost_fav_told_luis": "Too late",
               "pq_finale": "Too late"
             }
           }
@@ -25087,6 +25496,7 @@
             "lostWhenGlobal": {
               "s_fav_beatrix_refused": "You said no",
               "pq_beatrix_lost": "Too late",
+              "s_lost_fav_told_beatrix": "Too late",
               "pq_finale": "Too late"
             }
           },
@@ -25102,6 +25512,7 @@
             "lostWhenGlobal": {
               "s_fav_beatrix_refused": "You said no",
               "pq_beatrix_lost": "Too late",
+              "s_lost_fav_told_beatrix": "Too late",
               "pq_finale": "Too late"
             }
           }
@@ -25858,7 +26269,7 @@
       "params": {
         "pc_id": "autopilot_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_brg"
       }
     },
@@ -25877,7 +26288,7 @@
       "params": {
         "pc_id": "scanner_pc",
         "username": "radiowatch",
-        "password": "hawser01",
+        "password": "compass82",
         "foothold": "jack_corridor_port_brg"
       }
     },
@@ -25896,7 +26307,7 @@
       "params": {
         "pc_id": "satlink_terminal",
         "username": "ormecrew",
-        "password": "compass87",
+        "password": "windlass02",
         "foothold": "jack_corridor_port_brg"
       }
     },
@@ -25934,7 +26345,7 @@
       "params": {
         "pc_id": "engine_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_brg"
       }
     },
@@ -26004,7 +26415,7 @@
       "params": {
         "pc_id": "autopilot_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_eng"
       }
     },
@@ -26023,7 +26434,7 @@
       "params": {
         "pc_id": "scanner_pc",
         "username": "radiowatch",
-        "password": "hawser01",
+        "password": "compass82",
         "foothold": "jack_corridor_port_eng"
       }
     },
@@ -26042,7 +26453,7 @@
       "params": {
         "pc_id": "satlink_terminal",
         "username": "ormecrew",
-        "password": "compass87",
+        "password": "windlass02",
         "foothold": "jack_corridor_port_eng"
       }
     },
@@ -26080,7 +26491,7 @@
       "params": {
         "pc_id": "engine_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_eng"
       }
     },
@@ -26150,7 +26561,7 @@
       "params": {
         "pc_id": "autopilot_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_rad"
       }
     },
@@ -26169,7 +26580,7 @@
       "params": {
         "pc_id": "scanner_pc",
         "username": "radiowatch",
-        "password": "hawser01",
+        "password": "compass82",
         "foothold": "jack_corridor_port_rad"
       }
     },
@@ -26188,7 +26599,7 @@
       "params": {
         "pc_id": "satlink_terminal",
         "username": "ormecrew",
-        "password": "compass87",
+        "password": "windlass02",
         "foothold": "jack_corridor_port_rad"
       }
     },
@@ -26226,7 +26637,7 @@
       "params": {
         "pc_id": "engine_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_rad"
       }
     },
@@ -26296,7 +26707,7 @@
       "params": {
         "pc_id": "autopilot_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_wif"
       }
     },
@@ -26315,7 +26726,7 @@
       "params": {
         "pc_id": "scanner_pc",
         "username": "radiowatch",
-        "password": "hawser01",
+        "password": "compass82",
         "foothold": "jack_corridor_port_wif"
       }
     },
@@ -26334,7 +26745,7 @@
       "params": {
         "pc_id": "satlink_terminal",
         "username": "ormecrew",
-        "password": "compass87",
+        "password": "windlass02",
         "foothold": "jack_corridor_port_wif"
       }
     },
@@ -26372,7 +26783,7 @@
       "params": {
         "pc_id": "engine_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_wif"
       }
     },
@@ -26442,7 +26853,7 @@
       "params": {
         "pc_id": "autopilot_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_spare"
       }
     },
@@ -26461,7 +26872,7 @@
       "params": {
         "pc_id": "scanner_pc",
         "username": "radiowatch",
-        "password": "hawser01",
+        "password": "compass82",
         "foothold": "jack_corridor_port_spare"
       }
     },
@@ -26480,7 +26891,7 @@
       "params": {
         "pc_id": "satlink_terminal",
         "username": "ormecrew",
-        "password": "compass87",
+        "password": "windlass02",
         "foothold": "jack_corridor_port_spare"
       }
     },
@@ -26518,7 +26929,7 @@
       "params": {
         "pc_id": "engine_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "jack_corridor_port_spare"
       }
     },
@@ -26588,7 +26999,7 @@
       "params": {
         "pc_id": "autopilot_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -26607,7 +27018,7 @@
       "params": {
         "pc_id": "scanner_pc",
         "username": "radiowatch",
-        "password": "hawser01",
+        "password": "compass82",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -26626,7 +27037,7 @@
       "params": {
         "pc_id": "satlink_terminal",
         "username": "ormecrew",
-        "password": "compass87",
+        "password": "windlass02",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -26664,7 +27075,7 @@
       "params": {
         "pc_id": "engine_pc",
         "username": "ormebridge",
-        "password": "davit17",
+        "password": "fender50",
         "foothold": "wifi_crew_wifi"
       }
     },
@@ -26861,7 +27272,15 @@
                     },
                     {
                       "text": "You didn't stop a single cultist.",
-                      "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'"
+                      "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 0 && globalVars.ship_grade !== 'fed'"
+                    },
+                    {
+                      "text": "You didn't stop a single cultist, and you knocked out someone innocent.",
+                      "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 1 && globalVars.ship_grade !== 'fed'"
+                    },
+                    {
+                      "text": "You didn't stop a single cultist, and you knocked out innocent people.",
+                      "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n >= 2 && globalVars.ship_grade !== 'fed'"
                     },
                     {
                       "text": "You fell short because you handed a cultist the keepsake they wanted.",
@@ -38390,7 +38809,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_dev_lost": "Too late",
-                    "s_fav_dev_refused": "You said no"
+                    "s_fav_dev_refused": "You said no",
+                    "s_lost_fav_told_dev": "Too late"
                   }
                 },
                 {
@@ -38405,7 +38825,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_dev_lost": "Too late",
-                    "s_fav_dev_refused": "You said no"
+                    "s_fav_dev_refused": "You said no",
+                    "s_lost_fav_told_dev": "Too late"
                   }
                 }
               ],
@@ -38435,7 +38856,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_joan_lost": "Too late",
-                    "s_fav_joan_refused": "You said no"
+                    "s_fav_joan_refused": "You said no",
+                    "s_lost_fav_told_joan": "Too late"
                   }
                 },
                 {
@@ -38450,7 +38872,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_joan_lost": "Too late",
-                    "s_fav_joan_refused": "You said no"
+                    "s_fav_joan_refused": "You said no",
+                    "s_lost_fav_told_joan": "Too late"
                   }
                 }
               ],
@@ -38480,7 +38903,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_conor_lost": "Too late",
-                    "s_fav_conor_refused": "You said no"
+                    "s_fav_conor_refused": "You said no",
+                    "s_lost_fav_told_conor": "Too late"
                   }
                 },
                 {
@@ -38495,7 +38919,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_conor_lost": "Too late",
-                    "s_fav_conor_refused": "You said no"
+                    "s_fav_conor_refused": "You said no",
+                    "s_lost_fav_told_conor": "Too late"
                   }
                 }
               ],
@@ -38525,7 +38950,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_luis_lost": "Too late",
-                    "s_fav_luis_refused": "You said no"
+                    "s_fav_luis_refused": "You said no",
+                    "s_lost_fav_told_luis": "Too late"
                   }
                 },
                 {
@@ -38540,7 +38966,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_luis_lost": "Too late",
-                    "s_fav_luis_refused": "You said no"
+                    "s_fav_luis_refused": "You said no",
+                    "s_lost_fav_told_luis": "Too late"
                   }
                 }
               ],
@@ -38570,7 +38997,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_beatrix_lost": "Too late",
-                    "s_fav_beatrix_refused": "You said no"
+                    "s_fav_beatrix_refused": "You said no",
+                    "s_lost_fav_told_beatrix": "Too late"
                   }
                 },
                 {
@@ -38585,7 +39013,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_beatrix_lost": "Too late",
-                    "s_fav_beatrix_refused": "You said no"
+                    "s_fav_beatrix_refused": "You said no",
+                    "s_lost_fav_told_beatrix": "Too late"
                   }
                 }
               ],
@@ -38609,7 +39038,7 @@
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
-            "learnHint": "You can learn more attacks aboard."
+            "learnHint": "Have a look at the desks in the radio room."
           },
           "resumeSpawn": [
             {
@@ -38820,6 +39249,7 @@
             "s_fav_joan_agreed": false,
             "s_fav_luis_agreed": false,
             "s_joan_routine_on": false,
+            "s_ko_fav_told_dev": false,
             "s_ko_waited_conor": false,
             "s_mail_dev_landed": false,
             "s_phone_kit_picks": false,
@@ -38838,6 +39268,8 @@
             "s_fav_conor_agreed": false,
             "s_fav_joan_refused": false,
             "s_fav_luis_refused": false,
+            "s_ko_fav_told_joan": false,
+            "s_ko_fav_told_luis": false,
             "s_ko_scene_beatrix": false,
             "s_mail_joan_landed": false,
             "s_mail_luis_landed": false,
@@ -38855,6 +39287,7 @@
             "s_ap_caught_beatrix": false,
             "s_fav_beatrix_fixed": false,
             "s_fav_conor_refused": false,
+            "s_ko_fav_told_conor": false,
             "s_ko_waited_beatrix": false,
             "s_lost_fav_told_dev": false,
             "s_mail_conor_landed": false,
@@ -38872,6 +39305,7 @@
             "deduction_verdict_dev": "",
             "s_fav_beatrix_refused": false,
             "s_handler_first_wrong": false,
+            "s_ko_fav_told_beatrix": false,
             "s_lost_fav_told_conor": false,
             "s_mail_beatrix_landed": false,
             "s_phone_captain_sayso": false,
@@ -41789,8 +42223,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "You lost that fight. Word got round, and the ship has drifted further off course."
+                        "title": "Further off course",
+                        "message": "You lost that fight. Word got round, and the ship has drifted further off course.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_told",
@@ -41806,8 +42241,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "You lost that fight. Word got round, and the ship has drifted further off course."
+                        "title": "Further off course",
+                        "message": "You lost that fight. Word got round, and the ship has drifted further off course.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_told",
@@ -41823,8 +42259,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "You lost that fight. Word got round, and the ship has drifted further off course."
+                        "title": "Further off course",
+                        "message": "You lost that fight. Word got round, and the ship has drifted further off course.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_told",
@@ -41840,8 +42277,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "You lost that fight. Word got round, and the ship has drifted further off course."
+                        "title": "Further off course",
+                        "message": "You lost that fight. Word got round, and the ship has drifted further off course.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_told",
@@ -41857,8 +42295,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "You lost that fight. Word got round, and the ship has drifted further off course."
+                        "title": "Further off course",
+                        "message": "You lost that fight. Word got round, and the ship has drifted further off course.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_told",
@@ -41874,8 +42313,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "You lost that fight. Word got round, and the ship has drifted further off course."
+                        "title": "Further off course",
+                        "message": "You lost that fight. Word got round, and the ship has drifted further off course.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_told",
@@ -41891,8 +42331,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Dev won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_dev",
@@ -41908,8 +42349,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Dev won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_dev",
@@ -41925,8 +42367,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Dev won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_dev",
@@ -41942,8 +42385,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Dev won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_dev",
@@ -41959,8 +42403,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Joan won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_joan",
@@ -41976,8 +42421,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Joan won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_joan",
@@ -41993,8 +42439,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Joan won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_joan",
@@ -42010,8 +42457,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Joan won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_joan",
@@ -42027,8 +42475,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Conor won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_conor",
@@ -42044,8 +42493,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Conor won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_conor",
@@ -42061,8 +42511,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Conor won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_conor",
@@ -42078,8 +42529,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Conor won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_conor",
@@ -42095,8 +42547,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Luis won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_luis",
@@ -42112,8 +42565,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Luis won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_luis",
@@ -42129,8 +42583,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Luis won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_luis",
@@ -42146,8 +42601,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Luis won't take your help after that. The favour he asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_luis",
@@ -42163,8 +42619,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_beatrix",
@@ -42180,8 +42637,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_beatrix",
@@ -42197,8 +42655,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_beatrix",
@@ -42214,8 +42673,9 @@
                     "actions": [
                       {
                         "type": "hint",
-                        "title": "",
-                        "message": "Beatrix won't take your help after that. The favour she asked of you is off."
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
                       },
                       {
                         "key": "s_lost_fav_told_beatrix",
@@ -44551,6 +45011,366 @@
                     ],
                     "condition": "globalVars.s_ko_scene_beatrix === true",
                     "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_dev",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed !== true",
+                    "eventPattern": "npc_ko:dev"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_dev",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_dev === true && globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_dev",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed === true && globalVars.s_fav_dev_done !== true",
+                    "eventPattern": "npc_ko:dev"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Dev, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_dev",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_dev === true && globalVars.s_ko_fav_told_dev !== true && globalVars.s_lost_fav_told_dev !== true && globalVars.s_fav_dev_agreed === true && globalVars.s_fav_dev_refused !== true && globalVars.pq_finale !== true && globalVars.pq_dev_handed === true && globalVars.s_fav_dev_done !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_joan",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed !== true",
+                    "eventPattern": "npc_ko:joan"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_joan",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_joan === true && globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_joan",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed === true && globalVars.s_fav_joan_done !== true",
+                    "eventPattern": "npc_ko:joan"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Joan, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_joan",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_joan === true && globalVars.s_ko_fav_told_joan !== true && globalVars.s_lost_fav_told_joan !== true && globalVars.s_fav_joan_agreed === true && globalVars.s_fav_joan_refused !== true && globalVars.pq_finale !== true && globalVars.pq_joan_handed === true && globalVars.s_fav_joan_done !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_conor",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed !== true",
+                    "eventPattern": "npc_ko:conor"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_conor",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_conor === true && globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_conor",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed === true && globalVars.s_fav_conor_done !== true",
+                    "eventPattern": "npc_ko:conor"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Conor, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_conor",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_conor === true && globalVars.s_ko_fav_told_conor !== true && globalVars.s_lost_fav_told_conor !== true && globalVars.s_fav_conor_agreed === true && globalVars.s_fav_conor_refused !== true && globalVars.pq_finale !== true && globalVars.pq_conor_handed === true && globalVars.s_fav_conor_done !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_luis",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed !== true",
+                    "eventPattern": "npc_ko:luis"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_luis",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_luis === true && globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_luis",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed === true && globalVars.s_fav_luis_done !== true",
+                    "eventPattern": "npc_ko:luis"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Luis, so the favour he asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_luis",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_luis === true && globalVars.s_ko_fav_told_luis !== true && globalVars.s_lost_fav_told_luis !== true && globalVars.s_fav_luis_agreed === true && globalVars.s_fav_luis_refused !== true && globalVars.pq_finale !== true && globalVars.pq_luis_handed === true && globalVars.s_fav_luis_done !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_beatrix",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed !== true",
+                    "eventPattern": "npc_ko:beatrix"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_beatrix",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_beatrix === true && globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed !== true",
+                    "eventPattern": "game_loaded"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_beatrix",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed === true && globalVars.s_fav_beatrix_done !== true",
+                    "eventPattern": "npc_ko:beatrix"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Favour off",
+                        "message": "You accused Beatrix, so the favour she asked of you is off.",
+                        "immediate": true
+                      },
+                      {
+                        "key": "s_ko_fav_told_beatrix",
+                        "type": "set_global",
+                        "value": true
+                      }
+                    ],
+                    "delayMs": 2500,
+                    "condition": "globalVars.s_down_beatrix === true && globalVars.s_ko_fav_told_beatrix !== true && globalVars.s_lost_fav_told_beatrix !== true && globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_refused !== true && globalVars.pq_finale !== true && globalVars.pq_beatrix_handed === true && globalVars.s_fav_beatrix_done !== true",
+                    "eventPattern": "game_loaded"
                   }
                 ]
               },
@@ -45590,7 +46410,7 @@
               {
                 "id": "comms_sheet",
                 "name": "Comms sheet",
-                "text": "Radio room scanner login: hawser01",
+                "text": "Radio room scanner login: compass82",
                 "type": "notes",
                 "position": {
                   "x": 4.3,
@@ -46103,7 +46923,7 @@
               {
                 "id": "desk_sticker",
                 "name": "Sticker on the desk",
-                "text": "Scanner login: hawser01",
+                "text": "Scanner login: compass82",
                 "type": "notes",
                 "position": {
                   "x": 7.6,
@@ -48390,6 +49210,7 @@
                 ],
                 "wallMounted": true,
                 "observations": "A network cabinet on the bulkhead. Every cable aboard runs through the patch panel inside, each port with a paper label.",
+                "refuseBeforeConfirm": true,
                 "referenced": true
               },
               {
@@ -60534,7 +61355,15 @@
                     },
                     {
                       "text": "You didn't stop a single cultist.",
-                      "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'"
+                      "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 0 && globalVars.ship_grade !== 'fed'"
+                    },
+                    {
+                      "text": "You didn't stop a single cultist, and you knocked out someone innocent.",
+                      "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n === 1 && globalVars.ship_grade !== 'fed'"
+                    },
+                    {
+                      "text": "You didn't stop a single cultist, and you knocked out innocent people.",
+                      "condition": "globalVars.s_none_stopped === true && globalVars.s_wronged_n >= 2 && globalVars.ship_grade !== 'fed'"
                     },
                     {
                       "text": "You fell short because you handed a cultist the keepsake they wanted.",
@@ -72063,7 +72892,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_dev_lost": "Too late",
-                    "s_fav_dev_refused": "You said no"
+                    "s_fav_dev_refused": "You said no",
+                    "s_lost_fav_told_dev": "Too late"
                   }
                 },
                 {
@@ -72078,7 +72908,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_dev_lost": "Too late",
-                    "s_fav_dev_refused": "You said no"
+                    "s_fav_dev_refused": "You said no",
+                    "s_lost_fav_told_dev": "Too late"
                   }
                 }
               ],
@@ -72108,7 +72939,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_joan_lost": "Too late",
-                    "s_fav_joan_refused": "You said no"
+                    "s_fav_joan_refused": "You said no",
+                    "s_lost_fav_told_joan": "Too late"
                   }
                 },
                 {
@@ -72123,7 +72955,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_joan_lost": "Too late",
-                    "s_fav_joan_refused": "You said no"
+                    "s_fav_joan_refused": "You said no",
+                    "s_lost_fav_told_joan": "Too late"
                   }
                 }
               ],
@@ -72153,7 +72986,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_conor_lost": "Too late",
-                    "s_fav_conor_refused": "You said no"
+                    "s_fav_conor_refused": "You said no",
+                    "s_lost_fav_told_conor": "Too late"
                   }
                 },
                 {
@@ -72168,7 +73002,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_conor_lost": "Too late",
-                    "s_fav_conor_refused": "You said no"
+                    "s_fav_conor_refused": "You said no",
+                    "s_lost_fav_told_conor": "Too late"
                   }
                 }
               ],
@@ -72198,7 +73033,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_luis_lost": "Too late",
-                    "s_fav_luis_refused": "You said no"
+                    "s_fav_luis_refused": "You said no",
+                    "s_lost_fav_told_luis": "Too late"
                   }
                 },
                 {
@@ -72213,7 +73049,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_luis_lost": "Too late",
-                    "s_fav_luis_refused": "You said no"
+                    "s_fav_luis_refused": "You said no",
+                    "s_lost_fav_told_luis": "Too late"
                   }
                 }
               ],
@@ -72243,7 +73080,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_beatrix_lost": "Too late",
-                    "s_fav_beatrix_refused": "You said no"
+                    "s_fav_beatrix_refused": "You said no",
+                    "s_lost_fav_told_beatrix": "Too late"
                   }
                 },
                 {
@@ -72258,7 +73096,8 @@
                   "lostWhenGlobal": {
                     "pq_finale": "Too late",
                     "pq_beatrix_lost": "Too late",
-                    "s_fav_beatrix_refused": "You said no"
+                    "s_fav_beatrix_refused": "You said no",
+                    "s_lost_fav_told_beatrix": "Too late"
                   }
                 }
               ],
@@ -72282,7 +73121,7 @@
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
-            "learnHint": "You can learn more attacks aboard."
+            "learnHint": "Have a look at the desks in the radio room."
           },
           "resumeSpawn": [
             {
@@ -72493,6 +73332,7 @@
             "s_fav_joan_agreed": false,
             "s_fav_luis_agreed": false,
             "s_joan_routine_on": false,
+            "s_ko_fav_told_dev": false,
             "s_ko_waited_conor": false,
             "s_mail_dev_landed": false,
             "s_phone_kit_picks": false,
@@ -72511,6 +73351,8 @@
             "s_fav_conor_agreed": false,
             "s_fav_joan_refused": false,
             "s_fav_luis_refused": false,
+            "s_ko_fav_told_joan": false,
+            "s_ko_fav_told_luis": false,
             "s_ko_scene_beatrix": false,
             "s_mail_joan_landed": false,
             "s_mail_luis_landed": false,
@@ -72528,6 +73370,7 @@
             "s_ap_caught_beatrix": false,
             "s_fav_beatrix_fixed": false,
             "s_fav_conor_refused": false,
+            "s_ko_fav_told_conor": false,
             "s_ko_waited_beatrix": false,
             "s_lost_fav_told_dev": false,
             "s_mail_conor_landed": false,
@@ -72545,6 +73388,7 @@
             "deduction_verdict_dev": "",
             "s_fav_beatrix_refused": false,
             "s_handler_first_wrong": false,
+            "s_ko_fav_told_beatrix": false,
             "s_lost_fav_told_conor": false,
             "s_mail_beatrix_landed": false,
             "s_phone_captain_sayso": false,
@@ -72864,7 +73708,8 @@
           "lost_fight": [
             5,
             3,
-            "Word got round that you lost a fight."
+            "Word got round that you lost a fight.",
+            true
           ],
           "seen_fight": [
             3,
