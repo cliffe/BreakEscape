@@ -5979,9 +5979,9 @@
             "takeable": false,
             "networkJack": true,
             "network": "office_lan",
-            "jackConfirm": "Plug the drop box into the spare port behind the signing table?",
+            "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
             "plantedSprite": "pi_cluster1",
-            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here.",
+            "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry.",
             "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here."
           },
           {
@@ -9533,7 +9533,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 2 June.'",
+            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 28 June.'",
             "observations": "A bookmark on the shelf beside Oduya's phone."
           },
           {
@@ -13129,7 +13129,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "velvetview"
+              "password": "lanternhouse"
             },
             "captureProof": [
               {
@@ -13628,7 +13628,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "velvetview",
+            "requires": "lanternhouse",
             "contents": [
               {
                 "type": "notes",
@@ -13755,7 +13755,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: velvetview"
+                "text": "PC: lanternhouse"
               },
               {
                 "type": "notes",
@@ -13830,7 +13830,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: velvetview"
+            "text": "S. Doyle. PC: lanternhouse"
           },
           {
             "type": "ops_log_terminal",
@@ -16834,7 +16834,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "2 June",
+                    "date": "28 June",
                     "fact": "lodge_oduya_date"
                   }
                 ]
@@ -17905,7 +17905,7 @@
           "source": "lodge_post_menon_mark"
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 2 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
@@ -28264,7 +28264,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetview",
+        "password": "lanternhouse",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28283,7 +28283,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetview",
+        "password": "lanternhouse",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28391,7 +28391,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetview",
+        "password": "lanternhouse",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28410,7 +28410,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetview",
+        "password": "lanternhouse",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28519,7 +28519,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetview",
+        "password": "lanternhouse",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28538,7 +28538,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetview",
+        "password": "lanternhouse",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -30654,7 +30654,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "2 June",
+                          "date": "28 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -31903,7 +31903,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 2 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -44438,11 +44438,11 @@
                   "y": 4.1
                 },
                 "takeable": false,
-                "jackConfirm": "Plug the drop box into the spare port behind the signing table?",
+                "jackConfirm": "Plug the drop box into the spare port behind the signing table? It's on the staff network.",
                 "networkJack": true,
                 "observations": "A spare network port in the skirting, behind the signing table. The label says \"Staff network\". A small network box would plug in here.",
                 "plantedSprite": "pi_cluster1",
-                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here.",
+                "requiresItemHint": "This port is on the staff network. You need a small network box to plug in here, like the ones alarm engineers carry.",
                 "jackPlanted": false
               },
               {
@@ -47547,7 +47547,7 @@
               {
                 "id": "lodge_oduya_bookmark",
                 "name": "Bookmark",
-                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 2 June.'",
+                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 28 June.'",
                 "type": "notes",
                 "position": {
                   "x": 2.75,
@@ -51377,7 +51377,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: velvetview",
+                    "text": "PC: lanternhouse",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -51452,7 +51452,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: velvetview",
+                "text": "S. Doyle. PC: lanternhouse",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -56692,7 +56692,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "2 June",
+                          "date": "28 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -57941,7 +57941,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 2 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
