@@ -2033,3 +2033,61 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
 @media (max-height: 450px) {
     .laptop-news-cards .laptop-card-join .laptop-card-text { max-height: 60px; }
 }
+
+/* A short screen (844x390): the PC desktop's action buttons in one row with slimmer padding,
+   so a whole row of icons and their names stays on the screen. The panels put their own styles
+   in the page as they mount, so these rules name the desktop to outrank them. */
+@media (max-height: 450px) {
+    .pc-monitor .pc-desktop > .cached-accounts,
+    .pc-monitor .pc-desktop > .records-panel { padding: 4px; min-width: 0; }
+    .pc-monitor .pc-desktop > .cached-accounts { max-height: 120px; }
+    .pc-monitor .pc-desktop > .cached-accounts .cached-accounts-bar { flex-wrap: wrap; gap: 2px 8px; }
+    [data-ui-theme] .pc-monitor .pc-desktop > .cached-accounts .minigame-button,
+    [data-ui-theme] .pc-monitor .pc-desktop > .records-panel .minigame-button {
+        min-width: 0;
+        min-height: 40px;
+        margin: 0;
+        padding: 0 6px;
+        line-height: 18px;
+        white-space: normal;
+        border-width: var(--ui-small-button-px);
+        border-image-source: var(--ui-small-button-image);
+        border-image-slice: var(--ui-small-button-slice) fill;
+        border-image-width: var(--ui-small-button-px);
+    }
+
+    /* Both buttons: side by side, a long label wrapping inside its button */
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop:has(> .cached-accounts):has(> .records-panel) {
+        display: grid;
+        grid-template-columns: fit-content(45%) minmax(0, 1fr);
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "top top"
+            "status status"
+            "cached records"
+            "desk desk"
+            "more more"
+            "bar bar";
+        align-content: stretch;
+        justify-content: stretch;
+    }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .pc-desktop-topbar { grid-area: top; }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .pc-desktop-status { grid-area: status; }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .cached-accounts { grid-area: cached; }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .records-panel { grid-area: records; }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .desktop-background { grid-area: desk; }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .desktop-more { grid-area: more; }
+    .pc-monitor .pc-desktop:has(> .records-panel) > .desktop-taskbar { grid-area: bar; }
+    /* The cached list, once opened, needs the full width */
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop:has(> .records-panel):has(> .cached-accounts .cached-accounts-list:not([hidden])) {
+        grid-template-areas:
+            "top top"
+            "status status"
+            "cached cached"
+            "records records"
+            "desk desk"
+            "more more"
+            "bar bar";
+        grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
+    }
+}
