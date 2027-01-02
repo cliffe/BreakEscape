@@ -423,6 +423,50 @@ export const ART_SETS = {
         ],
     },
     // ---------------------------------------------------------------------------------------------------------------
+    // Missions 5, 6 and 10 rooms painted ahead of their use. `sprites: []` as above.
+    // ---------------------------------------------------------------------------------------------------------------
+    m10_security: {
+        note: 'm10 security office; gallery scenarios/test_art_carry_m05_m06_m10',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m10_security_art', 'rooms/room_m10_security_art.json'),
+            image('camp_l_security_floor', 'art_holding/camp_l/security/room_m10_security_art.png'),
+            image('camp_l_boot_rack', 'art_holding/camp_l/objects/camp_l_boot_rack.png'),
+            image('camp_l_brew_counter', 'art_holding/camp_l/objects/camp_l_brew_counter.png'),
+            image('camp_l_card_table', 'art_holding/camp_l/objects/camp_l_card_table.png'),
+            image('camp_l_chair_n', 'art_holding/camp_l/objects/camp_l_chair_n.png'),
+            image('camp_l_chair_s', 'art_holding/camp_l/objects/camp_l_chair_s.png'),
+            image('camp_l_locker_row', 'art_holding/camp_l/objects/camp_l_locker_row.png'),
+            image('camp_l_mug', 'art_holding/camp_l/objects/camp_l_mug.png'),
+            image('camp_l_radio_bench', 'art_holding/camp_l/objects/camp_l_radio_bench.png'),
+            image('camp_l_wall_stretcher', 'art_holding/camp_l/objects/camp_l_wall_stretcher.png'),
+            image('flask_green', 'art_holding/common/objects/flask_green.png'),
+        ],
+    },
+    m06_checkpoint: {
+        note: 'm06 security checkpoint; gallery scenarios/test_art_carry_m05_m06_m10',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_hce_hall_art', 'rooms/room_hce_hall_art.json'),
+            image('camp_o_hall', 'art_holding/camp_o/room_hce_hall_art.png'),
+            image('camp_o_advert', 'art_holding/camp_o/objects/camp_o_advert.png'),
+            image('camp_o_arch', 'art_holding/camp_o/objects/camp_o_arch.png'),
+            image('camp_o_crate', 'art_holding/camp_o/objects/camp_o_crate.png'),
+            image('camp_o_desk_clutter', 'art_holding/camp_o/objects/camp_o_desk_clutter.png'),
+            image('camp_o_xray', 'art_holding/camp_o/objects/camp_o_xray.png'),
+        ],
+    },
+    m05_server_hall: {
+        note: 'm05 server hallway; gallery scenarios/test_art_carry_m05_m06_m10',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_qdc_server_hall_art', 'rooms/room_qdc_server_hall_art.json'),
+            image('camp_o_servers', 'art_holding/camp_o/room_qdc_server_hall_art.png'),
+            image('camp_o_coats', 'art_holding/camp_o/objects/camp_o_coats.png'),
+            image('camp_o_straps', 'art_holding/camp_o/objects/camp_o_straps.png'),
+        ],
+    },
+    // ---------------------------------------------------------------------------------------------------------------
     // Mission 4 angled side walls: the sheets of the room_aes_* maps (scripts/room_gen/aes_side_walls.py).
     // Chosen by `when`, not roomTypes: those are the types whose maps a set registers, and game.js registers these.
     // The bootstrap has each room's type, so the sheets load in the preload pass, for a saved game too.
