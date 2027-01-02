@@ -68,6 +68,9 @@ const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
 // west view's one laptop sits where the chat covers it, so that picture stays still)
 const M10_FORWARD_POST_CENTRE = { screen: { area: [[211, 305, 18, 15], [291, 168, 14, 11]], strength: 0.45 } };
 const M10_FORWARD_POST_EAST = { screen: { area: [[94, 305, 18, 15], [174, 168, 14, 11]], strength: 0.45 } };
+// The workshop: the bench monitor, and a faint haze drifting through the strip light's beams
+const M10_WORKSHOP = { screen: { area: [67, 212, 44, 27], strength: 0.45 }, mist: { area: [140, 60, 140, 170], alpha: 0.1 } };
+const M10_WORKSHOP_LEFT = { screen: { area: [219, 213, 44, 27], strength: 0.45 }, mist: { area: [290, 60, 110, 170], alpha: 0.1 } };
 const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
 
 export const CHAT_FX = {
@@ -115,6 +118,10 @@ export const CHAT_FX = {
     'm10_forward_post_centre_blended.png': M10_FORWARD_POST_CENTRE,
     'm10_forward_post_east.png': M10_FORWARD_POST_EAST,
     'm10_forward_post_east_blended.png': M10_FORWARD_POST_EAST,
+    'm10_workshop_floor.png': M10_WORKSHOP,
+    'm10_workshop_floor_blended.png': M10_WORKSHOP,
+    'm10_workshop_floor_left.png': M10_WORKSHOP_LEFT,
+    'm10_workshop_floor_left_blended.png': M10_WORKSHOP_LEFT,
     'm10_six_oclock.png': M10_SIX_OCLOCK,
     'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
 };
