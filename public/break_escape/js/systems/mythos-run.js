@@ -171,22 +171,25 @@ function glanceIn(s, view, hostId) {
 /**
  * Whether a held machine has a step up to admin on offer, from the views already fetched: the room's
  * cast then goes ahead where it would say "already in". 'noAttack' (not true) where a mistake the
- * player found there has no attack held for it: the cast says that instead of "already in".
+ * player found there has no attack held for it: the cast says that instead of "already in". 'needsTest'
+ * (not true) on a PC held as an ordinary user with no tested mistake, whether or not it has one.
  */
 export function mythosStepUp(hostId) {
     const s = settings();
     const links = win().networkLinks;
     if (!s || typeof hostId !== 'string' || !hostId || typeof links?.list !== 'function' || typeof links.lastView !== 'function') return false;
     let none = false;
+    let test = false;
     const on = links.list().some(f => {
         const view = links.lastView(f.id);
         const row = view ? viewRows(view).find(r => r.id === hostId) : null;
         if (!row?.session) return false;
         const offer = mythosOffer(s, view, row, seenMachine(view, hostId));
         if (offer.noAttack) none = true;
+        if (offer.needsTest) test = true;
         return offer.offer;
     });
-    return on || (none ? 'noAttack' : false);
+    return on || (none ? 'noAttack' : test ? 'needsTest' : false);
 }
 
 /** The design's limit on working out the reach: after this the cast says there was no answer yet. */
@@ -227,7 +230,7 @@ export async function mythosReach(hostId) {
             const seen = seenMachine(answer.view, hostId);
             const offer = mythosOffer(s, answer.view, row, seen);
             // A machine already broken into, with no step up on offer, opens as usual and costs nothing
-            if (row.session && !offer.offer) return { ok: true, footholdId: id, session: true, ...(offer.noAttack ? { noAttack: true } : {}) };
+            if (row.session && !offer.offer) return { ok: true, footholdId: id, session: true, ...(offer.noAttack ? { noAttack: true } : {}), ...(offer.needsTest ? { needsTest: true } : {}) };
             // Nothing left (the glow's own rule, mythosOffer): nothing to buy, and nothing opens
             if (!offer.offer) return { ok: true, footholdId: id, taken: true, price: null, ...(typeof offer.waits === 'string' ? { waits: offer.waits } : {}) };
             return enough(row, answer.view) ? { ok: true, footholdId: id, price: withHeld(runPrice(s, seen.view, seen.row, hostId), answer.view) } : tooFew(row, answer.view);

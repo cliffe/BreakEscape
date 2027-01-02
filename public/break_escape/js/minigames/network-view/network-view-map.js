@@ -174,8 +174,9 @@ export function mythosOffer(settings, view, row, seen, { workedBy = null, kindSh
     if (!settings || !row) return { offer: true, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
     // Held: offered only for a mistake the player has found there (mythos-step-up.js)
-    // A find with no attack held for it: no offer, and `noAttack` for the words that say why
-    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null, ...(now.noAttack ? { noAttack: true } : {}) };
+    // A find with no attack held for it: no offer, and `noAttack` for the words that say why; `needsTest`
+    // where a cast says it needs a tested one
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null, ...(now.noAttack ? { noAttack: true } : {}), ...(now.needsTest ? { needsTest: true } : {}) };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -610,12 +611,14 @@ export class MapRenderer extends PanelsRenderer {
         if (!a) return none;
         // A role whose assistant works on people only: why there is no button, where it would be
         if (!worksOnMachines(a)) return offered ? { button: '', lines: `<span class="nv-hail-status">${escapeHtml(fillLine('onlyPeople', { name: a.name }))}</span>` } : none;
-        const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
+        let h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        // A cast's "I need one you've tested" goes once the player has tested one
+        if (h?.needsTest && offer && !offer.needsTest) h = null;
         // Held, with a mistake found there and no attack for it: why there is no button, where it would be
         const noAttack = offer?.noAttack === true ? fillLine('alreadyNoAttack', { machine: machineName(row) }) : '';
         if (offer && !offer.offer) offered = false;

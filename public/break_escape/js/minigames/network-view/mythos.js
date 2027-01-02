@@ -136,6 +136,7 @@ export const MYTHOS_LINES = Object.freeze({
     notFound: 'Not found on any network you can reach. Nothing spent.',
     already: 'Already in on {machine}. Nothing spent.',
     alreadyNoAttack: "Already in on {machine} as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
+    alreadyNeedsTest: "Already in on {machine} as an ordinary user. To go further I need a vulnerability you've tested there. Nothing spent.",
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     waits: 'Not yet: {need} Nothing spent.',
     waitsBare: 'Not yet. Nothing spent.',
@@ -162,7 +163,6 @@ export const MYTHOS_LINES = Object.freeze({
     // A step up on a held machine (mythos-step-up.js). wonAdmin is printed without the name in front
     stepUp: 'Step up to admin on {machine}.',
     wonAdmin: '{name} is in as admin on {machine}.',
-    noStepUp: 'Nothing in your kit can step up to admin on {machine}. No attack run.',
     wonSignIn: "I have a saved sign-in from {machine}. It's in your keyring: pick it at the sign-in screen for that account.",
     wonRecord: 'Got what {machine} was giving away. The vulnerability that worked is marked in its panel.',
     nothing: 'Nothing got in. Tried {tried}.',
