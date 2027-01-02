@@ -137,9 +137,14 @@ test('reads the posts in page order, through the tap path, and charges each one 
     const order = [];
     const scenes = opened.length;
     const real = OsintBrowserMinigame.prototype.selectBlock;
-    OsintBrowserMinigame.prototype.selectBlock = function (b) { order.push(b.id); return real.call(this, b); };
+    const MARK = 'mythos-looked:g1:Mythos:mail-running';
+    const marks = [];
+    OsintBrowserMinigame.prototype.selectBlock = function (b) { order.push(b.id); marks.push(window.localStorage.getItem(MARK)); return real.call(this, b); };
     try {
         const out = await runOnPerson(runFor('ruth', 'Ruth'));
+        // A mark for a reload to find, only while the run is on
+        assert.deepEqual(JSON.parse(marks[0]), { kind: 'person', name: 'Ruth' });
+        assert.equal(window.localStorage.getItem(MARK), null);
         assert.equal(opened.length, scenes + 1, 'the real browser opened');
         assert.equal(opened.at(-1).getTestState().osint.location, 'ff.ruth', 'at the profile');
         assert.deepEqual(order, ['p_10k', 'p_dog', 'p_boss'], 'page order; empty and held posts passed over');

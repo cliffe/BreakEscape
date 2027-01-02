@@ -354,3 +354,12 @@ test('one glow per person, however many ticks pass (Phaser keeps no list of post
     for (let i = 0; i < 5; i++) t.s.tick();
     assert.equal(added, 1);
 });
+
+test('nothing new to read and no mail: no glow, and the cast still says so through the reach', () => {
+    const t = setup({ uses: ['people'], glance: (id) => ({ ruth: { mail: true }, ann: { mail: false, quiet: true } })[id] || null });
+    let added = 0;
+    for (const p of [t.ruth, t.ann]) p.postFX = { list: [], addGlow: () => ({ id: ++added }), remove: () => {} };
+    t.cast.arm();
+    t.s.tick();
+    assert.equal(added, 1);
+});

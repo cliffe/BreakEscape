@@ -19,8 +19,8 @@ import { assistantWallet, closeFinishedMail } from '../minigames/network-view/ha
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions, noReasonFits } from './mythos-mail-options.js';
 import { MORE_BELOW_TEXT } from '../utils/more-below.js';
-import { personMailStatus, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks } from './mythos-run.js';
-import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead } from '../minigames/osint-browser/osint-model.js';
+import { personMailStatus, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks, markRunning, clearRunning } from './mythos-run.js';
+import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead, NOT_SELECTABLE, worthReading } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
@@ -45,7 +45,6 @@ export function readMs(text) {
     return Math.max(PEOPLE_PACE.tryMs, Math.min(PEOPLE_PACE.resultMaxMs, PEOPLE_PACE.resultMs + PEOPLE_PACE.charMs * len));
 }
 
-const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 
 const MARKS = new Map(); // mail marks by storage key, for a game with no id (and as this page's copy)
 const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
@@ -288,10 +287,15 @@ export async function runOnPerson(run) {
         return state;
     }
     closeFinishedMail();
-    await readFeed(run, state);
-    // Nothing on the feed is left for another cast (for a person Mythos has given up on, givenUpLine)
-    state.feedRead = ['all-read', 'no-feed'].includes(state.ended) || (state.ended === 'done' && !state.passed);
-    if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
+    markRunning(settings, 'person', run.name);
+    try {
+        await readFeed(run, state);
+        // Nothing on the feed is left for another cast (for a person Mythos has given up on, givenUpLine)
+        state.feedRead = ['all-read', 'no-feed'].includes(state.ended) || (state.ended === 'done' && !state.passed);
+        if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
+    } finally {
+        clearRunning(settings);
+    }
     return state;
 }
 
@@ -371,15 +375,7 @@ async function readFeed(run, state) {
     const fresh = (id) => mg.drawnBlocks().find((b) => b.id === id) || null;
     // A post with a case-board clue is never read through the browser: Mythos asks the server for a hearsay note
     const cellOf = (b) => cellOfBlock(b, win.gameScenario?.social);
-    // Worth reading: a fact not held, not withdrawn. A clue post also needs no note from Mythos yet; a claimOnOpen
-    // one is left to the browser, which claims it as the page opens, and one from a live NPC feed is passed over:
-    // the server only answers for the posts the mission wrote on a profile.
-    const worth = (b) => {
-        if (!b?.fact || NOT_SELECTABLE.has(b.kind) || feedFactWithdrawn(globalsNow(), feedFactOf(b))) return false;
-        const cell = cellOf(b);
-        if (!cell) return !isHeld(globalsNow(), b.fact);
-        return b.claimOnOpen !== true && b.fromFeed !== true && !isHeld(globalsNow(), cell) && !isHeld(globalsNow(), MYTHOS_FACT_PREFIX + cell);
-    };
+    const worth = (b) => worthReading(b, globalsNow(), win.gameScenario?.social); // also the free check before a cast
 
     // Taken down while Mythos reads (a hideIf on the post, its thread's post or the profile): the page may not have
     // redrawn yet, and a post nobody can open any more is neither read nor charged

@@ -86,6 +86,31 @@ export function visiblePages(site, globals) {
     return [];
 }
 
+/** Blocks of these kinds are page furniture: nothing to read in them. */
+export const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
+
+/**
+ * The blocks with an id that the browser draws on this person's page (the first social site that shows one),
+ * in its order, worked out without opening it. `feed`: window.socialFeed, for the posts revealed so far.
+ */
+export function profileBlocks(sites, person, globals, feed) {
+    for (const site of sites || []) {
+        if (site?.type !== 'social') continue;
+        const profile = visiblePages(site, globals).find((p) => p.id === person)?.profile;
+        if (!profile) continue;
+        const live = (typeof feed?.postsFor === 'function' ? feed.postsFor(site.id, person) || [] : []).filter((p) => {
+            // A reply is drawn as a line, not a block
+            return entryShown(p, globals) && typeof p.replyTo !== 'string';
+        });
+        return [
+            ...live.map((p) => ({ kind: 'post', author: profile.person, ...p, fromFeed: true })),
+            ...(profile.posts || []).map((p) => ({ kind: 'post', author: profile.person, ...p })),
+            ...(profile.blocks || [])
+        ].filter((b) => b && b.id && entryShown(b, globals));
+    }
+    return [];
+}
+
 /** Split 'site.page' into its ids. */
 export function splitKey(key) {
     if (!isStr(key)) return { siteId: null, pageId: null };
@@ -226,6 +251,18 @@ export function cellOfBlock(block, social) {
 export function feedFactRead(globals, factId) {
     const g = globals || {};
     return g[INTEL_PREFIX + factId] === true || g[FEED_READ_PREFIX + factId] === true;
+}
+
+/**
+ * Is there anything in this block for Mythos: a fact not held, not withdrawn. A clue post also needs no note from
+ * Mythos yet; a claimOnOpen one is left to the browser, which claims it as the page opens, and one from a live NPC
+ * feed is passed over: the server only answers for the posts the mission wrote on a profile.
+ */
+export function worthReading(b, globals, social) {
+    if (!b?.fact || NOT_SELECTABLE.has(b.kind) || feedFactWithdrawn(globals, feedFactOf(b))) return false;
+    const cell = cellOfBlock(b, social);
+    if (!cell) return !isHeld(globals, b.fact);
+    return b.claimOnOpen !== true && b.fromFeed !== true && !isHeld(globals, cell) && !isHeld(globals, MYTHOS_FACT_PREFIX + cell);
 }
 
 /**

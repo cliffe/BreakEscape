@@ -264,7 +264,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)))
             || (mailOn() && api.mythosMailWaiting(hostIdOf(obj), { held: held(obj) }) > 0);
         const want = new Set(armed && canMachines() ? allObjects().filter(o => isCastable(o) && glows(o)) : []);
-        if (armed && canPeople()) for (const n of allPeople()) if (personGlance(n)) want.add(n);
+        if (armed && canPeople()) for (const n of allPeople()) { const g = personGlance(n); if (g && !g.quiet) want.add(n); }
         // Locks of the room the player is in: brackets, so they differ in shape from the door highlight
         const locks = new Set(armed ? hintTargets().filter(o => !want.has(o)) : []);
         for (const o of locks) want.add(o);

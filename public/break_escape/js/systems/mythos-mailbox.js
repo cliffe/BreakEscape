@@ -26,7 +26,7 @@
 import { assistantSettings, tokensText, fillLine } from '../minigames/network-view/mythos.js';
 import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { resolveAccounts } from '../minigames/mail-client/mail-data.js';
-import { mythosUses } from './mythos-run.js';
+import { mythosUses, markRunning, clearRunning } from './mythos-run.js';
 import { buildStrip, fileHearsayFacts, hearsayTaught, markHearsayTaught, possessive, PEOPLE_PACE, HEARSAY_TEACH } from './mythos-people.js';
 
 export { closeFinishedMail };
@@ -460,6 +460,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         }
         strip.done();
         RUNNING = false;
+        clearRunning(st);
         if (text === null) close();
         else {
             const x = doc.createElement('button');
@@ -477,6 +478,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
     const unreadLeft = () => Math.max(0, total - state.read);
     const leftTail = () => (unreadLeft() ? ` ${messagesWord(unreadLeft())} left unread.` : '');
 
+    markRunning(st, 'mailbox', nm);
     show(`Reading the unread mail ${where}.`);
     try {
         for (const id of ids) {
