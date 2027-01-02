@@ -51,7 +51,12 @@ test('phone, no spot clear: it takes the one that hides least, not the one over 
         topBars: [{ left: 22, top: 15, right: 498, bottom: 68 }, { left: 10, top: 82, right: 834, bottom: 106 }] };
     const fighter = { left: 400, top: 100, right: 450, bottom: 190 };
     const buttons = { left: 550, top: 285, right: 830, bottom: 380 };
-    assert.deepEqual(placeFightTip({ ...page, covered: [fighter, buttons] }), { left: 285, top: 250, seeThrough: true });
+    const mark = { left: 407, top: 110, right: 443, bottom: 155 };
+    const cards = [{ left: 0, top: 110, right: 270, bottom: 200 }, { left: 600, top: 110, right: 844, bottom: 200 }];
+    assert.deepEqual(placeFightTip({ ...page, covered: [fighter, buttons], marks: [mark] }), { left: 8, top: 110, seeThrough: false }, 'beside the fight');
+    assert.deepEqual(placeFightTip({ ...page, covered: [fighter, buttons], marks: [mark], over: cards }), { left: 285, top: 250, seeThrough: true });
+    const crowd = { left: 280, top: 240, right: 560, bottom: 300 }; // hides more people, but no mark
+    assert.equal(placeFightTip({ ...page, covered: [fighter, crowd], marks: [mark], over: cards }).top, 250);
 });
 
 test('over the tray it slides left of the "Tap Punch" callout when there is room', () => {

@@ -10,6 +10,7 @@
 export const FIGHT_TIP_MS = 6000;
 export const FIGHT_TIP_SEE_THROUGH = 0.75;
 const GAP = 8;
+const MARK_WEIGHT = 50;
 const MARK_ROOM = 45; // world px over a hostile's frame that a guard's shield or the "!" takes
 
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -27,10 +28,11 @@ export function topClearOf(box, bars, gap = 4) {
 
 /**
  * Where the tip goes, in screen px. Rects are {left, top, right, bottom}. `covered` is the fight, which the tip should
- * not hide; `over` is what would hide the tip.
+ * not hide; `marks` are
+ * where the shields and "!"s go, which it should hide least of all; `over` is what would hide the tip.
  * @returns {{left:number,top:number,seeThrough:boolean}}
  */
-export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, topBars = [], covered = [], over = [], punchHint = null }) {
+export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar = null, topBars = [], covered = [], marks = [], over = [], punchHint = null }) {
     const { width: w, height: h } = size;
     const centre = (viewport.width - w) / 2;
     const underBar = bossBar
@@ -43,14 +45,17 @@ export function placeFightTip({ viewport, phone, size, itemBar = null, bossBar =
         overTray.left = punchHint.left - GAP - w;
     }
     const clamp = (v, max) => Math.round(Math.max(0, Math.min(v, Math.max(0, max))));
-    const spots = (phone ? [underBar, overTray] : [overTray, underBar])
+    // A phone held sideways has room to the left and right of the fight
+    const beside = [GAP, viewport.width - GAP - w].map(left => ({ left, top: topClearOf({ left, top: underBar.top, width: w, height: h }, topBars) }));
+    const spots = (phone ? [underBar, ...beside, overTray] : [overTray, underBar])
         .map(s => ({ left: clamp(s.left, viewport.width - w), top: clamp(s.top, viewport.height - h) }));
     const free = (s, rects) => !rects.some(r => overlaps({ ...s, right: s.left + w, bottom: s.top + h }, r));
     const readable = spots.filter(s => free(s, over));
-    const clear = readable.find(s => free(s, covered));
+    const clear = readable.find(s => free(s, [...covered, ...marks]));
     // No spot is clear: the one that hides least of the fight
-    const hides = (s) => covered.reduce((sum, r) => sum + Math.max(0, Math.min(s.left + w, r.right) - Math.max(s.left, r.left)) *
+    const area = (s, rects) => rects.reduce((sum, r) => sum + Math.max(0, Math.min(s.left + w, r.right) - Math.max(s.left, r.left)) *
         Math.max(0, Math.min(s.top + h, r.bottom) - Math.max(s.top, r.top)), 0);
+    const hides = (s) => area(s, covered) + MARK_WEIGHT * area(s, marks);
     const least = (list) => list.reduce((best, s) => (best && hides(best) <= hides(s) ? best : s), null);
     return { ...(clear || least(readable) || least(spots)), seeThrough: !clear };
 }
@@ -99,9 +104,9 @@ export function fightMarkTop(scene, x, y, width, height, fighterY) {
     } catch (e) { return y; }
 }
 
-/** Screen boxes of the player, the hostiles that are up, and each one's area-attack ring. */
+/** Screen boxes of the player, the hostiles that are up and each one's area-attack ring; and of the hostiles' marks. */
 function fightBoxes() {
-    const boxes = [];
+    const boxes = [], marks = [];
     try {
         // window.game is the main scene (core/game.js), so the canvas comes from the Phaser game
         const c = window.player.scene.game.canvas.getBoundingClientRect();
@@ -119,13 +124,14 @@ function fightBoxes() {
             if (s.visible === false || !hs?.isNPCHostile?.(s.npcId) || hs.isNPCKO?.(s.npcId)) continue;
             figure(s);
             const f = s.getBounds();
-            boxes.push(box(f.x + f.width * 0.3, f.y - MARK_ROOM, f.width * 0.4, MARK_ROOM));
+            const scene = window.player.scene;
+            marks.push(box(s.x - 18, fightMarkTop(scene, s.x, f.y - MARK_ROOM, 36, MARK_ROOM, s.y), 36, MARK_ROOM));
             const radius = window.npcBehaviorManager?.getBehavior?.(s.npcId)?.config?.hostile?.areaAttack?.radius * 32;
             const at = s.body?.center;
             if (radius > 0 && at) boxes.push(box(at.x - radius, at.y - radius, radius * 2, radius * 2));
         }
     } catch (e) { /* placed without them */ }
-    return boxes;
+    return { boxes, marks };
 }
 
 const RECHECK_MS = 300; // a notice or a speech panel can open over the tip while it is up
@@ -155,6 +161,7 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
         const over = overTipRects();
         const punchHint = shownRect('combat-hint');
         if (el.style.visibility === 'visible' && ![...over, punchHint].some(r => r && overlaps(size, r))) return;
+        const fight = fightBoxes();
         const pos = placeFightTip({
             viewport: { width: window.innerWidth, height: window.innerHeight },
             phone: document.body.classList.contains('hud-compact'),
@@ -162,7 +169,8 @@ export function showFightTip(text, ms = FIGHT_TIP_MS) {
             itemBar: shownRect('inventory-container'),
             bossBar: shownRect('boss-bar'),
             topBars: topBarRects(),
-            covered: [...fightBoxes(), shownRect('combat-buttons'), shownRect('health-ui-container')].filter(Boolean),
+            covered: [...fight.boxes, shownRect('combat-buttons'), shownRect('health-ui-container')].filter(Boolean),
+            marks: fight.marks,
             over,
             punchHint
         });
