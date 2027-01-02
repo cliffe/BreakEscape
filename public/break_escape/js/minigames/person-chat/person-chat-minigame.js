@@ -50,7 +50,7 @@ export function endPromptFor(win = globalThis.window) {
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
 const SKIP_ALL_LINE_CAP = 200; // Skip all stops after this many lines (an ink text loop must not freeze the tab)
-const LINE_PRESS_GUARD_MS = 280; // A Skip/Space this soon after a line appears is ignored (it was for the line before)
+const LINE_PRESS_GUARD_MS = 280; // A Skip/Space this soon after a line appears is ignored (it was for the line before); Skip all only on a line an earlier Skip all stopped on
 const PANEL_HOLD_FAILSAFE_MS = 1500; // A panel held for its first display (spentBark NPCs) shows by then whatever happens
 const DIALOGUE_END_DELAY = 1000; // Delay in milliseconds for ending conversations (1 second)
 
@@ -132,6 +132,8 @@ export class PersonChatMinigame extends MinigameScene {
         this._conversationOverAt = 0; // When the final "Conversation ended" line went up (0 = not up)
         this._skipBlock = false; // Skip all: lines go by unvoiced until the next choice or stop (skipToNextChoice)
         this._skipCount = 0; // Lines skipped by the current Skip all (SKIP_ALL_LINE_CAP)
+        this._skipStopDue = false; // A Skip all met a stop tag: the next line shown is where it stopped
+        this._skipStoppedSeq = null; // _lineSeq of the line the last Skip all stopped on
         this._heldStep = null; // A no-text stop-tag step read ahead by Skip all: runs after the last line is voiced
         this.isProcessingDialogue = false; // PHASE 0: State locking to prevent race conditions during dialogue advancement
         this.pendingKnotJump = null; // Knot to jump to after current dialogue sequence completes
@@ -577,12 +579,15 @@ export class PersonChatMinigame extends MinigameScene {
         if (this.ui.getChoiceButtons().length > 0) return;
         // The final line: the plain button closes, Skip all does nothing
         if (this._conversationOverAt && !this.pendingContinueCallback) return;
-        if (Date.now() - this._lineShownAt < LINE_PRESS_GUARD_MS) return;
+        // Only the line an earlier Skip all stopped on is guarded, so a double tap never skips a line
+        // that hands something over. Any other line goes with the rest, however new it is
+        if (this._skipStoppedSeq === this._lineSeq && Date.now() - this._lineShownAt < LINE_PRESS_GUARD_MS) return;
         const onLine = this.pendingContinueCallback?.isLineAdvance === true
             || (this._awaitingAdvanceSeq != null && this._awaitingAdvanceSeq === this._lineSeq);
         if (!onLine) { this.handleContinueButtonClick(); return; }
         this._skipBlock = true;
         this._skipCount = 0;
+        this._skipStopDue = false;
         this._advanceNow();
     }
 
@@ -662,7 +667,10 @@ export class PersonChatMinigame extends MinigameScene {
 
         // Anything scheduled here is a stop for Skip all (the skip's own line advances never come
         // through here), except the queued press that started it
-        if (!skipNow) this._skipBlock = false;
+        if (!skipNow) {
+            if (this._skipBlock) this._skipStoppedSeq = this._lineSeq;
+            this._skipBlock = false;
+        }
 
         // Always store the callback function itself
         this.pendingContinueCallback = callback;
@@ -1971,6 +1979,7 @@ export class PersonChatMinigame extends MinigameScene {
      */
     _showChoices(choices) {
         this._skipBlock = false;
+        this._skipStopDue = false;
         this.ui.showChoices(choices);
         // Past the player's first answer, a further set of choices: the final debrief has begun (ending-check.js D3)
         if (choices?.length) { try { window.endingCheck?.noteChatChoicesShown?.(this.npcId); } catch (e) { /* timers stay held */ } }
@@ -2439,7 +2448,10 @@ export class PersonChatMinigame extends MinigameScene {
         }
         // Skip all stops on a step that hands something over or opens something: its lines are
         // shown, voiced and paced as if reached by hand
-        if (this._skipBlock && hasSkipStopTag(result?.tags)) this._skipBlock = false;
+        if (this._skipBlock && hasSkipStopTag(result?.tags)) {
+            this._skipBlock = false;
+            this._skipStopDue = true;
+        }
         
         try {
             // Process any game action tags (give_item, unlock_door, exit_conversation, etc.) FIRST
@@ -2694,6 +2706,7 @@ export class PersonChatMinigame extends MinigameScene {
         const lines = block.text.split('\n').filter(l => l.trim());
         if (lines.length === 0) return false;
         this._skipBlock = false;
+        this._skipStopDue = true;
         this._heldStep = step;
         this.displayDialogueBlocksSequentially(blocks, originalResult, bi, lines.length - 1, lines.slice(0, -1).join('\n'));
         return true;
@@ -2930,7 +2943,14 @@ export class PersonChatMinigame extends MinigameScene {
         };
         advance.isLineAdvance = true; // Skip all may run it (skipToNextChoice)
 
-        if (this._skipBlock && ++this._skipCount > SKIP_ALL_LINE_CAP) this._skipBlock = false; // stop as at a stop tag
+        if (this._skipBlock && ++this._skipCount > SKIP_ALL_LINE_CAP) { // stop as at a stop tag
+            this._skipBlock = false;
+            this._skipStopDue = true;
+        }
+        if (this._skipStopDue && !this._skipBlock) {
+            this._skipStopDue = false;
+            this._skipStoppedSeq = mySeq;
+        }
         if (this._skipBlock) {
             // Skip all: the line is shown (and in the record) but not voiced; the next one follows
             // in a microtask, after displayAccumulatedDialogue has released its lock
