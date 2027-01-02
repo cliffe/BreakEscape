@@ -544,6 +544,30 @@
      "width": 16,
      "x": 14.0,
      "y": 160.0
+    },
+    {
+     "gid": 866,
+     "height": 26,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 190,
+     "y": 48
+    },
+    {
+     "gid": 1170,
+     "height": 22,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 42,
+     "y": 172
     }
    ],
    "opacity": 1,
@@ -716,7 +740,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 26,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3149,7 +3173,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 359,
+   "tilecount": 360,
    "tileheight": 60,
    "tiles": [
     {
@@ -5305,6 +5329,12 @@
      "image": "../objects/hce_art_canvas1.png",
      "imageheight": 26,
      "imagewidth": 40
+    },
+    {
+     "id": 369,
+     "image": "../objects/bin12.png",
+     "imageheight": 22,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60
