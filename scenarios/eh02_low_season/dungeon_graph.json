@@ -189,6 +189,24 @@
       "optional": false
     },
     {
+      "id": "grant_v_gift_biscuits",
+      "label": "Oat biscuits<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_v_gift_tea",
+      "label": "Mug of tea<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_v_gift_sandwich",
+      "label": "Cheese sandwich<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "signin_v_frontdesk",
       "label": "Relief staff sign-in<br/>(frontdesk)",
       "kind": "key",
@@ -573,6 +591,21 @@
       "from": "laundry",
       "to": "lock_lorna_locker",
       "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "grant_v_gift_biscuits",
+      "soft": true
+    },
+    {
+      "from": "lobby",
+      "to": "grant_v_gift_tea",
+      "soft": true
+    },
+    {
+      "from": "lobby",
+      "to": "grant_v_gift_sandwich",
+      "soft": true
     },
     {
       "from": "back_office",
