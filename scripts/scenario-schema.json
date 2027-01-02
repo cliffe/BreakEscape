@@ -4271,7 +4271,8 @@
           "properties": {
             "advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]},
             "rushed": {"type": "boolean", "description": "SE-C: a busy person. High urgency stands in for ONE missing distinctive detail in pretextRelevant (never all of them, never the sender or the page). Needs pretextRelevant required and primedFor.minDistinct 2 or more. Not with gates or serverJudge. Checked by validate_social/mail.rb."},
-            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."}
+            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."},
+            "clue": {"type": "string", "description": "SE-C: a writer's note saying where the player can find out, before sending, that this person is rushed or careful. Never shown in the game and never read by the judge. Warned about when rushed or gates is true without one."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -8161,6 +8162,14 @@
         },
         "avatar": { "type": "string" },
         "phoneId": { "type": "string" },
+        "inRoom": {
+          "type": "string",
+          "description": "Phone contacts only: the person NPC in a room who answers this contact's calls. The call is refused while they can see the player, and rings out while they cannot answer (systems/suspect-calls.js). Needs a `call` entry."
+        },
+        "callView": {
+          "type": "boolean",
+          "description": "Contacts with inRoom only. false keeps the view still and the phone in the middle on calls to them; otherwise the view slides to them if they are just off screen, and the phone sits at the side (systems/phone-call-camera.js). Default true."
+        },
         "phoneTheme": {
           "type": "string",
           "enum": ["terminal", "social"],

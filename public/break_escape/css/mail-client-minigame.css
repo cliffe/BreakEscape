@@ -320,6 +320,7 @@
 .mail-compose-value,
 .mail-compose-from-own { margin: 0; font-family: var(--se-font-address); font-size: 16px; overflow-wrap: anywhere; }
 .mail-compose-fixed { flex: 1 1 auto; min-width: 180px; font-family: var(--se-font-readable); }
+.mail-compose-attached { flex: none; margin: 0; padding: 4px 8px; border: 2px solid var(--ui-success, #6ee08f); font-family: var(--ui-heading-font, 'GNF', monospace); font-size: 16px; }
 .mail-compose-hint { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }
 /* E13 B2 finding 12: a template's white-text "line for the assistant", shown in the compose view
    as a distinct block so the learner can see what the hidden-line pretext plants. */
@@ -612,6 +613,8 @@
     .mail-client:not(.mail-client--phone) .mail-list-pane,
     .mail-client:not(.mail-client--phone) .mail-read-pane { padding: 4px 6px; }
     .mail-client:not(.mail-client--phone) .mail-subject { margin-bottom: 4px; }
+    /* "More below" sits flush in this pane's smaller padding */
+    .mail-client:not(.mail-client--phone) .mail-read-pane > .mail-more { bottom: -4px; margin: 4px -6px -4px; }
 }
 
 /* The composer on a phone on its side: the title band and the pinned red-flag meter left one field showing (76 px).
@@ -944,7 +947,10 @@
 /* 53/61/63/65: short screens (a phone on its side, 844x390 and 667x375). The window takes the
    height; the message or the next control comes first. */
 @media (max-height: 500px) {
-    .mail-client:not(.mail-client--phone) { height: calc(100vh - 16px); max-height: none; padding: 2px; gap: 4px; border-width: 8px; }
+    /* The window takes the screen less 8 px each side. The framework's 20 px top margin pushed a
+       window that tall off the bottom, and the 16 px frame art painted over the Inbox and Sent tabs. */
+    .minigame-container > .minigame-game-container:has(> .mail-client:not(.mail-client--phone)) { margin: 8px auto; height: calc(100% - 16px); }
+    .mail-client:not(.mail-client--phone) { height: 100%; max-height: none; padding: 2px; gap: 4px; border-width: 8px; border-image-width: 8px; }
     /* one compact header over the message */
     .mail-client .mail-read-pane .mail-subject { font-size: 16px; line-height: 24px; margin: 0 0 2px; }
     .mail-client .mail-read-pane .mail-headers { gap: 0 8px; margin: 0 0 4px; line-height: 20px; }

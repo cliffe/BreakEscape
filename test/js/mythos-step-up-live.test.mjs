@@ -40,7 +40,7 @@ const CARD = { local_misconfig: { itemId: 'card_local_misconfig', name: 'Local m
 const NO_TRY = "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.";
 
 /** The server's copy: the front desk PC, held as an ordinary user, nothing found on it yet. */
-function server({ cards = true, mistake = true, remote = true } = {}) {
+function server({ cards = true, mistake = true, remote = true, explained = true } = {}) {
     const row = { id: PC, kind: 'pc', name: 'Front desk PC', host: 'FD-DESK-01', sprite: 'pc_desktop', headless: false,
         system: 'linux', remoteSignIn: remote, ...(remote ? { session: { ...SESSION, remote: false } } : {}) };
     const body = {
@@ -60,8 +60,12 @@ function server({ cards = true, mistake = true, remote = true } = {}) {
         networkConfirm: async (id, params) => {
             s.confirms.push(params);
             const f = row.localFindings.find(x => x.id === params.findingId);
-            Object.assign(f, { status: 'confirmed', kindHidden: false, class: 'misconfig', family: 'sudo_rule', severity: 'high',
-                summary: 'The rule lets this account give dbctl any instruction, as admin.' });
+            // The server's own row (ops_local_look_test.rb): with a written explanation the kind counts as shown, without one it stays back
+            Object.assign(f, { status: 'confirmed', severity: 'high' }, explained
+                ? { class: 'misconfig', family: { id: 'sudo_rule', name: 'Sudo rule' }, kindShown: true,
+                    summary: 'The rule lets this account give dbctl any instruction, as admin.' }
+                : { summary: 'Something here really is wrong.' });
+            if (explained) delete f.kindHidden;
             return { success: true, finding: clone(f) };
         },
         networkTechnique: async (id, params) => {
@@ -77,7 +81,7 @@ function server({ cards = true, mistake = true, remote = true } = {}) {
 }
 
 /** The page: the room's cast at the PC, and the view opened from the drop box. */
-async function page(s) {
+async function page(s, extra = {}) {
     forgetAssistantMemory();
     resetLocal();
     const p = { s, said: [], asked: [], sessions: new PcSessions() };
@@ -116,7 +120,8 @@ async function page(s) {
             h.scene.startCast();
             await h.scene.castRun;
             await settle();
-        }
+        },
+        ...extra
     };
     const fx = { later: () => {}, showCry: () => () => {}, playSignal: async (scene, from, to, opts) => !opts.abort() };
     p.cast = C.installMythosCast({ api, scene: null, w, doc: w.document, fx });
@@ -170,6 +175,9 @@ test('(a) an attack held: sign in, Look round, cast, Test, cast, yes: the step u
     assert.equal(s.confirms.length, 1, 'the cast tested the find first');
     assert.equal(s.runs.length, 1, 'and ran the attack held');
     assert.equal(s.row.session.access, 'admin');
+    const badge = p.h.scene.container.querySelector(`.nv-node:has([data-choose="${PC}"]) .nv-badge`);
+    assert.equal(badge?.textContent, 'Admin', 'the map says admin straight away, without reopening');
+    assert.ok(badge.classList.contains('nv-badge-in'), 'still marked as compromised');
     assert.ok(viewLines(p).some(t => t.startsWith(`${NAME} is in as admin on Front desk PC.`)), viewLines(p).join('\n'));
     assert.ok(p.spent() > 0);
 });
@@ -207,6 +215,110 @@ test('(b) no attack held: every cast says so plainly, asks nothing and spends no
     assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [NO_TRY], 'found, tested');
     assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
     assert.ok(!NO_TRY.includes('Local misconfiguration') && !/sudo|dbctl/i.test(NO_TRY), 'never names the attack or the kind');
+});
+
+// The player's most natural order (BE0's live play, 1 Jan): told there is no attack, they pick the card up and
+// cast again from the room. No view is opened in between, so only the cast itself can learn of the card.
+for (const mail of [false, true]) {
+    test(`(c) no attack held, the card picked up, cast again with no view opened: offered and won${mail ? ' (mail on)' : ''}`, async () => {
+        const s = server({ cards: false });
+        const p = await page(s, mail ? { mythosOfferMail: async () => 'none', mythosMailWaiting: () => 0, mythosMailUnloaded: () => false, mythosMailDevice: () => false } : {});
+        await lookRound(p);
+        await testInView(p);
+        p.closeView();
+        const tap = async () => {
+            // Straight from arming to the tap: nothing waits for the glow's own fetch
+            p.cast.arm();
+            p.cast.handleTap({ objects: [p.pc], inReach: () => true, walk: () => true });
+            for (let i = 0; i < 20; i++) await settle();
+        };
+        await tap();
+        assert.deepEqual(p.said.splice(0), [NO_TRY, `[opened ${PC}]`], 'told once, and the PC opens as it did');
+        assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
+        s.body.techniques = clone(CARD);
+        await tap();
+        assert.equal(p.asked.length, 1, `asked on the first cast after the pickup, said: ${p.said.join(' | ')}`);
+        assert.ok(!p.said.includes(NO_TRY));
+        assert.equal(s.runs.length, 1);
+        assert.equal(s.row.session.access, 'admin');
+    });
+}
+
+test('(c) the card picked up: the PC glows once Mythos is armed, and a failed answer still opens the PC', async () => {
+    const s = server({ cards: false });
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    p.closeView();
+    assert.equal(run.mythosGlance(PC), 'taken');
+    s.body.techniques = clone(CARD);
+    await run.mythosFetch();
+    assert.equal(run.mythosGlance(PC), 'reach');
+    s.body.techniques = {};
+    await window.networkLinks.view(FID, { sync: false });
+    window.ApiClient.network = async () => { throw new Error('no answer'); };
+    p.said.length = 0;
+    p.cast.arm();
+    p.cast.handleTap({ objects: [p.pc], inReach: () => true, walk: () => true });
+    for (let i = 0; i < 20; i++) await settle();
+    assert.deepEqual(p.said, [NO_TRY, `[opened ${PC}]`]);
+});
+
+// Cards held, none for this mistake (BE0's live play, 2 Jan). Once the Test has shown the kind, the cast says so
+// and asks nothing; while it is hidden only a run can tell, so it is still offered.
+const OTHER = { default_login: { itemId: 'card_default_login', name: 'Default login', worksOn: { class: 'default_creds' } } };
+
+test('(d) only cards for another kind held: refused free once the Test has shown the kind, over the PC window', async () => {
+    const s = server();
+    s.body.techniqueHints = 'ask';
+    s.body.techniques = clone(OTHER);
+    const p = await page(s);
+    await lookRound(p);
+    assert.ok(hailButton(p), 'kind hidden: still offered');
+    await testInView(p);
+    assert.equal(hailButton(p), null, 'kind shown: no button');
+    const types = [];
+    p.closeView();
+    window.gameAlert = (text, type) => { p.said.push(String(text)); types.push(type); };
+    p.said.length = 0;
+    await p.castInRoom();
+    assert.deepEqual(p.said, [NO_TRY, `[opened ${PC}]`]);
+    assert.deepEqual(types, ['warning'], 'a warning shows over the PC window, an info waits for it to close');
+    assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
+});
+
+test('(d) a card of the same class but another family: refused free too once the Test has shown the kind', async () => {
+    const s = server();
+    s.body.techniqueHints = 'ask';
+    s.body.techniques = { root_only: { itemId: 'card_root_only', name: 'Root job', worksOn: { class: 'misconfig' },
+        families: [{ id: 'root_job', name: 'Root job' }] } };
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    assert.equal(hailButton(p), null);
+    await p.castInRoom();
+    assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
+});
+
+test('(d) tested, but with no written explanation: the kind is still hidden, so a try is still offered', async () => {
+    const s = server({ explained: false });
+    s.body.techniqueHints = 'ask';
+    s.body.techniques = clone(OTHER);
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    assert.ok(hailButton(p));
+});
+
+test('(d) the right card among others: only that one is run', async () => {
+    const s = server();
+    s.body.techniques = { ...clone(OTHER), ...clone(CARD) };
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    await p.castInRoom();
+    assert.equal(s.runs.length, 1);
+    assert.equal(s.row.session.access, 'admin');
 });
 
 test('a machine with no mistake: the cast is the same before and after Look round', async () => {

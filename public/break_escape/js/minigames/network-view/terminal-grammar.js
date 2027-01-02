@@ -536,6 +536,15 @@ export function sessionUnset(view, mode) {
     return !open.includes(String(md.session ?? '').trim());
 }
 
+/**
+ * The lines for a Console run whose own check has just shown that the attack runs inside a session, with SESSION not
+ * set: the same two `run` gives when that is known beforehand. null when the run may go on. `offer` is the run's own.
+ */
+export function sessionNowNeeded(view, mode, offer) {
+    const md = mode ? normMode(mode) : null;
+    return md && offer?.ids?.findingId === md.module && sessionUnset(view, mode) ? [T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE] : null;
+}
+
 /** The address the console prints for a host row (or row id) of this view, on `networkId` when given; else its DNS-style name. Never the row id. */
 export function hostAddress(view, row, networkId = null) {
     return hostWord(addressBook(view), view, row, networkId);

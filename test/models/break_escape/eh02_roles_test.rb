@@ -13,10 +13,10 @@ module BreakEscape
     # role that can't use it gets (Samira's capture log comes with her box).
     REWARDS = {
       'v_samira' => [%w[kit_rogue_ap rogue_ap], %w[v_reward_capture_log capture_log], %w[v_reward_cake cake1]],
-      'v_rhys' => [%w[v_reward_mythos notes]],
+      'v_rhys' => [%w[v_reward_mythos mythos_token1]],
       'v_grace' => [%w[v_reward_prints fingerprint_kit], %w[v_reward_first_aid first_aid_kit]],
       'v_colin' => [%w[v_reward_pick lockpick], %w[drink_can_flask drink_can_flask]],
-      'v_lorna' => [%w[v_reward_pin_cracker pin-cracker], %w[v_reward_supper pizza_boxes1]]
+      'v_lorna' => [%w[v_reward_pin_cracker pin-cracker], %w[v_reward_supper supper_plate1]]
     }.freeze
     # Guest => [ink function that gates the gift, the tool type]: a role whose kit already has that tool gets the stand-in.
     GATED_GIFTS = { 'v_colin' => %w[has_picks lockpick], 'v_grace' => %w[has_kit fingerprint_kit] }.freeze

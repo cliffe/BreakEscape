@@ -407,6 +407,7 @@ const SKIP = {
 "<f> has not been checked. Run check first."
 "<f> is not exploitable. <reason>"
 "<f> gives nothing to use."
+"Already worked here."
 "<f> on <p> has been fixed."
 "<f> on <p> is not the kind of vulnerability this module targets."
 "<f> on <p> is a different variant from the one this module targets."

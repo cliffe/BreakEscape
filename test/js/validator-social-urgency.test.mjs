@@ -27,11 +27,11 @@ const templates = {
 const sets = (...asks) => ({ pretext: ['pre_low'], ask: ['ask_low', ...asks] });
 
 const rushed = (over = {}) => ({
-  id: 't', urgency: { rushed: true }, requiredFactors: ['pretextRelevant'],
+  id: 't', urgency: { rushed: true, clue: 'a post' }, requiredFactors: ['pretextRelevant'],
   primedFor: { distinctiveValues: ['a', 'b'], minDistinct: 2 }, templateSets: sets('ask_high'), ...over,
 });
 const gates = (over = {}) => ({
-  id: 't', urgency: { gates: true, advisoryMax: 'medium' }, requiredFactors: ['pretextRelevant'],
+  id: 't', urgency: { gates: true, advisoryMax: 'medium', clue: 'a post' }, requiredFactors: ['pretextRelevant'],
   factorStrings: { urgencyCalibrated: { fail: 'Too pushy.' } }, templateSets: sets('ask_high'), ...over,
 });
 
@@ -41,15 +41,15 @@ const W = '⚠️';
 const cases = [
   ['good rushed', rushed(), null],
   ['good gates', gates(), null],
-  ['good gates at low, medium template over it', gates({ urgency: { gates: true, advisoryMax: 'low' }, templateSets: sets('ask_medium') }), null],
+  ['good gates at low, medium template over it', gates({ urgency: { gates: true, advisoryMax: 'low', clue: 'a post' }, templateSets: sets('ask_medium') }), null],
   ['flags set to false', rushed({ urgency: { rushed: false, gates: false } }), null],
   ['rushed not a boolean', rushed({ urgency: { rushed: 'yes' } }), /urgency\.rushed must be true or false/, E],
   ['gates not a boolean', gates({ urgency: { gates: 1, advisoryMax: 'medium' } }), /urgency\.gates must be true or false/, E],
   ['rushed with serverJudge', rushed({ serverJudge: true }), /rushed is set on a serverJudge target/, E],
   ['gates with serverJudge', gates({ serverJudge: true }), /gates is set on a serverJudge target/, E],
   ['both flags', gates({ urgency: { rushed: true, gates: true, advisoryMax: 'medium' } }), /sets both rushed and gates/, E],
-  ['gates with no advisoryMax', gates({ urgency: { gates: true } }), /there is no advisoryMax/, E],
-  ['gates at high', gates({ urgency: { gates: true, advisoryMax: 'high' } }), /advisoryMax is high/, E],
+  ['gates with no advisoryMax', gates({ urgency: { gates: true, clue: 'a post' } }), /there is no advisoryMax/, E],
+  ['gates at high', gates({ urgency: { gates: true, advisoryMax: 'high', clue: 'a post' } }), /advisoryMax is high/, E],
   ['gates with no own fail line', gates({ factorStrings: {} }), /factorStrings\.urgencyCalibrated\.fail is missing/, E],
   ['rushed, pretext not required', rushed({ requiredFactors: ['senderTrust'] }), /does not require pretextRelevant/, E],
   ['rushed, no distinctiveValues', rushed({ primedFor: { minDistinct: 2 } }), /distinctiveValues is empty/, E],
@@ -63,6 +63,11 @@ const cases = [
   ['gates, boostIfGlobal naming another factor', gates({ boostIfGlobal: { g: 'pretextRelevant' } }), null],
   ['gates on a character target', gates({ character: 'c' }), /on_email ink must handle email_first_fail == urgencyCalibrated/, W],
   ['rushed on a character target', rushed({ character: 'c' }), null],
+  ['rushed with no clue', rushed({ urgency: { rushed: true } }), /rushed is set but there is no clue note.*this person is rushed\./, W],
+  ['rushed with a blank clue', rushed({ urgency: { rushed: true, clue: '  ' } }), /there is no clue note/, W],
+  ['gates with no clue', gates({ urgency: { gates: true, advisoryMax: 'medium' } }), /gates is set but there is no clue note.*this person is careful\./, W],
+  ['neither flag, no clue', rushed({ urgency: {} }), null],
+  ['clue that is not a string is left to the schema', rushed({ urgency: { rushed: true, clue: 5 } }), null],
 ];
 
 let results;

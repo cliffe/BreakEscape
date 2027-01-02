@@ -1956,12 +1956,17 @@
    },
    "defaultNpcs": [
     "ded_l_barman",
+    "ded_l_barman_phone",
     "ded_l_eddie",
     "ded_l_eddie_out",
     "ded_l_handler",
+    "ded_l_hargreaves_phone",
     "ded_l_manifest_fed",
+    "ded_l_menon_phone",
     "ded_l_netmender",
+    "ded_l_oduya_phone",
     "ded_l_opening_handler",
+    "ded_l_quayle_phone",
     "ded_l_rite_hargreaves",
     "ded_l_rite_menon",
     "ded_l_rite_oduya",
@@ -1971,6 +1976,7 @@
     "ded_l_secretary_line",
     "ded_l_steward",
     "ded_l_tide_caller",
+    "ded_l_wrona_phone",
     "lodge_desk_admin",
     "lodge_doorctl_admin",
     "lodge_frontdesk",
@@ -8913,6 +8919,16 @@
    "hostile": {},
    "defaultNpcs": [
     "kit"
+   ]
+  },
+  "test_phone_suspect": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia",
+    "nadia_phone",
+    "tom",
+    "tom_phone"
    ]
   },
   "test_pin_dust": {

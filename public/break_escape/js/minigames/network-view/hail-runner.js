@@ -71,7 +71,7 @@ function markPaid(settings, hostId) {
 
 // A sign-in (or record) taken from a vulnerability, and a service looked at, are remembered under the
 // paid mark's key (its own suffix each), so a Restart clears them too (ui/session-restart-confirm.js).
-// The server answers success to any card on a used one; the finding row says it was used
+// The server answers success again only to a card that fits a used one; the finding row says it was used
 // (workedWith/workedGrant) only once the view is fetched again, so the got mark covers the time between.
 const gotKey = (settings, hostId, findingId) => `${paidKey(settings, hostId)}:got:${findingId}`;
 function hasGot(settings, hostId, findingId) {
