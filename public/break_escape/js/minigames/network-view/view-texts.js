@@ -40,7 +40,7 @@ export const TECHNIQUES_HEADING = 'Techniques';
 export const USE_TEXT = 'Use';
 export const USING_TEXT = 'Using...';
 export const PICK_HINT_TEXT = 'Pick a finding, then a card.';
-export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. It is in your keyring.';
+export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. Pick it at the sign-in screen.';
 export const RECORD_GRANT_TEXT = 'That worked on this machine.';
 export const sessionGrantText = (host, who) => `You now hold a session on ${host || 'that host'}${who ? ` as ${who}` : ''}.`;
 // In the finding, where the machine's row offers its Open button: the names are the row's own
@@ -102,3 +102,6 @@ export function checkedText(found, again = false, before = null) {
     if (!found) return again ? `Checked again. ${NO_FINDINGS_TEXT}` : NO_FINDINGS_TEXT;
     return again && found === before ? 'Checked again: nothing new.' : '';
 }
+
+/** A look, check or attack refused with 404: the server holds no session there. */
+export const NO_SESSION_TEXT = 'You are no longer signed in there.';

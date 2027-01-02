@@ -18,10 +18,21 @@ module BreakEscape
       @game = Game.create!(
         mission: break_escape_missions(:ceo_exfil),
         player: break_escape_demo_users(:test_user),
-        scenario_data: JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+        scenario_data: deal
       )
       rooms = @game.scenario_data['rooms'].keys
       @game.update!(player_state: @game.player_state.merge('currentRoom' => 'bridge', 'unlockedRooms' => rooms))
+    end
+
+    # Codes are dealt at random. One that starts with a nought is dealt again: strings_in pads short numbers, so a code
+    # of 0021 would match every conversation script's own "inkVersion": 21. A leak shows whatever the first digit is.
+    def deal
+      loop do
+        data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+        held = data['rooms'].values.flat_map { |r| r['npcs'].to_a }.flat_map { |n| n['itemsHeld'].to_a }
+        ids = GIVEN_NOTES.map(&:last)
+        return data if held.select { |i| ids.include?(i['id']) }.none? { |i| value_of(i['text']).start_with?('0') }
+      end
     end
 
     def npc_entry(id)

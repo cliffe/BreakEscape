@@ -38,7 +38,7 @@ VAR solheim_gift_taken = false
 VAR solheim_told = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
 VAR r_bridge_pc_bugged = false
-VAR r_bridge_pc_captured = false
+VAR r_bridge_pc_captured = false // Synced scenario global (also set when she unlocks her screen with the keylogger on)
 // Start screens: the Con Artist's borrowed-authority ask for the watch login (con_login).
 VAR r_role_con_artist = false
 // Favour (FB4): tell the captain Ingrid can keep the watch alone. yes/no is the player's answer; done is set by the
@@ -97,9 +97,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 }
 -> topics
 
-// Six at most, in order: Ask about, the relic slot (ask, then the hand-in while the relic is held), the story mark
-// (greyed until found), the job and the log check (once each), the exit. The Con Artist's login ask shows only once
-// the job is heard, so it takes the job's place.
+// Six at most, in order: Ask about, the relic slot (ask, then the hand-in while the relic is held; two while her
+// ask is unanswered), the story mark (greyed until found), the job and the log check (once each), the exit. The Con
+// Artist's login ask shows only once the job is heard, so it takes the job's place.
 // #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
@@ -124,8 +124,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {pq_solheim_ready and pq_solheim_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
-// The job and the login ask wait while the log check shows, so the menu stays at six.
-* {not solheim_done() and not solheim_job_heard and not (r_bridge_pc_bugged and not r_bridge_pc_captured and not pq_solheim_lost)} [What happened on the Skerry? #kind:ask] -> job
+// The job waits only when it would make seven: the log check showing beside two favour choices (her ask still
+// unanswered, or the change of mind). The login ask waits whenever the log check shows.
+* {not solheim_done() and not solheim_job_heard and not (r_bridge_pc_bugged and not r_bridge_pc_captured and not pq_solheim_lost and relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not (solheim_doing_no and solheim_doing_done))} [What happened on the Skerry? #kind:ask] -> job
 * {r_role_con_artist and not (r_bridge_pc_bugged and not r_bridge_pc_captured) and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
 + [I'll leave you to it. #kind:leave]
@@ -146,7 +147,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 ~ solheim_job_heard = true
 Ingrid Solheim: I had the watch when she was lifted. The depth alarm never went off, and I didn't look at the screen.
 Ingrid Solheim: That's on me. So I steer this one and I watch every number.
-Ingrid Solheim: I always check which Wi-Fi I'm on before I type a password.
+Ingrid Solheim: I still take a turn on deck for air now and then. Keeps me sharp.
 -> hub.topics
 
 // Kits: she types the shared login at the bridge PC; the keylogger catches it. Same words whoever is dealt.
@@ -171,7 +172,7 @@ Ingrid Solheim: The bridge PC. Go on.
 + [You left it signed in when you went off watch. #kind:show]
 - Ingrid Solheim: The next watch only signs straight back in. Saves a minute.
 + [Anyone passing the bridge could use it as you. #kind:say]
-- Ingrid Solheim: And it would all go down under my name. Fair. I'll sign out from now on.
+- Ingrid Solheim: And it would all go down under my name. Fair point.
 -> hub.topics
 
 // Relic quest: what she asks for. The server picks it on #quest_ask and writes pq_solheim_wants.
@@ -331,7 +332,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 === solheim_gift ===
 { r_role_technician:
     ~ solheim_gift_taken = true
-    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
+    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_thermos1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 - else:
     // FL6 A2: no second log. If nobody has given the player a log yet (r_log_given), the first line gives both and the
     // log line follows as words only; if Jun gave one first, the first line gives the box alone.

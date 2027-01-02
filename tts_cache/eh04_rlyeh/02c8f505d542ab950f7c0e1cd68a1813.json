@@ -1,0 +1,13 @@
+{
+  "key": "02c8f505d542ab950f7c0e1cd68a1813",
+  "npc": "solheim",
+  "text": "Just pouring a tea. Mind the wheel.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:27:25Z"
+}

@@ -16,6 +16,7 @@ import { deskDirName } from './session-desktop.js';
 import { resolvePath, nodeAt, displayPath, hostSeed, KERNEL } from './session-fs.js';
 import { ipv4 } from './host-address.js';
 import * as pivot from './pivot.js';
+import { sawFile, permTest, writableBy } from './local-look.js';
 
 export const MAX_STAGES = 8;
 export const MAX_LINES = 500;
@@ -843,6 +844,7 @@ function openFile(c, cmd, arg) {
     if (!canRead(c, hit.node)) return { err: fill(E.denied, { cmd, path }) };
     if (isOther(hit.node)) return { lines: [], node: hit.node, other: true };
     opened(c, hit.node);
+    sawFile(c.fs, hit.node, hit.path);
     return { lines: hit.node.lines, node: hit.node };
 }
 
@@ -1095,7 +1097,9 @@ function wc(c, args, input) {
             continue;
         }
         const body = s.lines.map(l => `${l}\n`).join('');
-        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length, c: body.length, m: body.length } });
+        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length,
+            // Bytes of a file (named, or redirected in): the size `ls -l` shows
+            c: s.node ? bytesOf(s.node) : s.lines.bytes ?? body.length, m: body.length } });
     }
     if (counts.length > 1) {
         const t = { l: 0, w: 0, c: 0, m: 0 };
@@ -1222,7 +1226,7 @@ function grep(c, args, input) {
     const files = [];
     const walk = (shown, path) => {
         const node = nodeAt(c.fs, path);
-        if (!node.dir) { files.push({ name: shown, node }); return; }
+        if (!node.dir) { files.push({ name: shown, node, path }); return; }
         if (!canRead(c, node) || !canEnter(c, node)) { say(`grep: ${clip(shown)}: Permission denied`); return; }
         for (const kid of sortNames(node.children)) {
             if (files.length > MAX_FLOW) return;
@@ -1245,7 +1249,7 @@ function grep(c, args, input) {
                 list.push(...files);
                 continue;
             }
-            list.push({ name, node: hit.node });
+            list.push({ name, node: hit.node, path: hit.path });
         }
     }
     const prefix = (list.length > 1 || recursive) && !f.h;
@@ -1259,6 +1263,7 @@ function grep(c, args, input) {
                 if (s.node.deny === 'shadow') { items.push(SHADOW); continue; }
                 lines = s.node.lines;
                 opened(c, s.node);
+                sawFile(c.fs, s.node, s.path);
             }
             let count = 0;
             for (let k = 0; k < lines.length; k++) {
@@ -1307,6 +1312,13 @@ function find(c, args) {
             if (a === '-maxdepth') maxdepth = Number(val); else mindepth = Number(val);
             i++;
             continue;
+        } else if (c.fs.look && a === '-writable') t = (x) => writableBy(x.node, c.fs.user, c.facts.groups);
+        else if (c.fs.look && a === '-perm') {
+            t = permTest(val);
+            if (!t) return R([e(fill(E.findPred, { x: clip(a) }))], 1);
+            const bits = t;
+            t = (x) => bits(x.node);
+            i++;
         } else if (a === '-readable') t = (x) => canRead(c, x.node);
         else if (a === '-empty') t = (x) => (x.node.dir ? !x.node.children.length : !x.node.lines.length);
         else return R([e(fill(E.findPred, { x: clip(a) }))], 1);
@@ -1840,6 +1852,7 @@ function winOpen(c, arg) {
     if (hit.node.dir || shut(c, hit.node)) return { err: WE.denied, dir: hit.node.dir };
     if (isOther(hit.node)) return { lines: [], other: true, node: hit.node };
     opened(c, hit.node);
+    sawFile(c.fs, hit.node, hit.path);
     return { lines: hit.node.lines, node: hit.node };
 }
 
@@ -1936,7 +1949,7 @@ function findstr(c, args, input) {
                     if (kid.dir) walk([...path, kid.name], name, pats);
                     else if (pats.some(f => globMatch(f, kid.name, true))) {
                         if (isOther(kid)) { if (kid.desk.words) others.push(name); }
-                        else { opened(c, kid); emit(name, kid.lines, kid); }
+                        else { opened(c, kid); sawFile(c.fs, kid); emit(name, kid.lines, kid); }
                     }
                     if (items.length > MAX_FLOW) return;
                 }

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Staff Records",
+  "description": "A guest house theft with three guests. Climb from reception to administrator on the front desk PC and copy one guest record, then compare it with what the guests say.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 15,
+  "test_type": "ops_climb",
+  "test_objective": "Look round finds the sudo rule on the front desk PC; the local misconfiguration card gives the administrator session; one guest record can be copied once; the office PC has a second mistake and no records; the lounge PC is clean; a guest can be asked about the same person and topic."
+}
