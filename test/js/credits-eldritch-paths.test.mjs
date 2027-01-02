@@ -288,6 +288,26 @@ test('HUD: a sea opening changes none of the overlay words, and the credits then
     }
 });
 
+test('HUD: the player sees NOW PLAYING; the end credits keep MISSION COMPLETE, in either order', async () => {
+    const COMPLETE = 'MISSION COMPLETE // AUDIO INTEL';
+    const victory = () => win.dispatchEvent(new win.CustomEvent('musiccontroller:playlistchange', { detail: { playlist: 'victory' } }));
+    window.gameScenario = {};
+    try {
+        await pickHud(null, 'vis');
+        assert.equal(h1(), 'NOW PLAYING');
+        await open(null);                       // the ending arrives while the player has it open
+        assert.equal(h1(), COMPLETE);
+        BondVisualiser.close();
+        BondVisualiser.asPlayerPick(victory);   // "Victory" picked in the music menu
+        assert.equal(h1(), 'NOW PLAYING');
+        BondVisualiser.close();
+        victory();                              // the mission's own switch
+        assert.equal(h1(), COMPLETE);
+    } finally {
+        BondVisualiser.close();
+    }
+});
+
 test('HUD: the victory playlist opening, with no view, keeps the mission picture', async () => {
     window.gameScenario = {};
     win.dispatchEvent(new win.CustomEvent('musiccontroller:playlistchange', { detail: { playlist: 'victory' } }));
