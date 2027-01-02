@@ -17,9 +17,8 @@ function world({ people = true, role = null, tokens = 3200, laptop = 'both', roo
         playerRoles: [{ id: 'social', assistantUses: ['people'] }, { id: 'hacker', assistantUses: ['machines'] }, { id: 'all' }],
         social: {
             people: [{ id: 'p_ruth', forms: { first: 'Ruth', full: 'Ruth Okafor' } }, { id: 'p_sam', name: 'Sam <b>Lee</b>' }, { id: 'p_ann', name: 'Ann Cole' }],
-            osint: { sites: [{ id: 'chirp', profiles: [
-                { person: 'p_ruth', npc: 'ruth' }, { person: 'p_sam', npc: 'sam' }, { person: 'p_ann', npc: 'ann' }
-            ] }] },
+            osint: { sites: [{ id: 'chirp', type: 'social', profiles: ['ruth', 'sam', 'ann'].map(n => (
+                { person: `p_${n}`, npc: n, posts: [{ id: `post_${n}`, text: 'A post.', fact: `fact_${n}` }] })) }] },
             mailClient: {
                 accounts: [{ id: 'me', kind: 'given', address: 'me@x.test' }],
                 contacts: contact ? [
@@ -63,6 +62,37 @@ test('glance: a feed profile names them; mail only for a contact shown now; nobo
     assert.equal(R.mythosPersonGlance('guard'), null);
     world({ revealed: false });
     assert.deepEqual(R.mythosPersonGlance('ruth'), { mail: false });
+});
+
+test('nothing new to read: no mail means a free line and no glow; with mail, tries alone are asked about', async () => {
+    world({ laptop: 'both' });
+    Object.assign(window.gameState.globalVariables, { se_intel_fact_ann: true, se_intel_fact_ruth: true });
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false, quiet: true });
+    const none = await R.mythosPersonReach('ann');
+    assert.equal(none.reason, 'nothing_new');
+    assert.equal(none.text, 'Nothing new to read about Ann Cole. Nothing spent.');
+    assert.deepEqual(R.mythosPersonGlance('ruth'), { mail: true }, 'somebody with a mail address glows as ever');
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.ok, true);
+    assert.equal(r.run.nothingNew, true);
+});
+
+test('nothing new to read with a mail address: a try is what must be afforded', async () => {
+    world({ tokens: M.PEOPLE_COSTS.draft - 1 });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.reason, 'no_tokens');
+    assert.equal(r.need, M.PEOPLE_COSTS.draft);
+});
+
+test('the glow\'s feed check is kept about a second, then looks again', (t) => {
+    t.mock.timers.enable({ apis: ['Date'] });
+    world({});
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false });
+    window.gameState.globalVariables.se_intel_fact_ann = true;
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false });
+    t.mock.timers.tick(1001);
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false, quiet: true });
 });
 
 test('a reach with a feed and mail on the same laptop: the run names them, target and both sprites', async () => {

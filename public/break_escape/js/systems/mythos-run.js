@@ -35,6 +35,7 @@ import { assistantSettings, canStart, largestCost, MYTHOS_LINES, assistantUses, 
 import { resolveAccounts, visibleContacts } from '../minigames/mail-client/mail-data.js';
 import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice, withHeld } from '../minigames/network-view/hail-runner.js';
 import { mythosOffer } from '../minigames/network-view/network-view-map.js';
+import { listSites, profileBlocks, worthReading } from '../minigames/osint-browser/osint-model.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const settings = () => assistantSettings(win().gameScenario?.networkView?.assistant);
@@ -272,7 +273,8 @@ export async function mythosOpen({ hostId, footholdId, others = [], cap = null }
 //
 //   mythosUses()                 null when people is off (every cast is today's), else what the
 //                                player's role may cast at: ['machines'?, 'people'?]
-//   mythosPersonGlance(npcId)    null, or { mail } for someone whose feed the player can have read
+//   mythosPersonGlance(npcId)    null, or { mail, quiet? } for someone whose feed the player can have read
+//                                (`quiet`: no mail contact and nothing new to read, so no glow)
 //                                (an OSINT profile names them); `mail`: the player has a mail contact
 //   mythosPersonLine(key, vars)  a MYTHOS_LINES line about a person, filled in
 //   mythosPersonReach(npcId)     Promise of { ok: true, run } or { ok: false, reason, text }: the free
@@ -286,7 +288,8 @@ export const PERSON_RUN_LINES = Object.freeze({
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still work on {them} yourself.',
     lockedOut: '{person} will not read your mail right now.',
     alreadyLanded: 'Your email has already worked on {person}. Nothing sent, nothing spent.',
-    replyPending: "Your email to {person} is sent and the reply isn't in yet. Nothing more sent, nothing spent."
+    replyPending: "Your email to {person} is sent and the reply isn't in yet. Nothing more sent, nothing spent.",
+    nothingNew: 'Nothing new to read about {person}. Nothing spent.'
 });
 
 const globals = () => win().gameState?.globalVariables || {};
@@ -325,12 +328,45 @@ function personName(npcId, found) {
     return (typeof npc?.displayName === 'string' && npc.displayName) || 'them';
 }
 
+/**
+ * Would a run find anything to read on this person's feed (the rule readFeed goes by)? Free, and the browser
+ * stays shut. Unsure (it cannot be worked out) is yes.
+ */
+function somethingToRead(person, siteIds = null) {
+    try {
+        const s = social();
+        const g = globals();
+        const sites = listSites(s.osint || {}, { siteIds, profile: s.osint?.profile || null });
+        return profileBlocks(sites, person, g, win().socialFeed).some(b => worthReading(b, g, s));
+    } catch (e) {
+        console.warn('[mythos] feed check failed', e);
+        return true;
+    }
+}
+
+// The glow asks every tick: one answer per person is kept for about a second, per mission
+const GLANCE_MS = 1000;
+const GLANCED = new WeakMap();
+function quietFor(person) {
+    const key = social();
+    let seen = GLANCED.get(key);
+    if (!seen) GLANCED.set(key, seen = new Map());
+    const was = seen.get(person);
+    const now = Date.now();
+    if (was && now - was.at < GLANCE_MS) return was.quiet;
+    const quiet = !somethingToRead(person);
+    seen.set(person, { at: now, quiet });
+    return quiet;
+}
+
 export function mythosPersonGlance(npcId) {
     const s = settings();
     if (!s || s.people !== true || typeof npcId !== 'string' || !npcId) return null;
     const found = profileOf(npcId);
     if (!found) return null;
-    return { mail: !!contactOf(found.profile.person) };
+    const mail = !!contactOf(found.profile.person);
+    // Somebody with a mail address glows as ever, so the glow says nothing of who can be won
+    return !mail && quietFor(found.profile.person) ? { mail, quiet: true } : { mail };
 }
 
 export function mythosPersonLine(key, vars = {}) {
@@ -448,12 +484,16 @@ export async function mythosPersonReach(npcId) {
             if (line) return { ok: false, reason: 'given_up', text: line };
         } catch (e) { console.warn('[mythos] people module failed to load', e); }
     }
+    // Nothing new on the feed: without a mail address there is nothing to ask; with one, only tries cost
+    const nothingNew = !somethingToRead(found.profile.person, feed.scenarioData?.minigameData?.siteIds);
+    if (nothingNew && !contact) return say('nothing_new', 'nothingNew');
+    const need = nothingNew ? PEOPLE_COSTS.draft : PEOPLE_COSTS.post;
     const left = assistantWallet(s).left();
-    if (left < PEOPLE_COSTS.post) {
-        const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(PEOPLE_COSTS.post) }));
-        return { ok: false, reason: 'no_tokens', text, left, need: PEOPLE_COSTS.post };
+    if (left < need) {
+        const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(need) }));
+        return { ok: false, reason: 'no_tokens', text, left, need };
     }
-    return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null } };
+    return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null, ...(nothingNew ? { nothingNew } : {}) } };
 }
 
 /** The one question before a run at a person: the same words for anyone bar the name and the mail. */
