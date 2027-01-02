@@ -272,6 +272,18 @@ function accessFields(s) {
     return s && s.access === 'admin' ? { access: 'admin' } : {};
 }
 
+/**
+ * What the machine reads (`look`) and the looks done there (`looked`) from a server session
+ * entry, each only when sent: only a PC with a local service has them. Held in the entry,
+ * never in publicSession; localOf() reads them.
+ */
+function localFields(s) {
+    return {
+        ...(Array.isArray(s?.look) && s.look.length ? { look: s.look } : {}),
+        ...(Array.isArray(s?.looked) && s.looked.length ? { looked: [...s.looked] } : {})
+    };
+}
+
 /** The remote fields of a server session entry (4.4): only a remote one carries them. */
 function remoteFields(s) {
     if (!s || s.remote !== true) return { remote: false, footholdId: null, host: null };
@@ -291,6 +303,8 @@ export class PcSessions {
         this.sessions = new Map();
         this.signedIn = new Set();
         this.desktops = new Map();
+        // PCs whose session is known to be over (ended here, or the server answered 404): see isGone()
+        this.gone = new Set();
         // UI slice 6: the server said locking a held session is supported (the scenario answer's
         // sessionLockingSupported). The start panel reads lockingSupported() to show the Lock button.
         this._lockingSupported = false;
@@ -385,6 +399,7 @@ export class PcSessions {
         for (const id of [...this._tokenTimers.keys()]) this._disarmToken(id);
         this.sessions.clear();
         this.signedIn.clear();
+        this.gone.clear();
         this._lockingSupported = lockingSupported === true;
         (Array.isArray(signedInPcs) ? signedInPcs : []).forEach(pcId => {
             if (typeof pcId === 'string' && pcId) this.signedIn.add(pcId);
@@ -393,6 +408,7 @@ export class PcSessions {
         for (const [pcId, s] of entries) {
             if (!s || typeof s !== 'object') continue;
             if (s.via === 'claim') {
+                this.gone.add(pcId);
                 this._endRestoredClaim(pcId, s);
                 continue;
             }
@@ -407,6 +423,7 @@ export class PcSessions {
                 ...(s.via === 'credential' ? credentialFields(s) : {}),
                 ...tokenFields(s),
                 ...pictureFields(s),
+                ...localFields(s),
                 // A locked session carries no level (the mirror drops it at the lock, as here)
                 ...(s.locked === true ? {} : accessFields(s)),
                 restored: true,
@@ -603,6 +620,32 @@ export class PcSessions {
     }
 
     /**
+     * True when the session at pcId is known to be over: locked, ended here, or answered 404. A PC this mirror
+     * never held is not gone. A sign-in or a server answer carrying a session clears it.
+     */
+    isGone(pcId) { return this.gone.has(pcId) || this.sessions.get(pcId)?.locked === true; }
+
+    /** The server answered that it holds no session at pcId. */
+    markGone(pcId) { this.gone.add(pcId); }
+
+    /**
+     * The session's { look?, looked? } at pcId: {} when the PC has no local service, null with
+     * no session or a gone one. Not part of get() or list().
+     */
+    localOf(pcId) {
+        const s = this.sessions.get(pcId);
+        return s && !this.isGone(pcId) ? localFields(s) : null;
+    }
+
+    /** The looks done at pcId, from a look answer. False with no session held there. */
+    noteLooked(pcId, looked) {
+        const s = this.sessions.get(pcId);
+        if (!s || this.isGone(pcId) || !Array.isArray(looked)) return false;
+        Object.assign(s, localFields({ looked }));
+        return true;
+    }
+
+    /**
      * Every session, as [{ pcId, npcId, username, displayName, via }]; a remote one also
      * carries remote: true, footholdId and host (the capture log names a remote host from it).
      */
@@ -685,6 +728,7 @@ export class PcSessions {
             npcId: body.npcId, username: body.username ?? null, displayName: body.displayName ?? null, via: body.via || 'password',
             ...pictureFields(body),
             ...accessFields(body),
+            ...localFields(body),
             ...remoteFields(body)
         };
         this._replace(pcId, session);
@@ -748,15 +792,18 @@ export class PcSessions {
     noteTechniqueSession(pcId, session, endedPcIds = null, tokenExpiredPcIds = null, already = false) {
         this.listen();
         if (!pcId || !session?.npcId) return null;
+        this.gone.delete(pcId);
         const held = {
             npcId: session.npcId, username: session.username ?? null, displayName: session.displayName ?? null,
-            via: 'technique', ...pictureFields(session), ...accessFields(session), ...remoteFields(session)
+            via: 'technique', ...pictureFields(session), ...accessFields(session), ...localFields(session), ...remoteFields(session)
         };
         // A repeat grant (core plan 5.4) changes nothing: the same copy is already held, so no sign-out or sign-in fires.
         // The server's own word (`already: true`) says it is a repeat; a real step up at the same copy (user, then admin)
         // is a new grant and is recorded as a sign-in is (R2-A1)
         const now = this.sessions.get(pcId);
         if (now && now.via === 'technique' && now.npcId === held.npcId && now.footholdId === held.footholdId) {
+            // Either kind of repeat still takes what the machine reads now
+            if (already === true || now.access === held.access) Object.assign(now, localFields(session));
             if (already === true) {
                 // Only the level may differ (a dropped `access` coming back after a refused desktop): set it in place, no events
                 if (now.access !== held.access) {
@@ -838,6 +885,7 @@ export class PcSessions {
             ...(body.route && typeof body.route === 'object' ? { route: body.route } : {}),
             ...pictureFields(body),
             ...accessFields(body),
+            ...localFields(body),
             ...remoteFields(body),
             ...relayFields(body)
         };
@@ -882,7 +930,7 @@ export class PcSessions {
         if (!body || body.success === false || !body.npcId) {
             return { ok: false, reason: 'refused', message: body?.message || 'Sign in required' };
         }
-        const session = { npcId: body.npcId, username: body.username ?? null, displayName: body.displayName ?? null, via: 'claim', ...pictureFields(body), ...accessFields(body) };
+        const session = { npcId: body.npcId, username: body.username ?? null, displayName: body.displayName ?? null, via: 'claim', ...pictureFields(body), ...accessFields(body), ...localFields(body) };
         if (guest) session.guest = true;
         this._replace(pcId, session);
         // The owner came back while the claim was in flight: workstation_owner_returned
@@ -936,6 +984,7 @@ export class PcSessions {
         const previous = this.sessions.get(pcId);
         if (!previous) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         const api = apiClient();
         if (api?.logout) {
@@ -960,6 +1009,7 @@ export class PcSessions {
         // A remote copy is not at this keyboard: nothing an NPC does there ends it (core plan 5.4)
         if (previous.remote === true) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         const message = displacedMessage(name);
         this._closeDesktop(pcId, message, 'displaced');
@@ -994,8 +1044,10 @@ export class PcSessions {
         if (previous) {
             this.sessions.delete(pcId);
             this._disarmToken(pcId);
+            this.gone.delete(pcId);
             this._emit('pc_signed_out', { pcId, npcId: previous.npcId ?? null, reason: 'switch', ...this._remoteOf(previous) });
         }
+        this.gone.delete(pcId);
         this.sessions.set(pcId, { remote: false, footholdId: null, host: null, ...session, restored: false, firstAtPc });
         this._armToken(pcId);
         this._markOpened(pcId);
@@ -1014,6 +1066,7 @@ export class PcSessions {
         const previous = this.sessions.get(pcId);
         if (!previous) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         const api = apiClient();
         let ended = null;
@@ -1083,6 +1136,7 @@ export class PcSessions {
         const previous = this.sessions.get(pcId);
         if (!previous) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         this._emit('pc_signed_out', { pcId, npcId: previous.npcId ?? null, reason: 'no_session', ...this._remoteOf(previous) });
         if (message) this._closeDesktop(pcId, message, 'no_session');
@@ -1107,6 +1161,7 @@ export class PcSessions {
             const previous = this.sessions.get(pcId);
             if (!previous) continue;
             this.sessions.delete(pcId);
+            this.gone.add(pcId);
             this._disarmToken(pcId);
             dropped.push(pcId);
             // K5: an expired token session ends with its own line, whatever batch it came in
@@ -1151,6 +1206,7 @@ export class PcSessions {
             const previous = this.sessions.get(pcId);
             if (!previous) continue;
             this.sessions.delete(pcId);
+            this.gone.add(pcId);
             this._disarmToken(pcId);
             dropped.push(pcId);
             const message = relayEndedMessage(previous.displayName);
@@ -1175,13 +1231,14 @@ export class PcSessions {
      */
     settle(pcId, session) {
         const s = this.sessions.get(pcId);
+        if (session && typeof session === 'object') this.gone.delete(pcId);
         if (!s || !session || typeof session !== 'object') return false;
         // A relay session stays a relay: its desktop is only ever fetched with relay=1
         if (s.relay === true) return true;
         const fields = remoteFields(session);
         // A keyboard fetch drops a desktop route too (K4): no fromPcId in the answer, none here
         if (!fields.fromPcId) { delete s.fromPcId; delete s.fromHost; }
-        Object.assign(s, fields);
+        Object.assign(s, fields, localFields(session));
         // The level follows this answer and nothing remembered: `access: 'admin'` sets it, anything
         // else (and a locked entry) has none (S5a)
         if (session.access === 'admin' && s.locked !== true) s.access = 'admin'; else delete s.access;

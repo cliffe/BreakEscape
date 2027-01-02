@@ -1369,6 +1369,16 @@ test('S7: a cracked password is tagged "cracked", is visible at once and is neve
     assert.equal(text.findLine(CRACKED_PW), null, 'no find line for a cracked password');
 });
 
+test('H7b: a password read in a settings file is on the sign-in screen at once, with no item to open', async () => {
+    setup();
+    await imp('systems/keyring.js');
+    const kr = window.keyring;
+    const row = { ...CRACKED_PW, id: 'desk.admin', source: 'registry', foundIn: 'Front desk settings file' };
+    assert.equal(kr.screenEntries([row]).length, 0, 'a file that is an item still waits');
+    assert.equal(kr.screenEntries([{ ...row, read: true }]).length, 1);
+    assert.equal(kr.findWaiting({ ...row, read: true }), false);
+});
+
 test('S7: a new hash entry gives the find toast "Hash collected", once', async () => {
     setup();
     const kr = window.keyring;
