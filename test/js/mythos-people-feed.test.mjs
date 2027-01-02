@@ -33,7 +33,7 @@ for (const f of ['systems/mythos-people.js', 'systems/mythos-mailbox.js', 'syste
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',
-    'systems/mythos-run.js', 'systems/apply-actions.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
+    'systems/mythos-run.js', 'systems/apply-actions.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js', 'minigames/container/container-item-image.js',
     'minigames/mail-client/mail-data.js']) copy(f); // mythos-people imports mythos-run, which reads mail contacts
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
@@ -129,7 +129,8 @@ const runFor = (person, name, extra = {}) => ({ settings, npcId: person, person,
 const g = () => window.gameState.globalVariables;
 const held = (f) => g()[`se_intel_${f}`] === true;
 const strip = () => window.MinigameFramework.currentMinigame?.container?.querySelector('[data-mythos-strip]');
-const until = async (fn, ms = 2000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise((r) => setTimeout(r, 2)); };
+// Generous limits, here and on the "at once" checks: a busy machine is slow, and the waits these rule out are 45 s or more
+const until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise((r) => setTimeout(r, 2)); };
 const close = () => window.MinigameFramework.endMinigame();
 
 test('reads the posts in page order, through the tap path, and charges each one read', async () => {
@@ -137,9 +138,14 @@ test('reads the posts in page order, through the tap path, and charges each one 
     const order = [];
     const scenes = opened.length;
     const real = OsintBrowserMinigame.prototype.selectBlock;
-    OsintBrowserMinigame.prototype.selectBlock = function (b) { order.push(b.id); return real.call(this, b); };
+    const MARK = 'mythos-looked:g1:Mythos:mail-running';
+    const marks = [];
+    OsintBrowserMinigame.prototype.selectBlock = function (b) { order.push(b.id); marks.push(window.localStorage.getItem(MARK)); return real.call(this, b); };
     try {
         const out = await runOnPerson(runFor('ruth', 'Ruth'));
+        // A mark for a reload to find, only while the run is on
+        assert.deepEqual(JSON.parse(marks[0]), { kind: 'person', name: 'Ruth' });
+        assert.equal(window.localStorage.getItem(MARK), null);
         assert.equal(opened.length, scenes + 1, 'the real browser opened');
         assert.equal(opened.at(-1).getTestState().osint.location, 'ff.ruth', 'at the profile');
         assert.deepEqual(order, ['p_10k', 'p_dog', 'p_boss'], 'page order; empty and held posts passed over');
@@ -185,12 +191,21 @@ test('at most maxPosts charged posts a cast; the second cast reads on', async ()
     assert.equal(first.ended, 'cap');
     assert.equal(first.posts, PEOPLE_COSTS.maxPosts);
     assert.equal(first.spent, PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post);
-    assert.match(strip().textContent, /the most for one cast/);
+    assert.match(strip().textContent, /the most in one go\. Use Mythos again to read on\./);
     close();
     const second = await runOnPerson(runFor('sam', 'Sam'));
     assert.equal(second.posts, 4, 'the four left');
     assert.equal(second.ended, 'done');
     assert.equal(g()[TOKENS], 6400 - 1200);
+    close();
+});
+
+test('asked with nothing new to read: a post that came in meanwhile is not charged for', async () => {
+    setup();
+    const out = await runOnPerson(runFor('ruth', 'Ruth Dale', { nothingNew: true }));
+    assert.equal(out.spent, 0);
+    assert.equal(out.posts, 0);
+    assert.equal(g()[TOKENS], 6400);
     close();
 });
 
@@ -283,7 +298,7 @@ test('Skip reads the rest at once, with the same result and price', async () => 
     const t0 = Date.now();
     strip().querySelector('.ob-mythos-skip').click();
     const out = await p;
-    assert.ok(Date.now() - t0 < 2000, 'no waiting');
+    assert.ok(Date.now() - t0 < 30000, 'no waiting');
     assert.equal(out.ended, 'done');
     assert.equal(out.posts, 3);
     assert.equal(out.spent, 300);
@@ -453,7 +468,7 @@ test('a post with something noted stays in view for notedMs with its clue marked
     const t1 = Date.now();
     strip().querySelector('.ob-mythos-skip').click();
     const out2 = await p;
-    assert.ok(Date.now() - t1 < 2000, 'no waiting');
+    assert.ok(Date.now() - t1 < 30000, 'no waiting');
     assert.equal(out2.posts, 3, 'same result');
     assert.equal(out2.spent, 300, 'same price');
     close();

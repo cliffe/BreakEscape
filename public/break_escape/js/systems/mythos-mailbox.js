@@ -26,7 +26,7 @@
 import { assistantSettings, tokensText, fillLine } from '../minigames/network-view/mythos.js';
 import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { resolveAccounts } from '../minigames/mail-client/mail-data.js';
-import { mythosUses } from './mythos-run.js';
+import { mythosUses, markRunning, clearRunning } from './mythos-run.js';
 import { buildStrip, fileHearsayFacts, hearsayTaught, markHearsayTaught, possessive, PEOPLE_PACE, HEARSAY_TEACH } from './mythos-people.js';
 
 export { closeFinishedMail };
@@ -460,15 +460,17 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         }
         strip.done();
         RUNNING = false;
+        clearRunning(st);
         if (text === null) close();
         else {
             const x = doc.createElement('button');
             x.type = 'button';
-            x.className = 'minigame-button mythos-mailbox-close';
-            x.textContent = 'X';
+            x.className = 'minigame-close-button mythos-mailbox-close'; // the small square X other windows use
+            x.textContent = '\u00d7';
             x.setAttribute('aria-label', 'Close');
             x.addEventListener('click', (e) => { e.preventDefault?.(); close(); });
             strip.root.querySelector('.ob-mythos-buttons')?.appendChild(x);
+            box.classList.add('mythos-mailbox-box--done'); // the X goes top right
             box.__place(); // Skip and Stop have gone and X has come: another height
         }
         try { onDone?.(state); } catch (e) { /* the caller's own trouble */ }
@@ -477,6 +479,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
     const unreadLeft = () => Math.max(0, total - state.read);
     const leftTail = () => (unreadLeft() ? ` ${messagesWord(unreadLeft())} left unread.` : '');
 
+    markRunning(st, 'mailbox', nm);
     show(`Reading the unread mail ${where}.`);
     try {
         for (const id of ids) {
@@ -549,11 +552,12 @@ export async function offerMail(source, name, { quote = null, onDone } = {}) {
     const q = isObj(quote) ? quote : await quoteMail(s);
     if (!q) return 'none';
     const st = settings();
-    const text = mailQuestion(q, name);
-    const sayLine = () => w?.gameAlert?.(text, 'info', st?.name, 6000);
+    const line = mailQuestion(q, name);
+    const sayLine = () => w?.gameAlert?.(line, 'info', st?.name, 6000);
     if (q.count === 0) { sayLine(); return 'empty'; }
     if (q.afford === 0) { w?.healthUI?.blinkTokens?.(); sayLine(); return 'no'; }
     if (typeof w?.gameConfirm === 'function') {
+        const text = `${line} You have ${tokensText(assistantWallet(st).left())}.`;
         let yes = false;
         try { yes = (await w.gameConfirm(text, fillLine('askYes', { name: st.name }), fillLine('askNo', { name: st.name }), { armMs: 300 })) === true; } catch (e) { yes = false; }
         if (!yes) return 'no';

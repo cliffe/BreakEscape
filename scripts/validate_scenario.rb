@@ -42,6 +42,7 @@ require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_assistant'
 require_relative 'validate_privilege'
+require_relative 'validate_admin_reach'
 require_relative 'validate_mfa'
 require_relative 'validate_lock_step'
 require_relative 'validate_atmosphere'
@@ -1153,6 +1154,17 @@ def check_glancing_hits(json_data)
     issues << "❌ ERROR: combat.lonePressMs must be a whole number from 0 to 1000 (got #{v.inspect})" unless whole && v >= 0 && v <= 1000
   end
   issues
+end
+
+# combat.npcGuard: whether ordinary fighters cover up under quick punches and counter.
+def check_npc_guard(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('npcGuard')
+
+  v = combat['npcGuard']
+  return [] if %w[off light full].include?(v)
+
+  ["❌ ERROR: combat.npcGuard must be \"off\", \"light\" or \"full\" (got #{v.inspect})"]
 end
 
 def scenario_authors_hostile?(json_data)
@@ -14744,6 +14756,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }
+  run.call('check_npc_guard') { check_npc_guard(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
@@ -14786,6 +14799,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_attack_fit') { check_attack_fit(json_data) }
   run.call('check_old_attack_names') { check_old_attack_names(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }
+  run.call('check_admin_reach') { check_admin_reach(json_data) }
   run.call('check_mfa') { check_mfa(json_data) }
   run.call('check_lock_step') { check_lock_step(json_data) }
   run.call('check_helpdesk') { check_helpdesk(json_data, repo_root, scenario_dir) }
@@ -14879,6 +14893,14 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   work_lines = report.run_check('work', 'work report') { ValidateAccessWork.report_lines(json_data) }
   unless work_lines.empty?
     work_lines.each { |line| puts line }
+    puts
+  end
+
+  # What every admin session opens (PCs with a route to admin; nothing otherwise)
+  report.stage = 'work'
+  admin_lines = report.run_check('work', 'admin reach report') { ValidateAdminReach.report_lines(json_data) }
+  unless admin_lines.empty?
+    admin_lines.each { |line| puts line }
     puts
   end
 

@@ -29,6 +29,7 @@ import {
     MAX_STAGES, MAX_COMMANDS, MAX_LINES, fill, clip, hostnameTool
 } from './session-tools.js';
 import { MAX_FETCHES, deskDirName } from './session-desktop.js';
+import { lookCommand, sawFile, judgeLook, openedUnread, wipeLook } from './local-look.js';
 
 export const id = 'session-shell';
 
@@ -41,6 +42,7 @@ const STARTING = '[*] Starting interaction with <n>...';
 const PROMPT_NOTE = '(prompt added by this console; a raw shell may show none)';
 const CLOSED = '[*] <address> - Command shell session <n> closed.  Reason: User exit';
 const BACKGROUND_ASK = 'Background session <n>? [y/N]';
+const ANSWER_YN = 'Type y or n.';
 const NOT_HERE = "<cmd> isn't part of this console. Type help for what is.";
 const IN_SESSION = "You are in session <n>'s shell. background (Ctrl+Z) returns to msf.";
 const ON_WINDOWS = 'This is a Windows command shell: type help for its commands.';
@@ -165,6 +167,20 @@ const HELP = Object.freeze({
     ])
 });
 
+/** Listed only with looking round on, and `records` only once the desktop answer has offered them. */
+const LOOK_HELP = Object.freeze({
+    linux: Object.freeze([['find PATH -perm -u=s', 'list files with the setuid bit'], ['find PATH -writable', 'list files you can write to']]),
+    windows: Object.freeze([['icacls PATH', 'show who can change a file or folder'], ['sc qc NAME', 'show how a service is set up']])
+});
+const RECORDS_HELP = Object.freeze(['records', 'open the staff records on this desk (admin)']);
+
+function helpList(fs, opts) {
+    const list = [...HELP[fs.system]];
+    const extra = [...(fs.look ? LOOK_HELP[fs.system] : []), ...(opts?.desktop?.records ? [RECORDS_HELP] : [])];
+    list.splice(list.findIndex(([c]) => c === 'desktop'), 0, ...extra);
+    return list;
+}
+
 /** The shell's own commands; the tools of session-tools.js come on top. */
 const BUILTINS = Object.freeze({
     linux: Object.freeze(['whoami', 'hostname', 'pwd', 'cd', 'uname', 'echo', 'true', 'false', 'help', 'history', 'clear', 'desktop',
@@ -186,12 +202,13 @@ const ABSENT = Object.freeze({
 
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
-    STARTING, PROMPT_NOTE, CLOSED, '[*] Command shell session <n> closed.  Reason: User exit', BACKGROUND_ASK, NOT_HERE,
+    STARTING, PROMPT_NOTE, CLOSED, '[*] Command shell session <n> closed.  Reason: User exit', BACKGROUND_ASK, ANSWER_YN, NOT_HERE,
     IN_SESSION, ON_WINDOWS, ON_LINUX, DESKTOP_NOTE, DESK_NOTE, DESK_MISSED, DESKTOP_OPENING, SHADOW_NOTE, HELP_DESKTOP, READS_ONLY, LONG_CUT, LONG_STOP,
     DIR_ATTRS, ...Object.values(L), ...Object.values(W),
     '<cmd>: <description>', '<user>@<host>:<path>$', '<user>@<host>:<path>#', '<path>>', '<n>  <line>', 'Linux',
     'Linux <host> <release> <version> x86_64 GNU/Linux', KERNEL, 'unknown', 'GNU/Linux', `PRETTY_NAME="${OS_NAME} <version>"`,
-    'The syntax of the command is incorrect.', 'x86_64', ...HELP.linux.flat(), ...HELP.windows.flat()
+    'The syntax of the command is incorrect.', 'x86_64', ...HELP.linux.flat(), ...HELP.windows.flat(),
+    ...LOOK_HELP.linux.flat(), ...LOOK_HELP.windows.flat(), ...RECORDS_HELP
 ]);
 
 const span = (text, cls) => (cls ? { text: String(text), cls } : { text: String(text) });
@@ -314,15 +331,15 @@ function closeLines(fs, n) {
 // ---------------------------------------------------------------------------------------------
 
 /** The `help` entry for a command, `[command, description]`, or undefined. */
-const helpEntry = (system, word) => HELP[system].find(([c]) => c.split(/[ ,]/)[0] === word || c.split(', ').includes(word));
+const helpEntry = (system, word, list = HELP[system]) => list.find(([c]) => c.split(/[ ,]/)[0] === word || c.split(', ').includes(word));
 
-function help(fs, args) {
-    const list = HELP[fs.system];
+function help(fs, args, opts) {
+    const list = helpList(fs, opts);
     const word = args[0];
     if (word !== undefined) {
         const w = fs.system === 'windows' ? word.toLowerCase() : word;
         if (w === 'desktop') return [fs.screenless ? HELP_OPEN : HELP_DESKTOP];
-        const hit = helpEntry(fs.system, w);
+        const hit = helpEntry(fs.system, w, list);
         if (hit) return [`${hit[0]}: ${hit[1]}`];
         return [fs.system === 'windows' ? W.helpNone : fill(L.helpNone, { word: clip(word) })];
     }
@@ -476,10 +493,15 @@ function histLines(history, args, base) {
     return done(shown.map((l, i) => O(`${String(first + i).padStart(5)}  ${l}`)));
 }
 
+/** True when a stage's standard output goes to a file. */
+const hidesOutput = (stage) => (stage?.redirects || []).some(x => x.op !== 'dup' && x.op !== '<' && x.fd !== 2);
+
 /** A Linux command: `{ items, status, action?, cwd?, history? }`. `alone` is false inside a pipe (no cd or exit there). */
 function linuxCommand(ctx, cmd, args, input, stage, alone) {
     const { fs, cwd } = ctx;
     const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
+    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p), alone && !hidesOutput(stage));
+    if (seen) return done(seen.lines.map(O), seen.code);
     if (args.includes('--help') && helpEntry('linux', cmd)) return done(help(fs, [cmd]).map(O));
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 127);
     switch (cmd) {
@@ -506,7 +528,7 @@ function linuxCommand(ctx, cmd, args, input, stage, alone) {
     }
     case 'true': case ':': return done([]);
     case 'false': return done([], 1);
-    case 'help': return done(help(fs, args).map(O), args[0] === undefined || args[0] === 'desktop' || helpEntry(fs.system, args[0]) ? 0 : 1);
+    case 'help': return done(help(fs, args, ctx.opts).map(O), args[0] === undefined || args[0] === 'desktop' || helpEntry(fs.system, args[0], helpList(fs, ctx.opts)) ? 0 : 1);
     case 'history': {
         if (args[0] === '-c') return done([], 0, alone ? { history: [] } : {});
         return histLines(ctx.history, args, ctx.base);
@@ -544,6 +566,8 @@ function desktopCommand(fs, alone) {
 function windowsCommand(ctx, cmd, first, args, input, stage, alone) {
     const { fs, cwd } = ctx;
     const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
+    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p), alone && !hidesOutput(stage));
+    if (seen) return done(seen.lines.map(O), seen.code);
     if (/^[a-z]:$/.test(cmd) && !args.length) return done(cmd === 'c:' ? [] : [E(W.noDrive)], cmd === 'c:' ? 0 : 1);
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 9009);
     switch (cmd) {
@@ -568,7 +592,7 @@ function windowsCommand(ctx, cmd, first, args, input, stage, alone) {
         const said = rest.replace(/^[\s;,=]/, '');
         return done([O(said.trim() === '' ? W.echoOn : uncaret(said))]);
     }
-    case 'help': return done(help(fs, args).map(O));
+    case 'help': return done(help(fs, args, ctx.opts).map(O));
     case 'doskey': return done(args.some(a => /^\/history$/i.test(a)) ? ctx.history.map(O) : []);
     case 'cls': return done([], 0, alone ? { action: 'clear' } : {});
     case 'desktop': return desktopCommand(fs, alone);
@@ -620,7 +644,9 @@ function redirectsOf(ctx, redirects) {
                 if (!canRead(c, hit.node)) { r.refused = [E(fill(L.redirect, { path: shown }))]; return r; }
                 if (hit.node.deny === 'shadow') { r.refused = [{ k: 'shadow' }]; return r; }
             }
-            r.input = hit.node.lines.slice(0, MAX_FLOW);
+            sawFile(fs, hit.node, hit.path);
+            // `bytes`: for `wc -c < file`, the size `ls -l` shows
+            r.input = Object.assign(hit.node.lines.slice(0, MAX_FLOW), { bytes: bytesOf(hit.node) });
             deskOpened(fs, hit.node);
             continue;
         }
@@ -798,7 +824,7 @@ function runText(fs, text, state, row, view, opts, long = false) {
         if (lines.length > MAX_LINES) { capped = true; break; }
         const a = r.effect.action;
         // What clear wiped never stayed on the screen: no read before it counts
-        if (a === 'clear') { lines = []; action = 'clear'; fs.desk?.reads.clear(); continue; }
+        if (a === 'clear') { lines = []; action = 'clear'; fs.desk?.reads.clear(); wipeLook(fs); continue; }
         if (a === 'desktop') { lines.push(bracketed(DESKTOP_OPENING)); action = 'desktop'; break; }
         if (a === 'background') {
             return { lines, state: { ...keep(ctx.cwd, hist, ctx.base), pending: 'background' }, action: action === 'clear' ? 'clear' : null };
@@ -812,16 +838,27 @@ function runText(fs, text, state, row, view, opts, long = false) {
 
 /**
  * Run one typed line: `{ lines, state, action }`. A pending background question takes the line as its
- * answer: `y` gives action 'background', anything else returns to the prompt.
+ * answer: `y` gives action 'background', `n` or nothing returns to the prompt, anything else asks again.
  */
 export function run(line, state, row, view = null, opts = {}) {
     const fs = fsFor(row, view, opts);
     const text = cleanInput(line);
     if (isObj(state) && state.pending === 'background') {
         const yes = /^\s*y(es)?\s*$/i.test(text);
+        // A command typed at the question would be lost without a word: ask again
+        if (!yes && !/^\s*(no?)?\s*$/i.test(text)) {
+            return result([note(ANSWER_YN)], { ...stateFor(fs, state), pending: 'background' });
+        }
         return result([], stateFor(fs, state), yes ? 'background' : null);
     }
-    return deskOutcome(fs, runText(fs, text, state, row, view, opts, String(line ?? '').length > MAX_INPUT), state);
+    const long = String(line ?? '').length > MAX_INPUT;
+    const r = runText(fs, text, state, row, view, opts, long);
+    // A settings file whose password is not here yet: does this line put it on the screen? (local-look.js STAND_INS)
+    if (openedUnread(fs)) {
+        const other = runText(fsFor(row, view, { ...opts, standIn: 1 }), text, state, row, view, opts, long);
+        fs.look.valueShown = JSON.stringify(other.lines) !== JSON.stringify(r.lines);
+    }
+    return deskOutcome(fs, r, state);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -887,10 +924,15 @@ function completeBase(line, state, row, view, opts, given = null) {
         const prefix = matches.length === 1 ? `${matches[0]}${tail}` : commonPrefix(matches, fold);
         return { completed: `${before}${prefix.length >= token.length ? prefix : token}`, matches };
     };
-    if (!segment.trim()) return offer([...COMMANDS[fs.system]]);
+    if (!segment.trim()) {
+        const extra = [...(fs.look && win ? ['icacls', 'sc'] : []), ...(opts?.desktop?.records ? ['records'] : [])];
+        return offer(extra.length ? [...new Set([...COMMANDS[fs.system], ...extra])].sort() : [...COMMANDS[fs.system]]);
+    }
     const cmd = segment.trim().split(/\s+/)[0];
     const key = win ? cmd.toLowerCase().replace(/\.exe$/, '') : cmd;
-    const options = has(OPTIONS[fs.system], key) ? OPTIONS[fs.system][key] : null;
+    if (fs.look && win && key === 'sc' && segment.trim() === cmd) return offer(['qc']);
+    const known = has(OPTIONS[fs.system], key) ? OPTIONS[fs.system][key] : null;
+    const options = fs.look && !win && key === 'find' ? [...new Set([...(known || []), '-perm', '-writable'])] : known;
     if (options && (token.startsWith('-') || (win && token.startsWith('/')))) {
         const got = offer([...options], options.some(o => o.endsWith(':')) && token.endsWith(':') ? '' : ' ');
         if (got.matches.length || !win) return got;
@@ -972,6 +1014,10 @@ function creditReads(fs, shown) {
  * ends with a note. No desktop: the result as it was.
  */
 function deskOutcome(fs, r, state) {
+    // A mistake's own line is on the screen: the look goes first, and the line is run again once it has been sent
+    const look = judgeLook(fs, r.lines);
+    if (look?.post.length) return { lines: [], state, action: 'request', request: { kind: 'look', via: look.post } };
+    if (look && (look.fine.length || look.quiet.length || look.seen.length)) r = { ...r, look: { seen: look.seen, fine: look.fine, quiet: look.quiet } };
     const t = fs.desk;
     if (!t) return r;
     if (t.needs.length) return { lines: [], state, action: 'request', request: requestOf(t.needs[0]) };

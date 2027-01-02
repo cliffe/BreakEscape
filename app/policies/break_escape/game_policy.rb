@@ -257,6 +257,10 @@ module BreakEscape
       show?
     end
 
+    def network_look?
+      show?
+    end
+
     def submit_flag?
       show?
     end

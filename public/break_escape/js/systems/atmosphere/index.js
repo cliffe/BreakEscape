@@ -30,6 +30,7 @@ import './screen-light.js';
 import './steam.js';
 import './cold-breath.js';
 import './room-grade.js';
+import './attack-map.js';
 import './probe.js';
 
 const activeScene = () => activeSceneOf(window);

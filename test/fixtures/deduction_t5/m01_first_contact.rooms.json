@@ -274,6 +274,7 @@
               "observations": "A recycling bin tucked in a corner of the break room"
             }
           ],
+          "doorStyle": "lth_office",
           "door_sign": "Break Room",
           "connections": {
             "east": "main_office_area",
@@ -386,6 +387,7 @@
               ]
             }
           },
+          "doorStyle": "lth_office",
           "door_sign": "Conference Room",
           "connections": {
             "north": "break_room"
@@ -634,6 +636,7 @@
             }
           },
           "lockType": "key",
+          "doorStyle": "lth_office",
           "door_sign": "Derek Lawson, Operations",
           "difficulty": "medium",
           "connections": {
@@ -656,6 +659,7 @@
             "offAfter": 75,
             "darkAmbient": "#3c4458"
           },
+          "doorStyle": "lth_office",
           "connections": {
             "east": "storage_closet",
             "west": "hallway_west",
@@ -683,6 +687,7 @@
             "offAfter": 75,
             "darkAmbient": "#3c4458"
           },
+          "doorStyle": "lth_office",
           "connections": {
             "east": "hallway_east",
             "north": [
@@ -1084,6 +1089,7 @@
             }
           ],
           "lockType": "pin",
+          "doorStyle": "lth_steel",
           "door_sign": "IT Department",
           "connections": {
             "west": "main_office_area",
@@ -1179,6 +1185,7 @@
           "lighting": {
             "mode": "motion"
           },
+          "doorStyle": "lth_office",
           "door_sign": "Kevin Park, IT",
           "connections": {
             "south": "hallway_west"
@@ -1677,6 +1684,7 @@
             }
           },
           "lockType": "key",
+          "doorStyle": "lth_office",
           "door_sign": "Main Office",
           "connections": {
             "east": "it_room",
@@ -1697,6 +1705,13 @@
         "room_id": "manager_office",
         "room": {
           "type": "room_m01_manager_art",
+          "doors": [
+            {
+              "direction": "south",
+              "doorStyle": "lth_wood",
+              "connectedRoom": "hallway_west"
+            }
+          ],
           "locked": false,
           "objects": [
             {
@@ -1824,6 +1839,7 @@
               ]
             }
           },
+          "doorStyle": "lth_wood",
           "door_sign": "Patricia Wells, Manager",
           "connections": {
             "south": "hallway_west"
@@ -1965,6 +1981,7 @@
               "observations": "Maya's monitor. An unsent email draft is still open on the screen."
             }
           ],
+          "doorStyle": "lth_office",
           "door_sign": "Maya Chen, Research",
           "connections": {
             "south": "hallway_east"
@@ -3364,6 +3381,7 @@
               ]
             }
           },
+          "doorStyle": "lth_office",
           "connections": {
             "north": "main_office_area"
           },
@@ -3549,6 +3567,7 @@
           },
           "lockType": "rfid",
           "requires": "server_keycard",
+          "doorStyle": "lth_secure",
           "door_sign": "Server Room: Authorised Access Only",
           "connections": {
             "north": "it_room"
@@ -3609,6 +3628,7 @@
             },
             "darkAmbient": "#1c2234"
           },
+          "doorStyle": "lth_office",
           "door_sign": "Storage",
           "connections": {
             "west": "hallway_east"

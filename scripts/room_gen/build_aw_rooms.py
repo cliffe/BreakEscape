@@ -25,6 +25,7 @@ Usage:
   python3 scripts/room_gen/build_aw_rooms.py brightwell   # just one
   python3 scripts/room_gen/build_aw_rooms.py --out DIR    # build into DIR instead
   python3 scripts/room_gen/build_aw_rooms.py --check      # build to a temp dir, diff with assets/rooms
+  ... --overwrite-hand-edits                              # replace maps that differ (else left alone)
   python3 scripts/room_gen/build_aw_rooms.py open_plan    # the ca15 Tarrowby open plan (see OPEN_PLAN below)
 
 The open plan is not a seminar clone: room_tarrowby_open_plan is the lab's 20x10
@@ -40,6 +41,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import map_guard  # noqa: E402
 import room_edit  # noqa: E402
 
 ROOMS = room_edit.ROOMS
@@ -346,6 +348,8 @@ def main(argv):
     ap.add_argument("companies", nargs="*", help=f"any of {', '.join(COMPANIES)} (default: all)")
     ap.add_argument("--out", type=Path, help="build into this directory instead of assets/rooms")
     ap.add_argument("--check", action="store_true", help="build to a temp dir and diff with assets/rooms")
+    ap.add_argument(map_guard.FLAG, action="store_true", dest="overwrite",
+                    help="replace maps that differ from what would be written")
     a = ap.parse_args(argv)
     plans = []
     if OPEN_PLAN in a.companies or not a.companies:
@@ -377,13 +381,29 @@ def main(argv):
             sys.exit(1 if bad else 0)
     out = a.out or ROOMS
     out.mkdir(parents=True, exist_ok=True)
-    for co in cos:
-        stem = build(co, out)
-        print(f"wrote {out / stem}.json and .tmj")
-    for plan in plans:
-        stem, sheet, _shell, _ops = OPEN_PLANS[plan]
-        tiles = a.out / "tiles" if a.out else ROOMS.parent / "tiles/rooms"
-        print(f"wrote {out / build_open_plan(out, tiles, plan)}.json and {tiles / sheet}.png")
+    left = []
+    # Build into a scratch folder first, so each map can be compared with the one it would replace
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        for co in cos:
+            stem = build(co, tmp)
+            maps = {out / f"{stem}.{ext}": (tmp / f"{stem}.{ext}").read_text() for ext in ("json", "tmj")}
+            if map_guard.write_maps(stem, maps, a.overwrite):
+                print(f"wrote {out / stem}.json and .tmj")
+            else:
+                left.append(stem)
+        for plan in plans:
+            _stem, sheet, _shell, _ops = OPEN_PLANS[plan]
+            tiles = a.out / "tiles" if a.out else ROOMS.parent / "tiles/rooms"
+            stem = build_open_plan(tmp, tmp / "tiles", plan)
+            if map_guard.write_maps(stem, {out / f"{stem}.json": (tmp / f"{stem}.json").read_text()}, a.overwrite):
+                # the sheet goes with its map: a map left alone keeps the sheet it was made with
+                tiles.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(tmp / "tiles" / f"{sheet}.png", tiles / f"{sheet}.png")
+                print(f"wrote {out / stem}.json and {tiles / sheet}.png")
+            else:
+                left.append(stem)
+    map_guard.exit_if_left(left)
 
 
 if __name__ == "__main__":

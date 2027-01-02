@@ -1,0 +1,13 @@
+{
+  "key": "8b30fe91a7d83a141153256cc67557e1",
+  "npc": "solheim",
+  "text": "Off to put the kettle on. Won't be long.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:27:28Z"
+}

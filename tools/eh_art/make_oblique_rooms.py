@@ -13,6 +13,11 @@ import copy
 import json
 import os
 import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/room_gen"))
+import map_guard  # noqa: E402
 
 BASE_DIR = os.path.join(os.path.dirname(__file__), "..", "..")
 ROOMS = os.path.join(BASE_DIR, "public", "break_escape", "assets", "rooms")
@@ -46,16 +51,22 @@ def build(src, old, name):
         room = json.load(f)
     retile(room, old)
     add_collision(room)
-    for ext in (".json", ".tmj"):
-        with open(os.path.join(ROOMS, name + ext), "w") as f:
-            json.dump(room, f)
-    print("wrote", name)
+    return {Path(ROOMS) / (name + ext): json.dumps(room) for ext in (".json", ".tmj")}
 
 
 def main():
-    shutil.copyfile(SHEET_SRC, os.path.join(TILES, SHEET + ".png"))
-    build("room_lodge_library", "room_lodge_library", "room_eh_oblique")
-    build("room_eh_layer_c", "room_eh_layer_shell", "room_eh_oblique_c")
+    overwrite, _ = map_guard.take_flag(sys.argv[1:])
+    rooms = {"room_eh_oblique": build("room_lodge_library", "room_lodge_library", "room_eh_oblique"),
+             "room_eh_oblique_c": build("room_eh_layer_c", "room_eh_layer_shell", "room_eh_oblique_c")}
+    # Both maps share the sheet, so it stays as it is if either is kept
+    left = [name for name, maps in rooms.items() if map_guard.kept(name, maps, overwrite)]
+    if not left:
+        shutil.copyfile(SHEET_SRC, os.path.join(TILES, SHEET + ".png"))
+    for name, maps in rooms.items():
+        if name not in left:
+            map_guard.write_maps(name, maps, True)
+            print("wrote", name)
+    map_guard.exit_if_left(left)
 
 
 if __name__ == "__main__":

@@ -360,13 +360,15 @@ module BreakEscape
       lying || carried
     end
 
-    # The technique's server record (opsUsed, written by a technique grant): finding ids start
-    # with their host's id.
+    # The technique's server record (opsUsed): finding ids start with their host's id. A settings-file
+    # read on the host's own screen is recorded there too, but it only shows a password, so it gives no print.
     def can_print_cards?
       host = writable_cards_config['printHost']
       return false unless host.is_a?(String) && !host.empty?
 
-      Array(player_state['opsUsed']).any? { |f| f.is_a?(String) && f.start_with?("#{host}.") }
+      record = ops_local_record(host)
+      read = record ? NetworkModel.local_findings_of(host, record).select { |f| ops_look_shape(f[:entry]) == 'settings' } : []
+      (Array(player_state['opsUsed']) - read.map { |f| f[:finding_id] }).any? { |f| f.is_a?(String) && f.start_with?("#{host}.") }
     end
 
     def give_written_card!(card, page, mode)

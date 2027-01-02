@@ -273,6 +273,18 @@
                  "width":16,
                  "x":292,
                  "y":230
+                }, 
+                {
+                 "gid":1026,
+                 "height":22,
+                 "id":27,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":36,
+                 "y":180
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -340,7 +352,7 @@
                  "type":"",
                  "visible":true,
                  "width":27,
-                 "x":170.28,
+                 "x":167,
                  "y":78.6
                 }, 
                 {
@@ -440,7 +452,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":27,
+ "nextobjectid":31,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

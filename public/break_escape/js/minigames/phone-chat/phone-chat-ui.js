@@ -2432,7 +2432,7 @@ export default class PhoneChatUI {
     /**
      * Row 10 (phone calls plan 2.4): an incoming call rings inside the phone, as a panel over its
      * content with the caller's avatar, name, caption and Answer / Decline buttons.
-     * @param {{npcId, name, caption, avatar, withheld, forced, connecting, menuHold, onAnswer, onDecline, onHangUp}} view
+     * @param {{npcId, name, caption, avatar, withheld, forced, connecting, menuHold, typingOnly, onAnswer, onDecline, onHangUp}} view
      */
     showIncomingCall(view) {
         this.hideIncomingCall();
@@ -2446,7 +2446,9 @@ export default class PhoneChatUI {
             panel.setAttribute('aria-label', `${view.name} is on the line`);
             const line = document.createElement('div');
             line.className = 'phone-incoming-call-held-text';
-            line.textContent = `${view.name || 'Caller'} is on the line. Pick a reply, or wait, and the call opens.`;
+            const then = view.typingOnly ? 'The call opens when this message ends.'
+                : 'Pick a reply, or wait, and the call opens.';
+            line.textContent = `${view.name || 'Caller'} is on the line. ${then}`;
             panel.appendChild(line);
             if (view.onHangUp) {
                 const hang = document.createElement('button');

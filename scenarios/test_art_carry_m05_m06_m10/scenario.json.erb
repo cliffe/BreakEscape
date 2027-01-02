@@ -1,0 +1,193 @@
+{
+  "scenario_brief": "Art gallery: rooms painted for missions 5, 6 and 10. Nothing to solve.",
+  "endGoal": "Walk every door of each repainted room.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "link_0",
+  "startItemsInInventory": [],
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 10
+    }
+  },
+  "rooms": {
+    "link_0": {
+      "type": "room_office",
+      "door_sign": "Link 1",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "security"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_1": {
+      "type": "room_office",
+      "door_sign": "Link 2",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "security",
+        "east": "checkpoint"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_2": {
+      "type": "room_office",
+      "door_sign": "Link 3",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "checkpoint",
+        "east": "serverhall"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "link_3": {
+      "type": "room_office",
+      "door_sign": "Link 4",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "serverhall"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "security": {
+      "type": "room_m10_security_art",
+      "door_sign": "Security office",
+      "lighting": {
+        "mode": "on",
+        "ambient": "#c8ceda"
+      },
+      "connections": {
+        "west": "link_0",
+        "east": "link_1",
+        "north": "security_north",
+        "south": "security_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "security_north": {
+      "type": "room_office",
+      "door_sign": "Security office, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "security"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "security_south": {
+      "type": "room_office",
+      "door_sign": "Security office, south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "security"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "checkpoint": {
+      "type": "room_hce_hall_art",
+      "door_sign": "Checkpoint",
+      "lighting": {
+        "mode": "on",
+        "ambient": "#e1e6f2"
+      },
+      "connections": {
+        "west": "link_1",
+        "east": "link_2",
+        "north": "checkpoint_north",
+        "south": "checkpoint_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "checkpoint_north": {
+      "type": "room_office",
+      "door_sign": "Checkpoint, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "checkpoint"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "checkpoint_south": {
+      "type": "room_office",
+      "door_sign": "Checkpoint, south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "checkpoint"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "serverhall": {
+      "type": "room_qdc_server_hall_art",
+      "door_sign": "Server hallway",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "link_2",
+        "east": "link_3",
+        "north": "serverhall_north",
+        "south": "serverhall_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "serverhall_north": {
+      "type": "room_office",
+      "door_sign": "Server hallway, north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "serverhall"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "serverhall_south": {
+      "type": "room_office",
+      "door_sign": "Server hallway, south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "serverhall"
+      },
+      "objects": [],
+      "npcs": []
+    }
+  }
+}

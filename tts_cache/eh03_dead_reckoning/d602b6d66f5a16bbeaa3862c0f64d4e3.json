@@ -1,0 +1,13 @@
+{
+  "key": "d602b6d66f5a16bbeaa3862c0f64d4e3",
+  "npc": "luis",
+  "text": "Try the glass case in the captain's cabin. That's where I last saw it.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:53:54Z"
+}

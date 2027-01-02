@@ -3666,9 +3666,12 @@ export class ObjectivesManager {
     }
     const titles = new Set(live.map((m) => m.title));
     const completes = live.some((m) => m.completes);
+    // Lost tasks sharing one phrase: the title says it, so the lines are the bare task titles
+    const sayOnce = titles.size === 1 && live.every((m) => m.kind === 'lost' && m.line.startsWith(`${m.title}: `));
+    const shown = sayOnce ? live.map((m) => ({ ...m, line: m.line.slice(m.title.length + 2) })) : live;
     return {
       count: live.length,
-      text: ObjectivesManager.prototype._toastBatchLines.call(this, live),
+      text: ObjectivesManager.prototype._toastBatchLines.call(this, shown),
       title: titles.size === 1 ? live[0].title : `${live.length} updates`,
       type: completes ? 'success' : 'info',
       chime: completes,

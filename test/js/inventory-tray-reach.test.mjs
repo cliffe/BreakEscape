@@ -111,8 +111,11 @@ for (const [w, h] of PHONE_SIZES) {
                 assert.equal(await page.evaluate(() => window.inventory.items.length), n, what);
                 const count = r.ids.length;   // what the strip holds (all of a phone's strip is reachable)
                 noSlivers(r, casebook, what);
-                assert.ok(r.whole.includes(casebook ? 'casebook' : 'notepad'), what);
-                // Released missions: what the old strip showed whole at rest still is
+                // With a laptop and a weapon (6 and 12 held) the Notepad comes fourth: a narrow phone shows three
+                const notepadFourth = !casebook && n > 3;
+                assert.ok(r.whole.includes(casebook ? 'casebook' : notepadFourth ? 'laptop' : 'notepad'), what);
+                if (notepadFourth) assert.ok(w < 667 || r.whole.includes('notepad'), what);
+                // Released missions: otherwise what the old strip showed whole at rest still is
                 if (!casebook) {
                     assert.ok(r.whole.includes('phone') || w < 390, what);
                     if (w >= 390) assert.ok(r.whole.length >= 3, what);
@@ -191,6 +194,35 @@ test('360x640 without a casebook: the third thing shows, opens in one tap, and t
     assert.deepEqual(await page.evaluate(() => window.opened), ['laptop']);
     await page.close();
 });
+
+// The kit's laptop is never behind the arrow on a phone: whole and tappable at rest
+async function laptopAtRest(w, h, { casebook, pins }) {
+    const kit = [KIT[0], KIT[1], KIT[2], LAPTOP, ...(casebook ? [CB] : [])];
+    const bag = BAG.slice(0, 4);
+    const page = await openHud(browser, w, h, { open: false, touch: true, kit, bag, pins: bag.slice(0, pins).map(b => b[0]) });
+    await page.waitForTimeout(250);
+    const r = await look(page);
+    const what = JSON.stringify(r);
+    assert.ok(r.whole.includes('laptop'), what);
+    if (casebook) assert.ok(r.whole.includes('casebook') && r.ids[0] === 'casebook' && r.ids[1] === 'laptop', what);
+    const hit = await page.evaluate(() => {
+        const slot = [...document.querySelectorAll('#inventory-container > .inventory-slot')]
+            .find(s => s.querySelector('img').scenarioData.id === 'laptop');
+        const b = slot.getBoundingClientRect();
+        return slot.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+    });
+    assert.ok(hit, what);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+}
+for (const [w, h] of PHONE_SIZES) {
+    for (const pins of [0, 2]) {
+        test(`${w}x${h} casebook and laptop, ${pins} pins: both whole and tappable`, () => laptopAtRest(w, h, { casebook: true, pins }));
+    }
+}
+for (const [w, h] of PHONE_SIZES.slice(0, 3)) {
+    test(`${w}x${h} laptop, no casebook, 2 pins: whole and tappable`, () => laptopAtRest(w, h, { casebook: false, pins: 2 }));
+}
 
 test('1280x720: desktop keeps its order, labels and no arrow', async () => {
     const page = await open(1280, 720, 6, true);

@@ -273,6 +273,24 @@ module BreakEscape
       assert_equal 'odd', state.dig('writableCardsMade', ADA, 'version')
     end
 
+    test 'a settings file read on the print host does not give the right to print, and an attack there does' do
+      data = BlankCardsScenario.data
+      pc = data['rooms'].values.flat_map { |r| r['objects'] || [] }.find { |o| o['id'] == 'ada_pc' }
+      pc['lockType'] = 'login'
+      weakness = { 'class' => 'misconfig', 'severity' => 'high', 'summary' => 'Made up.' }
+      pc['services'] = [{ 'name' => 'this_machine', 'local' => true, 'weaknesses' => [
+        weakness.merge('id' => 'conf', 'foundBy' => 'config', 'look' => { 'file' => '/etc/a.conf', 'lines' => ['a = b'] }),
+        weakness.merge('id' => 'job', 'family' => 'root_job', 'foundBy' => 'cron', 'look' => { 'file' => '/etc/cron.d/a' })
+      ] }]
+      data['writableCards']['printHost'] = 'ada_pc'
+
+      build({ 'opsUsed' => %w[ada_pc.this_machine.conf] }, data)
+      refused('cannot_print', 'print')
+
+      build({ 'opsUsed' => %w[ada_pc.this_machine.conf ada_pc.this_machine.job] }, data)
+      assert_equal true, list['canPrint']
+    end
+
     test 'another player can neither read the list nor write' do
       build
       @game.update_columns(player_id: break_escape_demo_users(:other_user).id)

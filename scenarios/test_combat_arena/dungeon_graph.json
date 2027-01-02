@@ -1,6 +1,69 @@
 {
   "scenario": "test_combat_arena",
   "start_room": "arena",
-  "nodes": [],
-  "edges": []
+  "nodes": [
+    {
+      "id": "arena",
+      "label": "Arena lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "brawler_room",
+      "label": "Brawler",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "guarded_room",
+      "label": "Guarded",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pair_room",
+      "label": "Brawler pair",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "slugger_room",
+      "label": "Slugger",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cower_room",
+      "label": "Cower",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "arena",
+      "to": "brawler_room",
+      "soft": false
+    },
+    {
+      "from": "arena",
+      "to": "guarded_room",
+      "soft": false
+    },
+    {
+      "from": "arena",
+      "to": "pair_room",
+      "soft": false
+    },
+    {
+      "from": "arena",
+      "to": "slugger_room",
+      "soft": false
+    },
+    {
+      "from": "brawler_room",
+      "to": "cower_room",
+      "soft": false
+    }
+  ]
 }

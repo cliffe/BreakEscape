@@ -1,0 +1,13 @@
+{
+  "key": "b738330db4dbaa089d171721f625a89c",
+  "npc": "beatrix",
+  "text": "And the grandchildren want to see where Gran is tonight, dear, but my hands are too shaky for the little mouse.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:54:24Z"
+}

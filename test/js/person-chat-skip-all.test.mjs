@@ -260,15 +260,48 @@ test('a plain Skip (Space, tap) still advances exactly one line', withTimers(asy
     assert.deepEqual(t.choicesShown, [2], 'Shift+Space went on to the choice');
 }));
 
-test('a Skip all pressed just as a line appears is ignored (it was meant for the line before)', withTimers(async () => {
+test('a Skip all pressed 50 ms after a line appears skips to the next choice', withTimers(async () => {
     world();
-    const t = await chat(inkFrom(FOUR_THEN_CHOICE), 'start', 'sa_guard');
+    const t = await chat(inkFrom(FOUR_THEN_CHOICE), 'start', 'sa_early');
     t.mg.showCurrentDialogue();
     await drain();
+    await tick(50);
     t.mg.skipToNextChoice();
     await drain();
-    assert.match(last(t), /One\./);
+    assert.match(last(t), /Four\./);
+    assert.deepEqual(t.choicesShown, [2]);
+}));
+
+test('a double tap on Skip all stops at a stop-tag line and leaves it up; the next deliberate press carries on', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        '-> start', '=== start ===',
+        'Dana Price: One.',
+        'Dana Price: Two.',
+        'Dana Price: Three. #give_item:badge',
+        'Dana Price: Four.',
+        '* [Right.] -> done',
+        '* [Again.] -> done',
+        '=== done ===',
+        '-> END',
+    ]), 'start', 'sa_double');
+    t.mg.showCurrentDialogue();
+    await drain();
+    await tick(300);
+    t.mg.skipToNextChoice();
+    await drain();
+    const stopped = last(t);
+    assert.equal(t.choicesShown.length, 0, 'stopped short of the choice');
+    await tick(50);
+    t.mg.skipToNextChoice(); // the second tap of the double tap
+    await drain();
+    assert.equal(last(t), stopped, 'the stop line is still up');
     assert.equal(t.choicesShown.length, 0);
+    await tick(300);
+    t.mg.skipToNextChoice();
+    await drain();
+    assert.match(last(t), /Four\./);
+    assert.deepEqual(t.choicesShown, [2]);
 }));
 
 test('the stop-tag list covers hand-overs, launches, mode changes and the exit', () => {

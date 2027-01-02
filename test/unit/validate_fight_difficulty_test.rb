@@ -130,6 +130,26 @@ class ValidateFightDifficultyTest < ActiveSupport::TestCase
     end
   end
 
+  test 'the schema declares combat.npcGuard as off, light or full' do
+    assert_equal %w[off light full], schema.dig('properties', 'combat', 'properties', 'npcGuard', 'enum')
+  end
+
+  test 'the validator checks combat.npcGuard' do
+    base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'scenario.json.erb')
+      combat = ->(extra) { base.sub('"rooms": {', %("combat": { #{extra} }, "rooms": {)) }
+      ['"on"', '"Full"', 'true', '0', 'null'].each do |bad|
+        File.write(path, combat.call(%("npcGuard": #{bad})))
+        assert_match(/combat\.npcGuard must be "off", "light" or "full"/, validator_output(path), bad)
+      end
+      %w[off light full].each do |good|
+        File.write(path, combat.call(%("npcGuard": "#{good}")))
+        assert_no_match(/npcGuard/, validator_output(path), good)
+      end
+    end
+  end
+
   test 'the validator checks combat.lonePressMs (a whole number from 0 to 1000)' do
     base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
     assert_equal 'integer', schema.dig('properties', 'combat', 'properties', 'lonePressMs', 'type')

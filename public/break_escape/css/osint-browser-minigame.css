@@ -566,6 +566,9 @@
 /* The mail half: the parts of the email on their own row under the line, the one just set marked. */
 .ob-mythos-parts { flex: 1 1 100%; min-width: 0; margin: 0; }
 .ob-mythos-parts[hidden] { display: none; }
+/* While rows are out of sight below: the mark sits on the list's foot and takes no taps. */
+.ob-mythos-more { padding: 0 8px; background: var(--ui-accent, #ffcc44); color: #111; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; pointer-events: none; }
+.ob-mythos-more[hidden] { display: none; }
 .ob-mythos-parts-title { margin: 0; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; color: var(--ui-text-dim, #a8b2c8); }
 .ob-mythos-parts-list { list-style: none; margin: 0; padding: 0; }
 .ob-mythos-part { margin: 0; padding: 0 6px; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; border-left: 2px solid transparent; }
@@ -591,6 +594,12 @@
 .mythos-mailbox-box .ob-mythos-who { grid-area: who; }
 .mythos-mailbox-box .ob-mythos-tokens { grid-area: tokens; }
 .mythos-mailbox-box .ob-mythos-buttons { grid-area: buttons; }
+/* The shared window X (.minigame-close-button), part of the grid so it never covers the words; its unseen reach
+   keeps the target over 44px */
+.mythos-mailbox-box .mythos-mailbox-close {
+    position: relative; top: auto; right: auto; flex: none; margin-left: auto;
+    width: 30px; height: 30px; min-width: 0; min-height: 0; padding: 0;
+}
 .mythos-mailbox-box .ob-mythos-line {
     grid-area: line;
     align-self: center;
@@ -601,6 +610,15 @@
     .mythos-mailbox-box .ob-mythos { grid-template-areas: "who tokens" "line line" "buttons buttons"; padding: 8px 10px; }
     .mythos-mailbox-box .ob-mythos-tokens { justify-self: end; }
     .mythos-mailbox-box .ob-mythos-line { max-height: max(60px, calc(var(--mythos-box-max) - 112px)); }
+}
+/* Finished: only the X is left of the buttons, and it sits top right as in every other window */
+.mythos-mailbox-box--done .ob-mythos {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "line who buttons" "line tokens buttons";
+}
+.mythos-mailbox-box--done .ob-mythos-buttons { align-self: start; }
+@media (max-width: 560px) {
+    .mythos-mailbox-box--done .ob-mythos { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "who tokens buttons" "line line line"; }
 }
 @media (prefers-reduced-motion: reduce) {
     .ob-mythos, .ob-mythos * { transition: none; animation: none; }

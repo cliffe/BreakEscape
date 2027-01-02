@@ -1,7 +1,7 @@
 // Container Minigame
 import { MinigameScene } from '../framework/base-minigame.js';
 import { addToInventory, removeFromInventory, inventoryImageKey } from '../../systems/inventory.js';
-import { containerImageUrl, containerImageChain, onContainerImageError, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
+import { containerImageUrl, containerImageChain, onContainerImageError, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, desktopNames, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
 import { makeDraggable } from '../../utils/helpers.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
@@ -307,6 +307,8 @@ const ROOM_RETURN_WALKED_PX = 48;
 // The room containers a nested container (a briefcase in a safe) was opened from, with that
 // container's own way back: the nested one's close reopens it in its room layout, not a desktop's
 const roomBacks = new WeakMap();
+// A desktop's scroll position, kept while a file from it is open
+const desktopScrolls = new WeakMap();
 
 /** Whether a minigame is the room hand-off's own screen (its lock screen, or its item's reader). */
 function ownsHandOff(mg, state) {
@@ -1144,8 +1146,11 @@ export class ContainerMinigame extends MinigameScene {
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
     }
 
-    /** True for a technique session's copy: its desktop is a remote view, however it was opened. */
-    isRemoteView(session) { return session?.via === 'technique'; }
+    /**
+     * True for a technique session's copy: its desktop is a remote view, however it was opened. Not one
+     * that became admin at the machine's own keyboard: that carries admin and no route (`remote`).
+     */
+    isRemoteView(session) { return session?.via === 'technique' && (session.remote === true || session.access !== 'admin'); }
 
     /** The remote-view line: the bolt, then "Remote view: <account> through <link>" as text. */
     remoteViewLineHtml(session) {
@@ -1528,6 +1533,7 @@ export class ContainerMinigame extends MinigameScene {
             const data = await response.json();
             // The answer carries the session: a keyboard fetch settles a remote one (4.4)
             if (data.session) window.pcSessions?.settle?.(pcId, data.session);
+            this.desktopRecords = data.records || null; // H7b R1: only an admin at a staff desk gets it
             if (window.pcSessions?.registerDesktop) {
                 this._unregisterDesktop = window.pcSessions.registerDesktop(pcId, (message, reason) => this.closeForSessionEnd(message, reason));
             }
@@ -1601,6 +1607,10 @@ export class ContainerMinigame extends MinigameScene {
     }
 
     cleanup() {
+        // Closed to open a file, with this desktop due back: keep how far it was scrolled
+        if (this.desktopScrollArea && window.pendingContainerReturn?.containerItem === this.containerItem) {
+            desktopScrolls.set(this.containerItem, this.desktopScrollArea.scrollTop);
+        }
         this.stopTokenLineTimer();
         if (this._unwatchLaptop) {
             this._unwatchLaptop();
@@ -1615,6 +1625,8 @@ export class ContainerMinigame extends MinigameScene {
             this._unregisterDesktop = null;
         }
         this.cachedAccounts?.destroy?.();
+        this.records?.destroy?.();
+        this.desktopRecords = null;
         this.taskbar?.destroy?.();
         this.pcMonitor?.destroy?.();
         this._nameObserver?.disconnect();
@@ -2223,6 +2235,7 @@ export class ContainerMinigame extends MinigameScene {
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
                 </div>` : ''}
                 ${observations ? `<div class="pc-desktop-status pixel-scroll">${escapeHtml(displayDashes(observations))}</div>` : ''}
+                <div class="pc-desktop-tools pixel-scroll"></div>
                 <div class="desktop-background pixel-scroll">
                     <div class="desktop-icons" id="desktop-icons">
                         <!-- Desktop icons will be populated here -->
@@ -2232,7 +2245,10 @@ export class ContainerMinigame extends MinigameScene {
             </div>
         `;
         if (!this.laptopDesktop) this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
-        this.mountCachedAccounts(this.gameContainer.querySelector('.pc-desktop')); // S5b
+        // One holder for both controls: one row of small buttons on a compact screen (CSS)
+        const tools = this.gameContainer.querySelector('.pc-desktop-tools');
+        this.mountCachedAccounts(tools); // S5b
+        this.mountRecords(tools); // H7b R1
         this.decorateRemoteView(this.loginSession());
         this.watchDesktopScroll();
     }
@@ -2250,6 +2266,23 @@ export class ContainerMinigame extends MinigameScene {
                 : (this.fromRoute?.fromPcId ? { from: this.fromRoute.fromPcId } : null));
         this.cachedAccounts?.destroy?.();
         this.cachedAccounts = mountCachedAccountsPanel(host, { pcId, route, isAdmin: () => window.pcSessions?.sessionAdmin?.(pcId) === true });
+    }
+
+    /**
+     * H7b R1: the staff desk's records button, only when the desktop answer carried `records`. The module
+     * loads then and not before, so no other mission fetches it.
+     */
+    mountRecords(host) {
+        this.records?.destroy?.();
+        this.records = null;
+        const records = this.desktopRecords;
+        if (!host || !records || !this.loginPcId || this.mode === 'npc') return null;
+        const pcId = this.loginPcId;
+        return import('./records-panel.js').then((R) => {
+            // closed, or drawn again, while the module was on its way
+            if (!host.isConnected || this.desktopRecords !== records || host.querySelector('.records-panel')) return;
+            this.records = R.mountRecordsPanel(host, { pcId, records });
+        }).catch((e) => console.warn('[records] panel not loaded', e));
     }
 
     /** A sign-in desktop's remote and claim lines (the account itself is on the taskbar). */
@@ -2413,6 +2446,19 @@ export class ContainerMinigame extends MinigameScene {
         this.addEventListener(area, 'scroll', () => this.updateDesktopScrollCue());
         if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateDesktopScrollCue());
         if (typeof document !== 'undefined') document.fonts?.ready?.then?.(() => this.updateDesktopScrollCue());
+    }
+
+    /** Short screens: put the desktop's icons back where they were before a file was opened. */
+    restoreDesktopScroll() {
+        const top = desktopScrolls.get(this.containerItem);
+        desktopScrolls.delete(this.containerItem); // once
+        const area = this.desktopScrollArea;
+        if (!top || !area || !window.matchMedia?.('(max-height: 450px)').matches) return;
+        const restore = () => { area.scrollTop = top; this.updateDesktopScrollCue(); };
+        restore();
+        // Again once laid out: the panels and fonts above the icons can still change the height
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+        document.fonts?.ready?.then?.(restore);
     }
 
     /** Show "More below" while the desktop's icons run past the icon area's bottom edge. */
@@ -2598,7 +2644,8 @@ export class ContainerMinigame extends MinigameScene {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
             if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
             else if (this.remote) {
-                desktopIcons.firstChild.textContent = 'Desktop is empty. Close it and try another machine on the network.';
+                // The same words on every remote PC: different ones would show which has more to look at
+                desktopIcons.firstChild.textContent = 'No files on this desktop.';
                 desktopIcons.firstChild.classList.add('empty-desktop-remote');
             }
             // A note read from the last icon: the desktop itself takes the focus back
@@ -2606,6 +2653,7 @@ export class ContainerMinigame extends MinigameScene {
             return;
         }
         
+        const names = desktopNames(shown);
         shown.forEach((item, index) => {
             const icon = document.createElement('div');
             icon.className = 'desktop-icon';
@@ -2641,8 +2689,8 @@ export class ContainerMinigame extends MinigameScene {
                 if (!item.iconImage) iconImg.src = SHARE_ICON;
                 // The share's name under the icon; its UNC path in the tooltip, as the full
                 // path wrapped into a block of tiny text (UX feedback slice 2a, main3-05)
-                const { name, unc } = shareLabelParts(item.name);
-                iconLabel.textContent = displayDashes(name);
+                const { unc } = shareLabelParts(item.name);
+                iconLabel.textContent = displayDashes(names[index]);
                 if (unc) icon.title = unc;
                 icon.dataset.resourceId = item.id || '';
                 icon.addEventListener('click', () => this.openMappedShare(item));
@@ -2728,6 +2776,7 @@ export class ContainerMinigame extends MinigameScene {
         if (this.pcMonitor) evenShareLabels(desktopIcons, '.desktop-icon-label');
         // After the labels are fitted, so a focus-visible icon opens its clipped label
         this.focusReturnedIcon(desktopIcons);
+        this.restoreDesktopScroll(); // after the focus, which scrolls only as far as its icon
         this.updateDesktopScrollCue();
         if (this.desktopMoreElement && typeof requestAnimationFrame === 'function') {
             requestAnimationFrame(() => this.updateDesktopScrollCue());
@@ -3777,7 +3826,8 @@ export class ContainerMinigame extends MinigameScene {
         if (addResult && addResult.ok && isCopy) {
             // A copy stays on the PC (and in its profile on every PC)
             if (window.playUISound) window.playUISound('item');
-            this.showMessage(addResult.bag ? `Copied ${displayDashes(item.name)}. The original stays here.` : `Copied ${displayDashes(item.name)} to inventory`, 'success');
+            const copied = addResult.bag ? `Copied ${displayDashes(item.name)}. The original stays here.` : `Copied ${displayDashes(item.name)} to inventory`;
+            this.showMessage(addResult.clue ? `Copied ${displayDashes(item.name)}. Noted in your case file.` : copied, 'success');
         } else if (addResult && addResult.ok) {
             if (window.playUISound) window.playUISound('item');
             // Remove from container display; the focus moves on to the next icon (or the desktop)

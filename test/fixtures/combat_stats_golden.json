@@ -925,8 +925,10 @@
     }
    },
    "defaultNpcs": [
+    "v_booking_admin",
     "v_deep_1",
     "v_deep_2",
+    "v_frontdesk",
     "v_handler",
     "v_handler_here",
     "v_housekeeper",
@@ -1080,6 +1082,7 @@
     "bridge_watch",
     "captain",
     "captain_bow",
+    "captain_phone",
     "conor_bow",
     "conor_bow_helped",
     "conor_crew",
@@ -1092,12 +1095,17 @@
     "joan_bow",
     "joan_bow_helped",
     "joan_crew",
+    "joan_phone",
     "kit",
+    "kit_phone",
     "luis_bow",
     "luis_bow_helped",
     "luis_crew",
+    "luis_phone",
+    "radio_watch",
     "s_deep_1",
     "s_deep_2",
+    "scanner_admin",
     "ship_watch"
    ]
   },
@@ -1252,6 +1260,7 @@
     "ito_tablet_svc",
     "karimi_steps",
     "kit",
+    "mast_logger_svc",
     "pilar",
     "r_deep_1",
     "r_deep_2",
@@ -1977,7 +1986,9 @@
     "ded_l_steward",
     "ded_l_tide_caller",
     "ded_l_wrona_phone",
+    "lodge_desk_admin",
     "lodge_doorctl_admin",
+    "lodge_frontdesk",
     "lodge_saltgate_maint",
     "tide_guest_townsman_a",
     "tide_guest_townsman_b",
@@ -5832,6 +5843,11 @@
     "una"
    ]
   },
+  "test_art_carry_m05_m06_m10": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_art_carry_m07_m08": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6370,6 +6386,15 @@
     "tcw_guard"
    ]
   },
+  "test_call_after_end": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector",
+    "test_desk"
+   ]
+  },
   "test_call_over_popup": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6722,6 +6747,60 @@
      "guardReactivity": 0,
      "guardBreakAt": 30,
      "restMs": 950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "arena_pair_a": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "arena_pair_b": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
@@ -8661,6 +8740,15 @@
     "wim"
    ]
   },
+  "test_ops_local_step": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "backoffice_admin",
+    "desk_admin",
+    "receptionist"
+   ]
+  },
   "test_ops_lock_step": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8745,7 +8833,10 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "quay_guide"
+    "boat_hand",
+    "quay_guide",
+    "slip_keeper",
+    "slip_runner"
    ]
   },
   "test_outdoor_open_rooms": {
@@ -10551,6 +10642,28 @@
     "brandt_desk",
     "quinn_desk",
     "slice_host"
+   ]
+  },
+  "test_staff_desk": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "bea",
+    "deskadmin",
+    "frontoffice",
+    "ines"
+   ]
+  },
+  "test_staff_records": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "boateng",
+    "deskadmin",
+    "haddad",
+    "ines",
+    "officeadmin",
+    "pryce"
    ]
   },
   "test_start_screens": {

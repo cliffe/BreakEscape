@@ -2540,6 +2540,52 @@ function openOutdoorJoinsFor(roomId, { immediate = false } = {}) {
         if (state !== 'pending') return;   // failed (never retried)
         attemptOutdoorJoin(roomId, join, 0, immediate);
     });
+    previewOutdoorDoorways(roomId);
+}
+
+// Outdoor doorways (scenario outdoorLoadAhead only): the area behind each plain doorway to another outdoor
+// area is built hidden and asleep (a read-only preview: nobody met). A door with a leaf stays shut and then
+// opens at once; a doorway drawn as an opening opens by itself once the area beyond is ready.
+function previewOutdoorDoorways(roomId) {
+    if (!outdoorRoomsLib.loadAheadOn(window.gameScenario) || !window.roomPreload?.enabled?.()) return;
+    // Only the room the player stands in (a join guard's bump can ask for a neighbour's)
+    if ((window.currentPlayerRoom || window.lastPlayerRoom || window.gameScenario?.startRoom) !== roomId) return;
+    const room = rooms[roomId];
+    if (!room?.buildComplete || room.buildFailed || window.roomDormancy?.isDormant?.(roomId)) return;
+    const maybeOpenGap = (sprite, to) => {
+        const props = sprite.doorProperties;
+        if (sprite.active === false || !props || props.open || props.opening) return;
+        // The player's own open may be coming: look again once its time has passed, in case it failed
+        const since = sprite.playerTappedAt ? Date.now() - sprite.playerTappedAt : Infinity;
+        if (since < 5000) { setTimeout(() => maybeOpenGap(sprite, to), 5000 - since + 50); return; }
+        const here = window.currentPlayerRoom || window.lastPlayerRoom || window.gameScenario?.startRoom;
+        if (here !== roomId || !rooms[to]?.buildComplete || rooms[to].buildFailed) return;
+        const axis = props.direction === 'north' || props.direction === 'south' ? 'ns' : 'side';
+        if (!window.DoorStyles?.isLeaflessDoorway?.(props.doorStyle, axis)) return;
+        // A guard or a fighter beyond: the gap waits for the player's tap (which still opens it at once)
+        const watched = [...(window.npcManager?.npcs?.values?.() || [])].some(n => n?.roomId === to &&
+            (!!n.los || n.behavior?.hostile === true || window.npcHostileSystem?.isNPCHostile?.(n.id)));
+        if (watched) return;
+        window.roomDormancy?.wake?.(to, { by: 'door' });
+        window.openLeaflessDoorway?.(sprite);
+    };
+    let targets = 0;
+    for (const sprite of [...(room.doorSprites || [])]) {   // a copy: opening one destroys it
+        const to = outdoorRoomsLib.doorwayPreviewTarget(window.gameScenario?.rooms, roomId, sprite.doorProperties,
+            window.doorGates?.isGate?.(sprite) === true);
+        if (!to) continue;
+        try {
+            if (rooms[to]?.buildComplete) maybeOpenGap(sprite, to);
+            // The cap counts loads started: an area already built costs nothing
+            else if (targets < outdoorRoomsLib.DOORWAY_PREVIEW_CAP && window.roomPreload.doorwayBudgetOpen()) {
+                targets += 1;
+                window.loadRoom(to, { preview: true })?.then(() => maybeOpenGap(sprite, to))
+                    .catch((e) => console.warn(`Outdoor doorway to ${to} not loaded ahead:`, e));
+            }
+        } catch (e) {
+            console.warn(`Outdoor doorway to ${to} not loaded ahead:`, e);
+        }
+    }
 }
 
 // Open joins from the player's current room to `id`: 0, 1, 2, or Infinity for anything further

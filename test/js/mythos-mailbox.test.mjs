@@ -34,7 +34,7 @@ for (const f of ['systems/mythos-mailbox.js', 'systems/mythos-people.js', 'syste
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',
-    'systems/mythos-run.js', 'systems/apply-actions.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
+    'systems/mythos-run.js', 'systems/apply-actions.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js', 'minigames/container/container-item-image.js',
     'minigames/mail-client/mail-data.js']) copy(f);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
@@ -177,13 +177,18 @@ test('the role\'s wrong side sends nothing', async () => {
 test('a run reads each message, charges on charged, files hearsay, marks every message and ends in the brief\'s words', async () => {
     setup();
     let answered = 0;
+    const marks = [];
     answer = (body) => {
         answered += 1;
+        marks.push(window.localStorage.getItem('mythos-looked:g1:Mythos:mail-running'));
         return { read: true, message: body.message, charged: body.message !== 'm3', facts: body.message === 'm2' ? { mythos_c_motive: NOTE } : {} };
     };
     let done = null;
     const st = await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1', { onDone: (s) => { done = s; } });
     assert.equal(answered, 3);
+    // A mark for a reload to find, only while the run is on
+    assert.deepEqual(JSON.parse(marks[0]), { kind: 'mailbox', name: 'PC-1' });
+    assert.equal(window.localStorage.getItem('mythos-looked:g1:Mythos:mail-running'), null);
     assert.equal(st.read, 3);
     assert.equal(st.spent, 200);
     assert.equal(tokensNow(), 800);
@@ -199,7 +204,10 @@ test('a run reads each message, charges on charged, files hearsay, marks every m
     assert.match(document.querySelector('.ob-mythos-tokens').textContent, /Spent 200\. 800 left\./);
     // The box is fixed on the page and offers an X once done
     assert.equal(box().style.position, 'fixed');
-    assert.ok(box().querySelector('.mythos-mailbox-close'));
+    const x = box().querySelector('.mythos-mailbox-close');
+    assert.ok(x.classList.contains('minigame-close-button'), 'the same small X as other windows');
+    assert.ok(!x.classList.contains('minigame-button'));
+    assert.equal(x.getAttribute('aria-label'), 'Close');
     assert.equal(mythosBusy(), false);
 });
 
@@ -383,7 +391,7 @@ test('the finished strip stays until X, or until another Mythos run starts', asy
 test('offerMail: yes starts the run, in the cast price question\'s yes/no', async () => {
     offerSetup();
     assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'started');
-    assert.deepEqual(asked, [{ text: 'Read the unread mail on PC-1? 3 messages, 300 tokens.', yes: 'Use Mythos', no: 'Not now' }]);
+    assert.deepEqual(asked, [{ text: 'Read the unread mail on PC-1? 3 messages, 300 tokens. You have 1,000.', yes: 'Use Mythos', no: 'Not now' }]);
     await until(() => !mythosBusy());
     assert.equal(stripLine(), 'Read 3 messages on PC-1. 1 note for the casebook.');
 });

@@ -1483,3 +1483,11 @@ test('flinch and playAnimation leave held stomp frames alone through the wind-up
         assert.match(readFileSync(join(js, f), 'utf8'), /npcAreaAttacks\?\.isWindingUp\?\.\(/, f);
     }
 });
+
+test('no start while a guard owes a counter-jab', () => {
+    const { sys, deps } = rig();
+    deps.counterOwed = () => true;
+    assert.equal(sys.tryStart('a', sprite(), SPEC), false);
+    deps.counterOwed = () => false;
+    assert.equal(sys.tryStart('a', sprite(), SPEC), true);
+});

@@ -76,7 +76,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 ~ hx_start_n += 1
 { hx_start_n:
 - 1: Look up Beatrix's booking on your laptop, then see the captain. She asked for you.
-- else: Her cabin's the door on the west side of the bridge. Ask her about the computers while you're there.
+- else: Her cabin's the north door off the open deck. Ask her about the computers while you're there.
 }
 -> hub
 
@@ -91,7 +91,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 === scanner_hint ===
 ~ hx_scanner_n += 1
 { hx_scanner_n:
-- 1: The scanner has its own login. Engineers write those down near the kit.
+- 1: The scanner's in the radio room, off the bridge. It has its own login, and engineers write those down near the kit.
 - else: Look along the edge of the radio-room desk. The captain's comms sheet in her cabin has it too.
 }
 -> hub
@@ -137,7 +137,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 -> hub
 
 === deck_hint ===
-Through the mess, out of the east door and across the open deck to the foredeck.
+Go out of the bridge's north door to the foredeck.
 -> hub
 
 === foredeck_call ===

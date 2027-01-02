@@ -158,6 +158,79 @@
   {
    "data": [
     0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2000,
+    0,
+    0,
+    2001,
+    2002,
+    0,
+    0,
+    0,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    0,
+    0,
+    2011,
+    2012,
+    2013,
+    2014,
+    0,
+    0,
+    2015,
+    2016,
+    0,
+    0,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    0,
+    0,
+    2025,
+    2026,
+    2027,
+    2028,
+    2029,
+    2030,
+    2031,
+    2032,
+    0
+   ],
+   "height": 6,
+   "id": 14,
+   "name": "grime",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 10,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [
+    0,
     101,
     0,
     0,
@@ -302,7 +375,7 @@
      "visible": true,
      "width": 48,
      "x": 34.0,
-     "y": 160.0
+     "y": 176.0
     },
     {
      "gid": 1356,
@@ -314,7 +387,7 @@
      "visible": true,
      "width": 48,
      "x": 82.0,
-     "y": 160.0
+     "y": 176.0
     },
     {
      "gid": 1356,
@@ -326,7 +399,7 @@
      "visible": true,
      "width": 48,
      "x": 178.0,
-     "y": 160.0
+     "y": 176.0
     },
     {
      "gid": 1356,
@@ -338,7 +411,7 @@
      "visible": true,
      "width": 48,
      "x": 226.0,
-     "y": 160.0
+     "y": 176.0
     }
    ],
    "opacity": 1,
@@ -441,7 +514,7 @@
    "y": 0
   }
  ],
- "nextlayerid": 14,
+ "nextlayerid": 15,
  "nextobjectid": 13,
  "orientation": "orthogonal",
  "renderorder": "right-down",
@@ -6564,6 +6637,19 @@
     }
    ],
    "tilewidth": 60
+  },
+  {
+   "name": "room_m10_gallery_grime",
+   "image": "../tiles/grime/room_m10_gallery_grime.png",
+   "columns": 16,
+   "imagewidth": 512,
+   "imageheight": 96,
+   "tilecount": 48,
+   "firstgid": 2000,
+   "margin": 0,
+   "spacing": 0,
+   "tileheight": 32,
+   "tilewidth": 32
   }
  ],
  "tilewidth": 32,

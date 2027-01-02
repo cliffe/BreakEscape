@@ -10,7 +10,7 @@ const dom = new JSDOM('<!doctype html><body></body>');
 globalThis.document = dom.window.document;
 globalThis.window = dom.window;
 const { riteView, openRiteScreen } = await import('../../public/break_escape/js/ui/rite-screen.js');
-const { deductionStrings, OVERRIDABLE_KEYS } = await import('../../public/break_escape/js/systems/deduction-strings.js');
+const { deductionStrings, everyoneJudged, OVERRIDABLE_KEYS } = await import('../../public/break_escape/js/systems/deduction-strings.js');
 
 const line = (lastMistake, ends) => riteView({ trigger: 'seal', data: { level: 10, max: 100, causes: [], lastMistake }, ends }).lastMistakeLine ?? '';
 
@@ -72,4 +72,34 @@ test('a tide arriving while the screen is up takes "here or below" with the X', 
     handle.dropX();
     assert.equal(document.querySelector('.rite-last-mistake').textContent, 'You have made 3 wrong accusations. One more mistake ends the mission.');
     handle.close();
+});
+
+test('with everyone judged there is no mistake left to warn about', () => {
+    const ded = { suspects: ['a', 'b', 'c'], quests: { a: {}, b: {}, c: {} } };
+    const settled = { pq_a_beaten: true, pq_b_wronged: true, pq_c_handed: true, pq_c_revealed: true };
+    assert.equal(everyoneJudged(ded, settled), true);
+    // somebody given their item who has shown nothing can still be accused, and one never touched can too
+    assert.equal(everyoneJudged(ded, { ...settled, pq_c_revealed: false }), false);
+    assert.equal(everyoneJudged(ded, { ...settled, pq_c_handed: false }), false);
+    assert.equal(everyoneJudged(ded, { ...settled, pq_a_beaten: false }), false);
+    assert.equal(everyoneJudged({ quests: {} }, {}), false);
+    assert.equal(everyoneJudged(null, {}), false);
+
+    const data = { level: 10, max: 100, lastMistake: { wrong: 2, helped: 0 } };
+    const shown = (allJudged) => {
+        const handle = openRiteScreen({ doc: document, view: riteView({ trigger: 'last_bell', data, allJudged }), armMs: 0 });
+        const text = document.querySelector('.rite-last-mistake')?.textContent ?? '';
+        handle.dropX();
+        const after = document.querySelector('.rite-last-mistake')?.textContent ?? '';
+        handle.close();
+        return [text, after];
+    };
+    assert.deepEqual(shown(true), ['', '']);
+    assert.ok(shown(false).every((t) => t.includes('One more mistake')));
+});
+
+test('the runtime tells the screen whether everyone is judged, from results it reads for every suspect', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/deduction-runtime.js', import.meta.url), 'utf8');
+    assert.match(src, /allJudged: everyoneJudged\(deduction, g\)/);
+    assert.match(src, /\['beaten', 'wronged', 'handed', 'revealed'\]/);
 });

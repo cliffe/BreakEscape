@@ -17,9 +17,8 @@ function world({ people = true, role = null, tokens = 3200, laptop = 'both', roo
         playerRoles: [{ id: 'social', assistantUses: ['people'] }, { id: 'hacker', assistantUses: ['machines'] }, { id: 'all' }],
         social: {
             people: [{ id: 'p_ruth', forms: { first: 'Ruth', full: 'Ruth Okafor' } }, { id: 'p_sam', name: 'Sam <b>Lee</b>' }, { id: 'p_ann', name: 'Ann Cole' }],
-            osint: { sites: [{ id: 'chirp', profiles: [
-                { person: 'p_ruth', npc: 'ruth' }, { person: 'p_sam', npc: 'sam' }, { person: 'p_ann', npc: 'ann' }
-            ] }] },
+            osint: { sites: [{ id: 'chirp', type: 'social', profiles: ['ruth', 'sam', 'ann'].map(n => (
+                { person: `p_${n}`, npc: n, posts: [{ id: `post_${n}`, text: 'A post.', fact: `fact_${n}` }] })) }] },
             mailClient: {
                 accounts: [{ id: 'me', kind: 'given', address: 'me@x.test' }],
                 contacts: contact ? [
@@ -63,6 +62,37 @@ test('glance: a feed profile names them; mail only for a contact shown now; nobo
     assert.equal(R.mythosPersonGlance('guard'), null);
     world({ revealed: false });
     assert.deepEqual(R.mythosPersonGlance('ruth'), { mail: false });
+});
+
+test('nothing new to read: no mail means a free line and no glow; with mail, tries alone are asked about', async () => {
+    world({ laptop: 'both' });
+    Object.assign(window.gameState.globalVariables, { se_intel_fact_ann: true, se_intel_fact_ruth: true });
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false, quiet: true });
+    const none = await R.mythosPersonReach('ann');
+    assert.equal(none.reason, 'nothing_new');
+    assert.equal(none.text, 'Nothing new to read about Ann Cole. Nothing spent.');
+    assert.deepEqual(R.mythosPersonGlance('ruth'), { mail: true }, 'somebody with a mail address glows as ever');
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.ok, true);
+    assert.equal(r.run.nothingNew, true);
+});
+
+test('nothing new to read with a mail address: a try is what must be afforded', async () => {
+    world({ tokens: M.PEOPLE_COSTS.draft - 1 });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.reason, 'no_tokens');
+    assert.equal(r.need, M.PEOPLE_COSTS.draft);
+});
+
+test('the glow\'s feed check is kept about a second, then looks again', (t) => {
+    t.mock.timers.enable({ apis: ['Date'] });
+    world({});
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false });
+    window.gameState.globalVariables.se_intel_fact_ann = true;
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false });
+    t.mock.timers.tick(1001);
+    assert.deepEqual(R.mythosPersonGlance('ann'), { mail: false, quiet: true });
 });
 
 test('a reach with a feed and mail on the same laptop: the run names them, target and both sprites', async () => {
@@ -110,6 +140,33 @@ test('an email that needs more than words is no free refusal: nothing shows befo
         world({ target });
         assert.equal((await R.mythosPersonReach('ruth')).ok, true);
     }
+});
+
+test('needs more than words: posts still to read get their own question, priced at the posts only', async () => {
+    world({ target: { serverJudge: true }, tokens: M.PEOPLE_COSTS.post });
+    const asked = [];
+    window.gameConfirm = async (text) => { asked.push(text); return true; };
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.ok, true, 'one post is all that must be afforded');
+    assert.equal(r.run.readOnly, true);
+    await R.mythosPersonAsk(r);
+    assert.equal(asked[0], M.personQuestion({ name: 'Mythos', person: 'Ruth Okafor', left: M.PEOPLE_COSTS.post, mail: true, readOnly: true }).text);
+    assert.match(asked[0], /^Mythos can only read about Ruth Okafor, not write to them: an email to them needs more than words\.\n/);
+    assert.ok(asked[0].includes(`${M.tokensText(M.peopleMost(false))} at most`), asked[0]);
+});
+
+test('needs more than words and nothing new to read: said at once, free, after the other free answers', async () => {
+    world({ target: { serverJudge: true }, tokens: 0 });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    const r = await R.mythosPersonReach('ruth');
+    assert.equal(r.reason, 'needs_more');
+    assert.equal(r.text, "Mythos only writes words, and an email to Ruth Okafor needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.");
+    world({ target: { requiredFactors: ['linkCredible'] } });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    assert.equal((await R.mythosPersonReach('ruth')).reason, 'needs_more');
+    world({ target: { serverJudge: true }, locked: true });
+    window.gameState.globalVariables.se_intel_fact_ruth = true;
+    assert.equal((await R.mythosPersonReach('ruth')).reason, 'locked_out');
 });
 
 test('free refusals, in order: locked out, no computer, tokens', async () => {
@@ -198,4 +255,55 @@ test('pronounWords: authored forms only', () => {
     for (const mixed of ['she/they', 'they/she', 'He/They', 'they/he', ['she', 'they']]) assert.deepEqual(M.pronounWords(mixed), they, `mixed: ${mixed}`);
     assert.equal(M.fillLine('onlyMachines', M.pronounWords('she/they')).includes(' they '), false, 'never "to they"');
     assert.deepEqual(M.pronounWords('they/them'), they);
+});
+
+// ---- a run a reload cut off ----
+
+const MARK = 'mythos-looked:g9:Mythos:mail-running';
+
+function reloaded() {
+    world();
+    const kept = new Map(); // the harness page has no storage of its own
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+        getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } });
+    window.breakEscapeConfig = { gameId: 'g9' };
+    const said = [];
+    window.gameAlert = (text, type, title) => said.push({ text, type, title });
+    return said;
+}
+
+test('after a reload the run is said to have been cut off once, when nothing is over the game, and the mark goes', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const said = reloaded();
+    const pace = R.INTERRUPTED_PACE.everyMs;
+    R.markRunning({ name: 'Mythos' }, 'person', 'Ruth');
+    R.forgetDraftMarks(); // what a reload leaves: storage only
+    window.breakEscapeSessionOverlayShowing = true;
+    R.sayInterrupted();
+    assert.equal(window.localStorage.getItem(MARK), null, 'cleared at once');
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(pace);
+    assert.deepEqual(said, [], 'not behind the Resume dialog');
+    window.breakEscapeSessionOverlayShowing = false;
+    window.MinigameFramework = { currentMinigame: {}, isOpen: () => false };
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(pace);
+    assert.deepEqual(said, [], 'not over a minigame');
+    window.MinigameFramework.currentMinigame = null;
+    for (let i = 0; i < 6; i++) t.mock.timers.tick(pace);
+    assert.deepEqual(said, [{ text: 'Mythos was interrupted while working on Ruth. Anything you paid for is kept.', type: 'info', title: 'Mythos' }]);
+    R.sayInterrupted(); // the next load
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(pace);
+    assert.equal(said.length, 1);
+    delete window.breakEscapeConfig;
+    delete window.MinigameFramework;
+});
+
+test('a run that ended leaves nothing to say', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const said = reloaded();
+    R.markRunning({ name: 'Mythos' }, 'mailbox', 'PC-1');
+    R.clearRunning({ name: 'Mythos' });
+    R.sayInterrupted();
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(R.INTERRUPTED_PACE.everyMs);
+    assert.deepEqual(said, []);
+    delete window.breakEscapeConfig;
 });

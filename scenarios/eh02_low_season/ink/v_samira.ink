@@ -435,7 +435,7 @@ Samira Haddad: Stay away from me and my party. #exit_conversation
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
 ~ back = 0
-Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but from over there.
+Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but keep your distance.
 ~ v_samira_saw_ko = true
 -> hub.checks(false)
 

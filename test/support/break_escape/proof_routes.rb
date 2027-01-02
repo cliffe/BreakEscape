@@ -13,7 +13,7 @@ module BreakEscape
   # Gates: rooms from the start room through connections; a room or object lock opens with a key item that names it
   # (opens_lock, key_id or id), a pick for a pickable key lock, a code lock with a reachable codeFoundIn note, a login
   # lock either at its keyboard (its codeFoundIn note seen) or from the player's laptop (a reachable Wi-Fi box on its
-  # network and a weakness on the machine). A login with neither never opens. Keys and tools
+  # network, or a found drop box and a wall port there that takes it, and a weakness on the machine). A login with neither never opens. Keys and tools
   # come from rooms, open containers and the itemsHeld of NPCs who are not suspects (an NPC's help). Player kits are
   # not counted: every role must manage.
   #
@@ -184,6 +184,7 @@ module BreakEscape
                 shut_trick: (closure.id if closure.kind == 'laptop trick used up'),
                 seen: seen, aps: all.select { |t| seen.include?(t['obj']['id']) && t['obj']['wifiAp'] == true }
                                     .map { |t| t['obj']['network'] } }
+        ctx[:aps] += plugged_networks(all, seen) if types.include?('drop_box')
         ctx.merge!(cards_held(data, held, rooms, suspects, closure)) if strict.include?(:cards)
         ctx[:logged] = logged(leads, held, rooms, seen, by_id, closure)
         data['rooms'].each do |rid, room|
@@ -212,6 +213,13 @@ module BreakEscape
         break if [rooms.size, seen.size, open.size] == before
       end
       { rooms: rooms, seen: seen, open: open, by_id: by_id }
+    end
+
+    # Networks a found drop box joins: those behind a wall port in a reached room that takes an unknown device.
+    def plugged_networks(all, seen)
+      all.map { |t| t['obj'] }
+         .select { |o| o['networkJack'] == true && o['portSecurity'] != true && seen.include?(o['id']) }
+         .filter_map { |o| o['network'] }
     end
 
     # { cards: ids that open a lock asking for them, uid_cards: DESFire copies, UID only }

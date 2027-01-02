@@ -315,7 +315,7 @@ class SoundManager {
     /**
      * Play a sound by name
      * @param {string} soundName - Name of the sound to play
-     * @param {Object} options - Optional: { volume, loop, delay }
+     * @param {Object} options - Optional: { volume, loop, delay, rate } (rate: pitch, 1 = as recorded)
      */
     play(soundName, options = {}) {
         if (!this.enabled) return;
@@ -340,6 +340,11 @@ class SoundManager {
         if (options.loop !== undefined) {
             sound.setLoop(options.loop);
         }
+
+        // Pitch (playback rate, 1 = as recorded). A sound played without one goes back to 1, so a raised
+        // clink never carries over to the next plain play of the same sound
+        const rate = Number.isFinite(options.rate) && options.rate > 0 ? options.rate : 1;
+        if (typeof sound.setRate === 'function' && (sound.rate ?? 1) !== rate) sound.setRate(rate);
 
         // Set delay if specified
         if (options.delay !== undefined) {

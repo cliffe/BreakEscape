@@ -245,7 +245,7 @@ test('turned hostile on the way: the arrival says and spends nothing', async () 
 // ---- refusals, tokens and the question ----
 
 test('each free refusal is said as the api words it; no question, no run', async () => {
-    for (const reason of ['needs_more', 'locked_out', 'no_computer']) {
+    for (const reason of ['nothing_new', 'locked_out', 'no_computer']) {
         const t = setup({ uses: ['people'], reach: () => ({ ok: false, reason, text: `refused: ${reason}` }) });
         t.cast.arm();
         t.tapOn(t.ruth);
@@ -253,6 +253,16 @@ test('each free refusal is said as the api words it; no question, no run', async
         assert.deepEqual(t.s.lines, [`refused: ${reason}`]);
         assert.deepEqual([t.s.asked, t.s.ran], [[], []]);
         assert.equal(t.s.options[0], undefined);
+    }
+});
+
+test('a free answer that ends in "Nothing sent" is never cut on a phone', async () => {
+    for (const reason of ['needs_more', 'given_up']) {
+        const t = setup({ uses: ['people'], reach: () => ({ ok: false, reason, text: 'A long answer. Nothing sent.' }) });
+        t.cast.arm();
+        t.tapOn(t.ruth);
+        await flush();
+        assert.deepEqual(t.s.options, [{ whole: true }], reason);
     }
 });
 
@@ -317,4 +327,49 @@ test('the game hands the person hooks to Mythos', () => {
     assert.match(src('systems/interactions.js'), /personInReach: \(n\) => isObjectInInteractionRange\(n, undefined, undefined, \{ chosen: true \}\)/);
     // Standalone: mythos-cast.js imports only its own fx
     assert.deepEqual(src('systems/mythos-cast.js').match(/^import .*$/gm), ["import { showCry, playSignal, BUBBLE_MS, SOUND } from './mythos-cast-fx.js';"]);
+});
+
+// ---- a person in the middle of an animation (sitting, a pose, a chat) ----
+
+test('a sitting person: a tap on their frame off the drawn pixels, over their seat, casts when in reach', async () => {
+    const t = setup({ uses: ['people'] });
+    t.cast.arm();
+    const seat = thing('chair');
+    const tapSeated = (who, { inReach = true, onObject = false } = {}) => t.cast.tapAt({
+        objects: [seat], npcs: [who], isSeat: (o) => o === seat,
+        onNpc: () => false, onPixels: (o) => (o === seat || onObject),
+        inReach: () => inReach, walk: () => true,
+        walkToPerson: (n) => { t.s.personWalks.push(n.npcId); return true; }, personInReach: () => inReach
+    });
+    assert.equal(tapSeated(t.ruth), true);
+    await flush();
+    assert.deepEqual(t.s.personReached, ['ruth']);
+    // Out of reach the ordinary tap (a walk) goes on, as before
+    const u = setup({ uses: ['people'] });
+    u.cast.arm();
+    assert.equal(u.cast.tapAt({ objects: [], npcs: [u.ruth], onNpc: () => false, onPixels: () => false, personInReach: () => false, walkToPerson: () => true }), false);
+    // Hostile and knocked-out people stay as they are
+    assert.equal(u.cast.tapAt({ objects: [], npcs: [u.angry, u.down], onNpc: () => false, onPixels: () => false, personInReach: () => true }), false);
+    // A machine drawn at the tap keeps it (not the bare frame of the person using it)
+    const pcTap = u.cast.tapAt({ objects: [u.pc], npcs: [u.ann], onNpc: () => false, onPixels: () => true, inReach: () => true, walk: () => true, personInReach: () => true });
+    assert.equal(pcTap, true);
+    assert.deepEqual(u.s.personReached, []);
+});
+
+test('one glow per person, however many ticks pass (Phaser keeps no list of post effects on a sprite)', () => {
+    const t = setup({ uses: ['people'] });
+    let added = 0;
+    t.ruth.postFX = { list: [], addGlow: () => ({ id: ++added }), remove: () => {} };
+    t.cast.arm();
+    for (let i = 0; i < 5; i++) t.s.tick();
+    assert.equal(added, 1);
+});
+
+test('nothing new to read and no mail: no glow, and the cast still says so through the reach', () => {
+    const t = setup({ uses: ['people'], glance: (id) => ({ ruth: { mail: true }, ann: { mail: false, quiet: true } })[id] || null });
+    let added = 0;
+    for (const p of [t.ruth, t.ann]) p.postFX = { list: [], addGlow: () => ({ id: ++added }), remove: () => {} };
+    t.cast.arm();
+    t.s.tick();
+    assert.equal(added, 1);
 });

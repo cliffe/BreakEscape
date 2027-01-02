@@ -409,9 +409,9 @@ test('show: a settled finding shows its needs, the fixed mark and its reason', (
 test('show: status texts, down blocks and link lines', () => {
     const hs = flat(FMT.formatListing(viewOf('host_states')));
     for (const piece of [VT.POWERED_DOWN_TAG, VT.REMOTE_OFF_TEXT]) assert.ok(hs.includes(piece), piece);
-    const pl = FMT.formatListing(viewOf('pivot_locked'), { status: 'Joined. Reaches 2 hosts.', message: 'A message.', stale: true, hint: 'A hint.', notice: 'A notice.' });
+    const pl = FMT.formatListing(viewOf('pivot_locked'), { status: 'Joined. You can reach 2 devices from here.', message: 'A message.', stale: true, hint: 'A hint.', notice: 'A notice.' });
     const t = text(pl);
-    assert.deepEqual(t.slice(0, 4), ['Joined. Reaches 2 hosts.', 'A message.', VT.STALE_TEXT, 'A hint.']);
+    assert.deepEqual(t.slice(0, 4), ['Joined. You can reach 2 devices from here.', 'A message.', VT.STALE_TEXT, 'A hint.']);
     assert.equal(t[t.length - 1], 'A notice.');
     const off = clone(viewOf('plain'));
     off.responding = false; off.via = 'jack'; off.sourceHost = 'Box PC';
@@ -428,7 +428,7 @@ test('show: a technique session and an admin session are marked', () => {
     assert.ok(t.includes(VT.COMPROMISED_TEXT));
     assert.ok(flat(FMT.formatListing(viewOf('admin_session'))).includes('admin'));
     const grant = flat(FMT.formatListing(tech, { lastGrant: { host: 'Web gateway', who: 'Sam', access: 'admin' } }));
-    assert.ok(grant.includes(VT.sessionGrantText('Web gateway', 'Sam')) && grant.includes('admin'));
+    assert.ok(grant.includes('You now hold a session on Web gateway as Sam. Access: admin'), grant);
 });
 
 test('show lists nothing of a missing or empty view without throwing', () => {

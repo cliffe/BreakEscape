@@ -46,7 +46,7 @@ put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
     'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'minigames/network-view/compromised-host.js', 'systems/mythos-run.js',
-    'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
+    'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js', 'minigames/container/container-item-image.js',
     'minigames/mail-client/mail-data.js', 'systems/mythos-people.js', 'systems/mythos-hints.js', 'systems/game-clock.js',
     'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/osint-browser/osint-model.js', 'systems/mythos-mailbox.js',
     'minigames/ops-cracker/ops-cracker-model.js']) copy(f);
@@ -354,3 +354,11 @@ export async function snapshotUnchanged(c) {
     return dom;
 }
 
+// The joined Wi-Fi status line was reworded on purpose, and only that. The recorded drawings keep
+// the old sentence, so exactly it is turned into the new one just before comparing; any other
+// difference still fails.
+export function rewordedJoined(recorded) {
+    return recorded
+        .replaceAll('Joined. Reaches 1 host.', 'Joined. You can reach 1 device from here.')
+        .replace(/Joined\. Reaches (0|[2-9]|[1-9]\d+) hosts\./g, 'Joined. You can reach $1 devices from here.');
+}

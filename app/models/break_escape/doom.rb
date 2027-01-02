@@ -50,6 +50,8 @@ module BreakEscape
           id = topic[key].is_a?(Hash) ? topic[key]['doomSource'] : nil
           names << id if id.is_a?(String)
         end
+        # H7b R1: a staff desk's records pick cost, applied only by the records_pick route
+        Array(topic['staffRecords']).each { |e| names << e['doomSource'] if e.is_a?(Hash) && e['doomSource'].is_a?(String) }
         names.reject(&:empty?).uniq.sort
       end
 

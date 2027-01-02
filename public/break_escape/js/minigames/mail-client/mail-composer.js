@@ -537,16 +537,46 @@ export class MailComposer {
     }
 
     /**
+     * The sender the player set up for the current recipient: a wording other than the default, or one
+     * with a blank filled in. Null when they have not touched it, so the next person gets their own default.
+     * With fixSingleOptions the form fills a blank that has one option: that is not the player's doing.
+     */
+    _chosenSender() {
+        const id = this.choice.from;
+        if (!this.contactId || this.fromForced || !isStr(id)) return null;
+        const slots = {};
+        let filled = false;
+        for (const sl of arr((templateOf(this.templates, id) || {}).slots)) {
+            if (!isStr(this.slots[sl.id])) continue;
+            slots[sl.id] = this.slots[sl.id];
+            if (this.opts.fixSingleOptions !== true || this.optionsFor(sl).length > 1) filled = true;
+        }
+        const opening = this._deliberate('from') ? null : this._defaultTemplate(this.templateSet('from'));
+        return id !== opening || filled ? { id, slots } : null;
+    }
+
+    /** Lay a chosen sender over the new recipient's default, where that recipient's form offers it. */
+    _keepSender(sender) {
+        if (!sender || !this.templateSet('from').includes(sender.id)) return;
+        this.choice.from = sender.id;
+        for (const sl of arr((templateOf(this.templates, sender.id) || {}).slots)) {
+            const v = sender.slots[sl.id];
+            if (isStr(v) && this.optionsFor(sl).some((o) => o.value === v)) this.slots[sl.id] = v;
+        }
+    }
+
+    /**
      * The player picked someone else in "To". The draft for the person left behind is kept (in
-     * opts.keptDrafts, page memory only) and comes back when they are picked again; anyone new
-     * starts as selectContact leaves them.
+     * opts.keptDrafts, page memory only) and comes back when they are picked again, with its own sender.
+     * Anyone new keeps the sender the player set up, where their form offers it; never one a program filled in.
      */
     changeContact(id) {
         if (id === this.contactId) return;
+        const sender = this.filled && !this.edited ? null : this._chosenSender();
         this._keepForContact();
         this.filled = false;
         this.selectContact(id, false);
-        this._takeKept(id);
+        if (!this._takeKept(id)) this._keepSender(sender);
         this._emitChange();
         this.render();
         this._startInk();
@@ -583,6 +613,7 @@ export class MailComposer {
         this.toAddress = c ? (arr(c.addresses)[0] || '') : '';
         this.choice = {};
         this.slots = {};
+        this._subjectId = null; // each person's own: never the last person's subject
         this.attachment = null;
         this.link = null;
         for (const part of PARTS) {

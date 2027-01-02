@@ -606,20 +606,16 @@
     font-size: 16px;
 }
 
+/* The Console's short name for a finding ("f1"): nothing to type it into here, and the attacks sit under each finding */
 .nv-target .network-finding-head .network-finding-alias {
-    order: 9;
-    min-height: 0;
-    padding: 0 4px;
-    border: 2px solid #2d3a44;
-    background: none;
-    color: #868d93;
-    font-size: 16px;
-    line-height: 16px;
+    display: none;
 }
 
-.nv-target .network-finding-head .network-finding-alias[aria-pressed="true"] {
-    color: #ffe680;
+/* Two vulnerabilities on one machine can take the same attack: the picked one is ringed, as its attack is,
+   and the ring is twice as thick as the plain border, so it doesn't rest on colour */
+.nv-target .network-finding.network-finding-selected {
     border-color: #ffe680;
+    box-shadow: inset 0 0 0 2px #ffe680;
 }
 
 /* -------------------------------------------- the result of the last Run */
@@ -683,10 +679,15 @@
     background: #1d2a36;
 }
 
+/* Two lines at most, so a long summary never takes Run out of reach */
 .nv-runbar-pick {
+    display: -webkit-box;
     flex: 1 1 12em;
     min-width: 0;
+    overflow: hidden;
     overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .network-view-minigame .nv-run {
@@ -1010,12 +1011,6 @@
     .network-view-minigame .nv-back {
         min-height: 44px;
     }
-
-    /* The weak spot's short name is a button too */
-    .nv-target .network-finding-head button.network-finding-alias {
-        min-height: 44px;
-        min-width: 44px;
-    }
 }
 
 /* ------------------------------------- short landscape (844x390, 667x375) */
@@ -1100,6 +1095,121 @@
         padding: 2px 8px;
     }
 
+    /* The assistant's Run bar in one row, so the findings above it stay in reach: its words in the first
+       column (they scroll inside two lines' height), then "?", its buttons and Run */
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-columns: max-content;
+        grid-auto-flow: column;
+        align-items: center;
+        gap: 0 4px;
+        line-height: 18px;
+    }
+
+    .nv-runbar > .nv-hail-status {
+        grid-area: 1 / 1;
+        max-height: 36px;
+        overflow-y: auto;
+    }
+
+    .nv-runbar > [data-assistant-meter] {
+        grid-area: 2 / 1;
+        min-width: 0;
+    }
+
+    .nv-runbar > .nv-hail-what,
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button {
+        grid-row: 1 / span 2;
+        margin-left: 0;
+        max-width: 112px;
+        white-space: normal;
+    }
+
+    /* The mail button: two lines at most beside the assistant's other button; one line, as wide as it needs,
+       where the assistant has nothing else in the bar (Run may sit beside it) */
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .minigame-button[data-assistant-mail] {
+        max-width: 136px;
+    }
+
+    .nv-runbar:not(:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail:not([data-assistant-mail]))) > .minigame-button[data-assistant-mail] {
+        max-width: none;
+        white-space: nowrap;
+    }
+
+    /* The picked attack is marked in the list above: here for screen readers only */
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail) > .nv-runbar-pick {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* Both of the assistant's buttons, ready to press: no room for its words beside them, and a taller bar would
+   cover Open. What is left and the tokens are kept for screen readers; the question before a run and "?" both show the tokens left. With too
+   few tokens its button is disabled, and the words stay, as they say why. */
+@media (orientation: landscape) and (max-height: 460px) {
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > .nv-hail-status:not([data-hail-result]),
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > [data-assistant-meter] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* How the last run ended is always shown, in a row of its own over the buttons (two lines, then it scrolls) */
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > .nv-hail-status[data-hail-result] {
+        grid-area: 1 / 1 / 2 / -1;
+    }
+
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)):has(> [data-hail-result]) {
+        grid-template-columns: minmax(0, 1fr) repeat(4, max-content);
+    }
+
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)):has(> [data-hail-result]) > .nv-hail-what,
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)):has(> [data-hail-result]) > .minigame-button {
+        grid-row: 2;
+    }
+}
+
+/* The longest label on two lines, not three, where the bar has the width for it */
+@media (orientation: landscape) and (max-height: 460px) and (min-width: 800px) {
+    .nv-runbar:has(> .nv-hail-status, > [data-assistant-meter], > .nv-hail:not([data-assistant-mail])) > .minigame-button[data-assistant-mail] {
+        max-width: 160px;
+    }
+
+    .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > .minigame-button[data-assistant-mail] {
+        max-width: none;
+        white-space: nowrap;
+    }
+}
+
+/* Narrower sideways phones with both of the assistant's buttons in the bar: less padding, so Run stays on screen */
+@media (orientation: landscape) and (max-height: 460px) and (max-width: 799.98px) {
+    .network-view-minigame .nv-runbar:has(> .nv-hail:not([data-assistant-mail])) > .minigame-button {
+        min-width: 56px;
+        max-width: 124px;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+
+    /* and a lower bar, so Open shows above it (all but the last few pixels of its edge) */
+    .network-view-minigame .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) {
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    .network-view-minigame .nv-runbar:has(> [data-assistant-mail]):has(> [data-hail]:not(:disabled)) > .minigame-button {
+        min-height: 44px;
+        padding-top: 0;
+        padding-bottom: 0;
+        line-height: 16px;
+    }
 }
 
 /* -------------- upright phones: a list, the panel slides over it with Back */
@@ -1182,14 +1292,14 @@
 .nv-hail-what[aria-expanded="true"],
 .nv-hail-what:focus-visible { outline: 2px solid #b26bff; }
 
-/* The assistant's help: over the attack list, just above the Run bar, with its own X. Capped in
-   height (it scrolls inside) so it never runs off the top of a short panel */
+/* The assistant's help, with its own X: a row of the Run bar, over its buttons (under them where the bar is a
+   grid, on sideways phones). In the bar's flow, so a short panel grows to hold it and its first line is never
+   cut off; over a long attack list the bar still sticks to the bottom. Capped in height (it scrolls inside) */
 .nv-runbar .nv-hail-about-box {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 100%;
-    z-index: 3;
+    order: -1;
+    flex: 1 0 100%;
+    grid-area: 3 / 1 / auto / span 5;
+    box-sizing: border-box;
     display: flex;
     align-items: flex-start;
     gap: 8px;
@@ -1233,7 +1343,7 @@
 
 .nv-hail-about-close:focus-visible { outline: 2px solid #b26bff; }
 
-/* Phones: a shorter help, so it stays inside the panel above the Run bar */
+/* Phones: a shorter help, so it leaves room for the bar's buttons */
 @media (max-width: 600px), (max-height: 500px) {
     .nv-runbar .nv-hail-about-box {
         max-height: min(14em, 30vh);

@@ -1,0 +1,298 @@
+{
+  "scenario": "test_staff_records",
+  "start_room": "front_office",
+  "nodes": [
+    {
+      "id": "lock_fd_desk",
+      "label": "Front desk PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_office_pc",
+      "label": "Office PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lounge_pc",
+      "label": "Lounge PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_ines",
+      "label": "Ines Moreau sign-in<br/>(imoreau)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "front_office",
+      "label": "Front office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_deskadmin",
+      "label": "Desk administrator sign-in<br/>(deskadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_officeadmin",
+      "label": "Office administrator sign-in<br/>(officeadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_laptop_kit",
+      "label": "Your laptop<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_office_port",
+      "label": "Wall network socket<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_guest_house_lan",
+      "label": "Guest house network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_fd_desk_this_machine_dbctl_rule",
+      "label": "Front desk PC<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_office_pc_this_machine_sync_folder",
+      "label": "Office PC<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lounge",
+      "label": "Guest lounge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tech_local_misconfig",
+      "label": "Local misconfiguration",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_local_misconfig",
+      "label": "Local misconfiguration",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_default_logins",
+      "label": "Default account sign-in",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_defaults",
+      "label": "Default account sign-in",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@fd_desk",
+      "label": "Front desk PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "admin@office_pc",
+      "label": "Office PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "front_office",
+      "to": "lock_fd_desk",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "lock_office_pc",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "lock_lounge_pc",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_ines",
+      "soft": false
+    },
+    {
+      "from": "signin_ines",
+      "to": "lock_fd_desk",
+      "soft": false
+    },
+    {
+      "from": "signin_ines",
+      "to": "lock_office_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_ines",
+      "to": "lock_lounge_pc",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_deskadmin",
+      "soft": false
+    },
+    {
+      "from": "signin_deskadmin",
+      "to": "lock_fd_desk",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_officeadmin",
+      "soft": false
+    },
+    {
+      "from": "signin_officeadmin",
+      "to": "lock_office_pc",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "device_laptop_kit",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "device_laptop_kit",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "jack_office_port",
+      "to": "net_guest_house_lan",
+      "soft": false
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "lock_fd_desk",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "lock_lounge_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "lock_office_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "weak_fd_desk_this_machine_dbctl_rule",
+      "soft": false,
+      "label": "this_machine"
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "weak_office_pc_this_machine_sync_folder",
+      "soft": false,
+      "label": "this_machine"
+    },
+    {
+      "from": "front_office",
+      "to": "lounge",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_local_misconfig",
+      "to": "tech_local_misconfig",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
+      "to": "weak_fd_desk_this_machine_dbctl_rule",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
+      "to": "weak_office_pc_this_machine_sync_folder",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_defaults",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
+      "from": "weak_fd_desk_this_machine_dbctl_rule",
+      "to": "lock_fd_desk",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_office_pc_this_machine_sync_folder",
+      "to": "lock_office_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "signin_deskadmin",
+      "to": "admin@fd_desk",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_fd_desk_this_machine_dbctl_rule",
+      "to": "admin@fd_desk",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "signin_officeadmin",
+      "to": "admin@office_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_office_pc_this_machine_sync_folder",
+      "to": "admin@office_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "lock_fd_desk",
+      "to": "weak_fd_desk_this_machine_dbctl_rule",
+      "soft": false
+    },
+    {
+      "from": "lock_office_pc",
+      "to": "weak_office_pc_this_machine_sync_folder",
+      "soft": false
+    }
+  ]
+}

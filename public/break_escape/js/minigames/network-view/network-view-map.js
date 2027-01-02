@@ -28,8 +28,8 @@ import { mapBlocks, rowCompromised } from './compromised-host.js';
 import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
-    techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
-    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick
+    techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn, findingSummary,
+    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick, accessTag
 } from './ops-model.js';
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
@@ -38,7 +38,7 @@ import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
 import { allHeldTried } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
-import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt, machineName } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -64,6 +64,7 @@ export const MAP_TEXT = Object.freeze({
     services: 'Services',
     attacks: 'Attacks that match',
     attacksForService: 'Attacks for this service',
+    attacksForMachine: 'Attacks for this machine',
     dropFalse: 'That vulnerability is false, so there is nothing to run against it.',
     dropFixed: 'That vulnerability is already fixed, so there is nothing to run against it.',
     dropWorked: 'That vulnerability has already been worked. Pick another one.',
@@ -101,6 +102,9 @@ export const BADGES = Object.freeze({
     signin: 'Sign-in found',
     off: 'Off'
 });
+
+/** The word on a compromised machine's badge once the session held there is an administrator's. */
+export const ADMIN_BADGE = 'Admin';
 
 /** How long the bolts flicker when a machine is first compromised (the CSS animation's length). */
 export const ZAP_MS = 500;
@@ -168,8 +172,11 @@ export function badgeOf(row, block, workedBy = null, view = null) {
  */
 export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
     if (!settings || !row) return { offer: true, left: null };
-    if (row.session) return { offer: false, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    // Held: offered only for a mistake the player has found there (mythos-step-up.js)
+    // A find with no attack held for it: no offer, and `noAttack` for the words that say why; `needsTest`
+    // where a cast says it needs a tested one
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null, ...(now.noAttack ? { noAttack: true } : {}), ...(now.needsTest ? { needsTest: true } : {}) };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -182,6 +189,7 @@ const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', unte
 /** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
 export function offerLeftLine(left) {
     if (!left) return '';
+    if (left.stepUp) return fillLine('stepUp', { machine: left.stepUp });
     if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
     return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
 }
@@ -201,21 +209,40 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
         if (act === 'locked') return 'Needs an account with access. It opens from that account\u2019s desktop.';
         return `Next: look at ${name}.`;
     }
-    if (block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const findings = rowFindings(row);
+    // Signed in where looking round is offered: the look and what it found come before a scan from outside
+    const look = view?.looks?.[row.id];
+    const inside = look && (!look.done || look.unread?.length || findings.some(f => f.local === true && f.status !== 'false'));
+    if (!inside && block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const worked = findings.find(f => workedOn(view, f, workedBy));
     if (row.kind === 'pc' && hostAction(row) === 'sign-in' && badgeOf(row, block, workedBy, view) === 'signin') {
         return 'Next: you have a sign-in to use here, so press Sign in.';
     }
-    if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) return 'Next: you are in. Press Open to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) {
+        // A settings file that has been read gave a sign-in, not access: the session held is still the ordinary one
+        const ordinary = !isTechniqueSession(row.session) && row.session?.access !== 'admin';
+        if (ordinary && findings.some(f => f.local === true && Array.isArray(f.lines) && workedOn(view, f, workedBy))) {
+            return 'Next: the file holds an admin sign-in. Use it on this machine.';
+        }
+        return 'Next: you are in. Press Open to look around.';
+    }
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy));
     // Compromised already. The view doesn't know what an open one leads to, so this calls it neither needed nor optional
     if (open.length && worked) return 'Next: try what is still open here, or choose another machine.';
+    // A mistake on the machine itself: the goal, not the steps (the steps are on the finding)
+    if (open.length && techniqueList(view).length && open.every(f => f.local === true) && row.session?.access !== 'admin') {
+        return `Next: become the administrator of ${name}.`;
+    }
     if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
     if (unlooked) return `Next: look for vulnerabilities on ${unlooked.label || unlooked.name}.`;
-    if (row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'open') {
+        // `looks` holds the rows that draw "Look round" (only a mission with looking round has it)
+        if (look?.unread?.length) return 'Next: read the settings file, or press Open to use this machine.';
+        if (look && !look.done) return 'Next: press Look round to check this machine, or Open to use it.';
+        return 'Next: open the session to look around.';
+    }
     if (nothingListening(row)) return MAP_TEXT.nothingListening;
     if (row.kind === 'pc' && hostAction(row) === 'sign-in') return 'Next: sign in, if you have an account for it.';
     return 'Nothing more to do here. Choose another machine.';
@@ -458,7 +485,7 @@ export class MapRenderer extends PanelsRenderer {
             this.selectedTechnique = this.selectedTechnique === cardId ? null : cardId;
         }
         this.redraw();
-        if (hit) this.showStep(this.findingElement(hit.finding.alias));
+        if (hit) this.showPicked(hit.finding.alias, cardId);
         return true;
     }
 
@@ -588,23 +615,27 @@ export class MapRenderer extends PanelsRenderer {
         if (!a) return none;
         // A role whose assistant works on people only: why there is no button, where it would be
         if (!worksOnMachines(a)) return offered ? { button: '', lines: `<span class="nv-hail-status">${escapeHtml(fillLine('onlyPeople', { name: a.name }))}</span>` } : none;
-        const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
+        let h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        // A cast's "I need one you've tested" goes once the player has tested one
+        if (h?.needsTest && offer && !offer.needsTest) h = null;
+        // Held, with a mistake found there and no attack for it: why there is no button, where it would be
+        const noAttack = offer?.noAttack === true ? fillLine('alreadyNoAttack', { machine: machineName(row) }) : '';
         if (offer && !offer.offer) offered = false;
-        const owes = owesLooking(a, row.id, seen?.row || row);
+        const owes = owesLooking(a, row.id, seen?.row || row, seen?.view || this.view, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown });
         const paid = canStart(a.tokens, { looking: owes });
         // The figure is the question's own (runPrice), shown only when it is below the balance
         const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
         const most = price && price.most < price.left ? price.most : '';
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
+        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : noAttack));
         const helpId = `nv-hail-help-${this._panelSeq}`;
-        const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
+        const lines = (status ? `<span class="nv-hail-status"${h ? ' data-hail-result' : ''}>${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
             + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
                 + `<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false" aria-controls="${helpId}-about">?</button>`
@@ -791,6 +822,8 @@ export class MapRenderer extends PanelsRenderer {
                     <div class="network-view-notice">${escapeHtml(notice || '')}</div>
                 </div>
             </div>`;
+        // The words in "This machine" go in first: put in afterwards, they would push the panel from its place
+        this.fillLocal();
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
         this.showNewNets(blocks);
         this.paintBolts();
@@ -907,6 +940,86 @@ export class MapRenderer extends PanelsRenderer {
         const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4 - this.headRoom();
         box.scrollTop = Math.max(0, top);
         return true;
+    }
+
+    /**
+     * An attack just picked is shown whole above the Run bar, which covers the foot of the panel. Nothing
+     * moves when it already is; otherwise its weak spot goes to the top, then down as far as the attack needs.
+     */
+    showPicked(alias, cardId) {
+        const finding = this.findingElement(alias);
+        const item = [...(finding?.querySelectorAll?.('[data-technique]') || [])].find(li => li.dataset.technique === cardId);
+        const box = this.game?.querySelector?.('.nv-target');
+        if (!box || typeof item?.getBoundingClientRect !== 'function') return this.showStep(finding);
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        // The browser's own scrolling (keyboard focus) keeps clear of the bar too
+        if (bar && box.style) box.style.scrollPaddingBottom = `${Math.ceil(bar.getBoundingClientRect().height)}px`;
+        const ceil = () => box.getBoundingClientRect().top + this.headRoom();
+        const floor = () => (bar || box).getBoundingClientRect()[bar ? 'top' : 'bottom'];
+        const was = item.getBoundingClientRect();
+        if (was.height > 0 && was.top >= ceil() && was.bottom <= floor()) return true;
+        this.showStep(finding);
+        const at = item.getBoundingClientRect();
+        const under = at.bottom + 4 - floor();
+        // Too tall for the room (a short phone): its top, with the button, is what shows
+        if (under > 0) box.scrollTop += Math.max(0, Math.min(under, at.top - ceil()));
+        return true;
+    }
+
+    /** What "Read the file" found, at the top of the panel. */
+    showRead(hostId) { return hostId === this.chosen && this.showStep(this.readElement(hostId)); }
+
+    /** What "Look round" listed, at the top of the panel. Nothing moves once another machine is chosen. */
+    showLooked(hostId) { return hostId === this.chosen && this.showStep(this.lookedElement(hostId)); }
+
+    /** The vulnerability a Test found, at the top of the panel: nothing moves if it is all in view, or another machine is chosen. */
+    showFinding(id) {
+        const hit = findFinding(this.view, id);
+        const el = hit?.row.id === this.chosen ? this.findingElement(hit.finding.alias) : null;
+        return !!el && !this.inClear(el) && this.showStep(el);
+    }
+
+    /** After a harmless Test: up by as much as its answer is cut off below, and never past the item's first line. */
+    showAnswer(hostId, key) {
+        const el = hostId === this.chosen ? this.lookItemElement(hostId, key) : null;
+        const box = this.game?.querySelector?.('.nv-target');
+        if (!el || !box || this.inClear(el)) return false;
+        const at = el.getBoundingClientRect();
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const view = box.getBoundingClientRect();
+        const under = at.bottom + 4 - (bar ? Math.min(bar.getBoundingClientRect().top, view.bottom) : view.bottom);
+        const move = Math.min(under, at.top - view.top - this.headRoom());
+        if (move > 0) box.scrollTop += move;
+        return move > 0;
+    }
+
+    /**
+     * After a Test or Read by keyboard, once what it found is in view: back down by just enough to show the control
+     * that now has the focus, if that is above the view and what was found still fits whole.
+     */
+    showPlace(hostId, key, found) {
+        const el = hostId !== this.chosen ? null
+            : (found && this.findingElement(findFinding(this.view, found)?.finding.alias)) || this.lookItemElement(hostId, key) || this.readElement(hostId);
+        const box = this.game?.querySelector?.('.nv-target');
+        const at = document.activeElement;
+        if (!el || !box?.contains(at)) return false;
+        const view = box.getBoundingClientRect();
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const floor = bar ? Math.min(bar.getBoundingClientRect().top, view.bottom) : view.bottom;
+        const by = view.top + this.headRoom() + 4 - at.getBoundingClientRect().top;
+        if (!(by > 0) || el.getBoundingClientRect().bottom + by > floor) return false;
+        box.scrollTop -= by;
+        return true;
+    }
+
+    /** Whether all of an element is in the panel's view, clear of its stuck head and the Run bar. */
+    inClear(el) {
+        const box = this.game?.querySelector?.('.nv-target')?.getBoundingClientRect?.();
+        const at = el.getBoundingClientRect?.();
+        if (!box || !at || !(at.height > 0)) return false;
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const floor = bar ? Math.min(bar.getBoundingClientRect().top, box.bottom) : box.bottom;
+        return at.top >= box.top + this.headRoom() && at.bottom <= floor;
     }
 
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
@@ -1030,7 +1143,9 @@ export class MapRenderer extends PanelsRenderer {
         const sub = row.kind === 'pc' ? (row.name || '') : (row.host ? `on ${row.host}` : (this.kindLabels[row.kind] || ''));
         const badge = m.down ? 'off' : badgeOf(row, m.block, this.scene?.workedBy, this.view);
         const ds = downState(row, { inDownBlock: m.down });
-        const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${BADGES[badge]}</span>` : '';
+        // Compromised as admin says so where the assistant can step up: other missions' maps keep their word
+        const word = badge === 'in' && this.scene?.assistant && accessTag(row.session) ? ADMIN_BADGE : BADGES[badge];
+        const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${word}</span>` : '';
         const busy = this.isPending('scan', row.id);
         const picture = badge === 'in' ? this.ownedPictureHtml(row, 'aria-hidden="true"')
             : `<span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span>`;
@@ -1105,6 +1220,8 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Whether a weak spot still lists attacks to pick: not false or fixed, and not already worked. */
     offersAttacks(row, f) {
+        // A found settings file has no Test or Run: its text is the whole of it
+        if (f.local === true && Array.isArray(f.lines)) return false;
         if (!canTryOn(this.view, row, f)) return false;
         const worked = workedOn(this.view, f, this.scene?.workedBy);
         return !worked || (worked.grant === 'session' && !isTechniqueSession(row.session));
@@ -1140,7 +1257,7 @@ export class MapRenderer extends PanelsRenderer {
                 + `${this.cardArtHtml(t)}<span class="nv-attack-name">${escapeHtml(t.name)}</span>${fit ? ` <span class="nv-attack-fit">${mark}</span>` : ''}</button>`
                 + (t.summary ? `<span class="nv-attack-summary">${escapeHtml(t.summary)}</span>` : '')
                 + (noItem ? `<span class="nv-attack-why">${MAP_TEXT.noItem}</span>` : '')
-                + this.workedHtml(t.id, row.id)
+                + this.workedHtml(t.id, f)
                 + progress(t.id)
                 + '</li>';
         }).join('');
@@ -1162,7 +1279,7 @@ export class MapRenderer extends PanelsRenderer {
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${matches ? MAP_TEXT.attacks : f.local === true ? MAP_TEXT.attacksForMachine : MAP_TEXT.attacksForService}</p>${failed}${missing}`
             + `<ul class="nv-attack-list">${items}</ul>${moreBtn}${none}${hintBtn}</div>`;
     }
 
@@ -1208,7 +1325,9 @@ export class MapRenderer extends PanelsRenderer {
         const ready = !!mine && !!card && !phase && !pending;
         const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
         const machine = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
-        const line = mine && card ? `${card.name} on ${machine} (${mine.finding.alias ?? ''})` : MAP_TEXT.pickAttack;
+        // With two to choose between, the one this Run is for is said in its own words
+        const which = mine && findings.length > 1 ? `: ${findingSummary(mine.finding)}` : '';
+        const line = mine && card ? `${card.name} on ${machine}${which}` : MAP_TEXT.pickAttack;
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
         return `<div class="nv-runbar"${hook}${phase ? ' aria-busy="true"' : ''}>`

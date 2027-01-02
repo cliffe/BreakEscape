@@ -1,0 +1,13 @@
+{
+  "key": "f74c89078accd596c85b284beee7e414",
+  "npc": "dev",
+  "text": "Try the gear chest on the open deck. That's where I last saw it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:52:52Z"
+}

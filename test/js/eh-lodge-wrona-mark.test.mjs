@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const JSON_TEXT = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_wrona.json'), 'utf8').replace(/^\uFEFF/, '');
 const LIVE = 'You keep your tablet PIN on a card in its case.';
-const LOCKED = 'About something you found';
+const LOCKED = 'Raise a clue you found';
 const NEEDS = 'needs:tc_mark_ded_l_wrona';
 
 let failed = 0;
