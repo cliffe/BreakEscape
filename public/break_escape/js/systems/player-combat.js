@@ -274,9 +274,14 @@ export class PlayerCombat {
       const reach = COMBAT_CONFIG.player.punchRange + 32;
       // Beside a calm foe but facing away: this press only turns the player, so nobody is hit by a stray one. The next press throws.
       // Not for the tutorial's practice punch: it reaches nobody calm, and must be thrown to count.
-      if (!this.faceNearestHostile(reach) && !queued && !practisingAttack() && (Date.now() - (this.calmTurnAt || 0) < CALM_FACE_SETTLE_MS || this.faceCalmFoe(reach))) {
-        this.dropQueuedPress();
-        return false;
+      if (!this.faceNearestHostile(reach) && !queued && !practisingAttack()) {
+        const settling = Date.now() - (this.calmTurnAt || 0) < CALM_FACE_SETTLE_MS;
+        const turned = !settling && this.faceCalmFoe(reach);
+        if (turned) this.cueTurned();
+        if (settling || turned) {
+          this.dropQueuedPress();
+          return false;
+        }
       }
     }
 
@@ -576,6 +581,20 @@ export class PlayerCombat {
       }
     }
     return out;
+  }
+
+  /**
+   * The press only turned the player to the calm foe beside them: say so, at most once every FACING_AWAY_GAP_MS.
+   * cueFacingAway does not follow it within that gap, so the two never stack that way round. Only words.
+   */
+  cueTurned() {
+    const now = Date.now();
+    const { player } = window;
+    // Its own gap: a recent "Turn to face them" must not leave this turn without words
+    if (now - (this.turnedCueAt || 0) < FACING_AWAY_GAP_MS) return;
+    this.turnedCueAt = now;
+    this.facingAwayAt = now; // and that one does not follow straight after
+    window.damageNumbers?.show?.(player.x, player.y - 40, 'Facing them. Press again', 'blocked');
   }
 
   /** True when a punch thrown the way the player faces now would reach an NPC or a chair it can kick. */
