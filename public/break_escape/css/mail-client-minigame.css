@@ -1132,6 +1132,8 @@
     /* At most three lines of the line, so the buttons' rows and some parts keep their room */
     .mail-client.mail-client--mythos .ob-mythos .ob-mythos-line { line-height: 18px; max-height: 54px; }
 }
+/* "More below" has a row of its own under the parts, so it covers none of their text. */
+.mail-client .ob-mythos .ob-mythos-more { grid-area: auto; grid-column: 1 / -1; justify-self: end; }
 /* The run is over and the strip is open (.ob-mythos--over, not folded): the finished line is shown whole, and
    the strip scrolls as one, line and parts together. */
 .mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) {
@@ -1143,6 +1145,27 @@
 }
 .mail-client.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-line { max-height: none; overflow: visible; }
 .mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-parts { overflow: visible; }
+/* Scrolled, the mark is a row held at the strip's foot (its own backing, no text showing beside it); --cut
+   leaves that row free under the last part. */
+.mail-client .ob-mythos.ob-mythos--over.ob-mythos--cut:not(.ob-mythos--folded) { padding-bottom: 0; }
+.mail-client .ob-mythos.ob-mythos--over.ob-mythos--cut:not(.ob-mythos--folded) .ob-mythos-parts { padding-bottom: 20px; }
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-more {
+    grid-row: 1 / -1;
+    position: sticky;
+    bottom: 0;
+    align-self: end;
+    z-index: 1;
+}
+.mail-client .ob-mythos.ob-mythos--over:not(.ob-mythos--folded) .ob-mythos-more::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 100vw;
+    background: var(--ui-panel, #1b2133);
+}
+
 /* Folded (mythos-people.js buildStrip, after the run on a short screen): one row of name, the line cut to one
    line, tokens and Details; the parts are one press away. The line keeps its whole text for screen readers. */
 .mail-client.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 56px; }
