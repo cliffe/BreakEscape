@@ -79,7 +79,7 @@ v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth
 # The five and Kit keep to the bridge, mess and open deck.
 v_away = { 'needsAvoidRooms' => %w[engine_room basin square lab_hut door_steps run_deck brig] }
 # x, y is where their feet go at the post. levels: need => starting level. faster: need => decayPerMin, where it differs.
-# min_home: seconds at the post between trips (Marcus has five needs, so he stays longer each time).
+# min_home: seconds at the post between trips (Marcus has five needs and Ingrid a long sit-down, so they stay longer).
 v_habits = lambda do |room, x, y, levels, faster = {}, min_home = 30|
   { 'needs' => levels.to_h { |n, level|
       [n, { 'initial' => level, 'decayPerMin' => faster.fetch(n, v_rates.fetch(n)[0]), 'urgentAt' => v_rates.fetch(n)[1],
@@ -1326,8 +1326,10 @@ v_objs = {
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
                v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1]))
       # RF3 R2: Ingrid leaves it signed in every time she leaves her post (the same in every game); it locks itself
-      # 90 s after she goes. Her record carries the line as she goes (every trip) and the one as she comes back.
-      .merge('workstation' => true, 'owner' => 'solheim', 'lockChance' => 0, 'autoLockSeconds' => 90),
+      # 75 s after she goes, or after the last time the player opens it. Long enough that a tea or air trip never locks
+      # it, short enough that a look part way through her sit-down still leaves time for the lock before she's back.
+      # Her record carries the line as she goes (every trip) and the one as she comes back.
+      .merge('workstation' => true, 'owner' => 'solheim', 'lockChance' => 0, 'autoLockSeconds' => 75),
     # CR3C: the camera recorder, on the deck by the left wall, below the muster panel and above the spares drawer: out of
     # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
     # reached over the Wi-Fi.
@@ -1456,11 +1458,12 @@ v_objs = {
                 'private' => true, 'owner' => 'brooks' }.merge(v_use.call(['online'], 80, 20, 1, [0, 1])), 11.0, 1.6),
     # Seats on the left table's south bench (eh03e_mess_bench_as, 116x21 at 3.69, bottom 6.16): one spot over each of its
     # three places (bench x + 20, 58, 96 px). Used from the south, so the resting person stands in the gangway behind the
-    # bench and sits facing north, towards the table. A sit-down lasts longer than the bridge PC's idle lock, so the
-    # screen Ingrid left open locks behind her; her tea and air trips are shorter than the lock.
-    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 105, 1, [0, 1])),
-    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 105, 1, [0, 1])),
-    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 105, 1, [0, 1])),
+    # bench and sits facing north, towards the table. A sit-down lasts over twice the bridge PC's idle lock, so the
+    # screen Ingrid left open locks behind her even if somebody looks at it halfway through (a look starts the lock's
+    # clock again); her tea and air trips are shorter than the lock.
+    v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 150, 1, [0, 1])),
+    v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 150, 1, [0, 1])),
+    v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 150, 1, [0, 1])),
     v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected. A built-in keyboard. Nothing plugged into it.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
@@ -1716,7 +1719,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }, { 'rest' => 6 })))) %>,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }, { 'rest' => 6 }, 45)))) %>,
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },

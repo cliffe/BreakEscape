@@ -41,7 +41,7 @@ const rate = (id, need) => ({
 // home: room, x, y of the feet; the NPC's own position (spawn) is one tile above, unless spawn says otherwise.
 // levels: starting levels. online: the two who sign in to the crew Wi-Fi.
 const PEOPLE = {
-    solheim: { home: ['bridge', 4.95, 3.7], levels: { tea: 84, fresh_air: 60, rest: 80, log: 70 } },
+    solheim: { home: ['bridge', 4.95, 3.7], minHomeS: 45, levels: { tea: 84, fresh_air: 60, rest: 80, log: 70 } },
     ito: { home: ['bridge', 7.4, 5.5], levels: { tea: 72, fresh_air: 84, rest: 80 } },
     brooks: { home: ['mess', 13.5, 4.8], levels: { tea: 60, fresh_air: 52, rest: 80, online: 73 } },
     // Marcus starts three tiles east of his laptop, so the player sees him walk to it.
