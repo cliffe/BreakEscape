@@ -90,7 +90,8 @@ const measure = (page, card) => page.evaluate(({ PC, card }) => {
     const bar = panel.querySelector('.nv-runbar').getBoundingClientRect();
     const at = item.getBoundingClientRect();
     const look = panel.querySelector('[data-action="look-round"]');
-    const read = panel.querySelector('[data-action="read-settings"]');
+    // One button for the settings files, or one on each thing the look listed
+    const read = [...panel.querySelectorAll('.network-local [data-action="read-settings"], .network-local [data-action="look-test"]')].pop();
     return { top: at.top, bottom: at.bottom, ceil: box.getBoundingClientRect().top + window.view.renderer.headRoom(), floor: bar.top,
         buttonTop: button.top, buttonBottom: button.bottom, scroll: box.scrollTop, picked: window.view.renderer.selectedTechnique,
         lookAbove: look?.getBoundingClientRect().bottom <= at.top, readAbove: read?.getBoundingClientRect().bottom <= at.top };
