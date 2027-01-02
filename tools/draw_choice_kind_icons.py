@@ -8,6 +8,8 @@ Kinds and their icons (js/minigames/helpers/choice-kinds.js):
   show    choice-show.png     (drawn here: a hand holding out a paper)
   accuse  choice-accuse.png   (drawn here: a finger pointing at a figure)
   tech    pc-desktop.png      (existing; shown as "Device")
+  quest   kind-quest.png      (drawn here: an hourglass; also the task list and the casebook)
+  favour  kind-favour.png     (drawn here: an open hand, palm out; the same places)
   say     choice-say.png      (drawn here: a speech bubble; talk.png is 21x18, not 16x16)
   leave   pc-sign-out.png     (existing)
 
@@ -143,6 +145,62 @@ ICONS = {
             'ooo....ooooooooo',
             '................',
             '................',
+        ],
+    },
+    # an hourglass, half run: a quest
+    'kind-quest': {
+        'palette': {
+            'o': OUTLINE,
+            'w': (150, 95, 50, 255),
+            'd': (105, 62, 35, 255),
+            'g': (205, 228, 240, 255),
+            's': (245, 200, 80, 255),
+            'k': (205, 150, 45, 255),
+        },
+        'rows': [
+            '..oooooooooooo..',
+            '..owwwwwwwwwwo..',
+            '..oooooooooooo..',
+            '...oggggggggo...',
+            '...osssssssko...',
+            '...osssssssko...',
+            '....osssssko....',
+            '.....osssko.....',
+            '......osko......',
+            '.....oggsgo.....',
+            '....ogggsggo....',
+            '...ogggssgggo...',
+            '...ogssssssko...',
+            '..oooooooooooo..',
+            '..oddddddddddo..',
+            '..oooooooooooo..',
+        ],
+    },
+    # an open hand, palm out, four fingers and a thumb: a favour
+    'kind-favour': {
+        'palette': {
+            'o': OUTLINE,
+            's': SKIN,
+            'k': SKIN_SHADE,
+            'b': (70, 110, 170, 255),
+        },
+        'rows': [
+            '.......ooo......',
+            '....oooosoooo...',
+            '...osososososo..',
+            '...osososososo..',
+            '...osososososo..',
+            '...osososososoo.',
+            'oo.ososososososo',
+            'osoosssssssssoso',
+            'ossossssssssssso',
+            'osssssssskssssko',
+            '.ossssskkssssko.',
+            '..osssskssssko..',
+            '...osssssskko...',
+            '....oooooooo....',
+            '....obbbbbbo....',
+            '....oooooooo....',
         ],
     },
     # a speech bubble with three dots: plain talk

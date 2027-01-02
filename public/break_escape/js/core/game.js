@@ -91,6 +91,7 @@ import '../systems/mail-runner.js';  // Registers the ink-job runner on the mail
 import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  // HUD/bark for delivered mail (P1-F)
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
 import { installScenarioTriggers } from '../systems/scenario-triggers.js';  // Top-level `triggers` (deduction plan 5.2); null without the array
+import { installInfluenceNotice } from '../ui/influence-notice.js';  // Topic clues: "+1 Influence: Colin"
 import { installDeductionRuntime } from '../systems/deduction-runtime.js';  // The deduction runtime (plan 5.5); null without social.deduction
 import { installDoomBar } from '../systems/doom-bar.js';  // The doom bar's runtime (doom design 5); null without a top-level doom block
 import { chosenPlayerSprite, playerTalkPath } from '../utils/player-avatar.js';  // aw9: the chosen avatar wins, the portrait follows
@@ -2417,6 +2418,7 @@ export async function create() {
     try {
         installScenarioTriggers({ scenario: gameScenario, dispatcher: window.eventDispatcher, applyActions: (...a) => window.applyActions?.(...a) });
         installDeductionRuntime({ scenario: gameScenario, dispatcher: window.eventDispatcher });
+        if (gameScenario?.social?.deduction?.topicClues?.influence) installInfluenceNotice({ dispatcher: window.eventDispatcher });
     } catch (error) {
         console.error('Failed to install scenario triggers or the deduction runtime:', error);
     }

@@ -7,6 +7,7 @@
  * 
  * @module objectives-panel
  */
+import { jobKind } from '../minigames/helpers/choice-kinds.js';
 import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase, taskRewardText, aimNoLongerNeeded, KO_LOST_PHRASE } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
@@ -803,7 +804,10 @@ export class ObjectivesPanel {
         const requiredMark = markedIds.has(task.taskId)
           ? '<span class="task-required-mark" aria-label="required">!</span>' : '';
         
-        const title = `<span class="task-title">${this.escapeHtml(this._taskTitle(task))}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}${rewardLine ? `<span class="task-reward-line">${this.escapeHtml(rewardLine)}</span>` : ''}</span>`;
+        // task.kind (opt-in): a person's quest and a favour for them are told apart by icon
+        const job = jobKind(task.kind);
+        const jobIcon = job ? `<img class="task-kind-icon" src="${job.icon}" alt="${job.label}:" title="${job.hint}" width="16" height="16" draggable="false">` : '';
+        const title = `<span class="task-title">${jobIcon}${this.escapeHtml(this._taskTitle(task))}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}${rewardLine ? `<span class="task-reward-line">${this.escapeHtml(rewardLine)}</span>` : ''}</span>`;
         // A tag shares a wrapping box with the title, so it drops under it rather than squeezing it
         const body = skippedLabel ? `<span class="task-body">${title}${skippedLabel}</span>` : title;
 

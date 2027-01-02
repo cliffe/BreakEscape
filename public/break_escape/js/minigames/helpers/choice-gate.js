@@ -17,12 +17,13 @@
  * A menu with neither tag renders exactly as before: callers check `choicesNeedGate` first.
  *
  * Pure apart from the small DOM helpers at the end, which only touch the elements they are given.
- * Imports only the strings table, so node tests and the harness copy lists stay small.
+ * Imports only the strings table and influence-view.js (which imports the same table), so node tests and the harness copy lists stay small.
  *
  * @module choice-gate
  */
 
 import { deductionStrings, fillString } from '../../systems/deduction-strings.js';
+import { influenceFor, costOf, shortLine } from './influence-view.js';
 
 // Copied from systems/social-intel.js (INTEL_PREFIX), not imported: that module pulls in global-writer.
 export const INTEL_PREFIX = 'se_intel_';
@@ -41,6 +42,7 @@ export const localAsked = new Set();
 
 /** Server refusal reason (POST ask / break-in) to its strings key. */
 export const REFUSAL_KEYS = Object.freeze({
+    influence: 'influenceNeeds',
     no_opener: 'askNoOpener',
     cap_reached: 'askCap',
     out_of_reach: 'askOutOfReach',
@@ -123,6 +125,20 @@ function heardTalkOnly(about, { heard, intelFacts, globals, book }) {
     return talk;
 }
 
+/**
+ * Why the player cannot afford a question to this speaker about `about`, or '' when they can (or the mission
+ * has no influence). With no `about`: the cheapest question left, for the "Ask about..." row itself.
+ */
+export function influenceShort(ctx, about = null) {
+    const inf = influenceFor(ctx?.view, ctx?.speaker);
+    if (!inf) return '';
+    const people = about ? [about] : (ctx.suspects || []).filter((s) => topicsLeftFor(ctx, s).length > 0);
+    if (!people.length) return '';
+    const cost = Math.min(...people.map((s) => costOf(inf, ctx.speaker, s)));
+    if (inf.have >= cost) return '';
+    return shortLine(inf, cost, ctx.names?.[ctx.speaker] || ctx.speaker, ctx.strings || deductionStrings());
+}
+
 /** The greyed "Ask about..." line for a speaker with no opener, on the button and on a refusal alike. */
 function noOpenerLine(ctx) {
     const S = ctx.strings;
@@ -135,6 +151,7 @@ export function refusalText(reason, ctx) {
     const S = ctx?.strings || deductionStrings();
     const key = REFUSAL_KEYS[reason];
     if (!key) return '';
+    if (reason === 'influence') return influenceShort({ ...ctx, strings: S }, ctx?.about || null) || S.askFailed;
     if (reason === 'no_opener' && ctx?.speaker) return noOpenerLine({ ...ctx, strings: S });
     return fillString(S[key], { name: ctx?.speaker ? (ctx.names?.[ctx.speaker] || ctx.speaker) : 'them' });
 }
@@ -156,6 +173,11 @@ export function gateOf(tags, ctx) {
     if (!ctx || !ctx.view || !ctx.speaker) return null;
     if (!anyoneLeftToAsk(ctx)) return { hidden: true };
     const v = ctx.view;
+    // Influence replaces both the opener and the cap: it alone says who will talk, and how much
+    if (influenceFor(v, ctx.speaker)) {
+        const short = influenceShort({ ...ctx, strings: S });
+        return short ? { reason: short, inline: true } : { askAbout: true };
+    }
     // The view's openers are built once at load; the server's tc_open_<s> rides every answer that earns a clue, so a
     // clue found since the load opens the talk at once (live fault 1: greyed until a reload)
     const openNow = ctx.globals?.[`tc_open_${ctx.speaker}`] === true;
@@ -254,6 +276,18 @@ export function applyGate(button, gate) {
         // other choices
         if (gate.inline) button.dataset.reason = gate.reason;
     }
+}
+
+/**
+ * Gate the choices on screen again, for a change that came in after they were drawn (a moment's answer, a clue).
+ * `tags` is the rendered set's tags, by index; null for a set with nothing to gate. Returns the new gates, or null.
+ */
+export function regate(box, tags, npcId) {
+    if (!box || !Array.isArray(tags)) return null;
+    const ctx = gateContextFor(npcId);
+    const gates = tags.map((t) => gateOf(t, ctx));
+    for (const button of box.querySelectorAll('button[data-index]')) applyGate(button, gates[Number(button.dataset.index)]);
+    return gates;
 }
 
 /**

@@ -60,11 +60,17 @@ export function askLeft({ speaker, suspects, asked, tiles, known }) {
 // draws a plain back arrow (choice-kinds.js).
 const backItem = (strings) => ({ text: (strings && strings.askBack) || DEFAULT_STRINGS.askBack, tags: ['kind:back'], ask: { kind: 'back' } });
 
+/** An item the player cannot afford carries its reason as `gate`: the chats grey it, and a pick does nothing. */
+const gated = (about, shortFor, item) => {
+    const reason = typeof shortFor === 'function' ? shortFor(about) : '';
+    return reason ? { ...item, gate: { reason, inline: true } } : item;
+};
+
 /** The Who level. `names` maps a suspect id to the name shown. */
-export function askWho({ speaker, suspects, names, asked, strings, tiles, known }) {
+export function askWho({ speaker, suspects, names, asked, strings, tiles, known, shortFor }) {
     const S = { ...DEFAULT_STRINGS, ...(strings || {}) };
     const people = (suspects || []).filter((about) => topicsLeft({ speaker, about, asked, tiles, known }).length > 0);
-    const items = people.map((about) => ({
+    const items = people.map((about) => gated(about, shortFor, {
         text: about === speaker ? S.askYourself : ((names && names[about]) || about),
         tags: ['kind:ask'],
         ask: { kind: 'person', about }
@@ -84,8 +90,9 @@ export function questionFor({ speaker, about, topic, names, questions }) {
 }
 
 /** The Topic level for one person. */
-export function askTopics({ speaker, about, names, asked, questions, strings, tiles, known }) {
-    const items = topicsLeft({ speaker, about, asked, tiles, known }).map((topic) => ({
+export function askTopics({ speaker, about, names, asked, questions, strings, tiles, known, shortFor, costFor }) {
+    const items = topicsLeft({ speaker, about, asked, tiles, known }).map((topic) => gated(about, shortFor, {
+        ...(typeof costFor === 'function' && costFor(about) ? { cost: costFor(about) } : {}),
         text: questionFor({ speaker, about, topic, names, questions }),
         tags: ['kind:ask'],
         ask: { kind: 'topic', about, topic }
@@ -110,7 +117,7 @@ export class AskMenu {
 
     _args() {
         const c = this.ctx() || {};
-        return { speaker: this.speaker, suspects: c.suspects || [], names: c.names || {}, asked: askedSet(c.asked), questions: c.questions, strings: c.strings, tiles: c.tiles, known: c.known, capReached: !!c.capReached };
+        return { speaker: this.speaker, suspects: c.suspects || [], names: c.names || {}, asked: askedSet(c.asked), questions: c.questions, strings: c.strings, tiles: c.tiles, known: c.known, shortFor: c.shortFor, costFor: c.costFor, capReached: !!c.capReached };
     }
 
     /** The items of the current level ([] when closed). */
@@ -140,7 +147,7 @@ export class AskMenu {
      */
     choose(i) {
         const item = this.items()[i];
-        if (!item) return { type: 'none' };
+        if (!item || item.gate) return { type: 'none' };
         if (item.ask.kind === 'back') {
             if (this.level.kind === 'topic') { this.level = { kind: 'who' }; return { type: 'level' }; }
             this.level = null;
@@ -153,11 +160,11 @@ export class AskMenu {
         return { type: 'ask', speaker: this.speaker, about: item.ask.about, topic: item.ask.topic, question: item.text };
     }
 
-    /** After an answer: that person's Topic level if anything is left, else Who if anyone is left, else the hub. */
+    /** After an answer: that person's Topic level if anything is left that can be afforded, else Who if anyone is left, else the hub. */
     afterAnswer(about) {
         const a = this._args();
         if (a.capReached) { this.level = null; return { type: 'hub' }; }
-        if (topicsLeft({ ...a, about }).length > 0) { this.level = { kind: 'topic', about }; return { type: 'level' }; }
+        if (topicsLeft({ ...a, about }).length > 0 && !a.shortFor?.(about)) { this.level = { kind: 'topic', about }; return { type: 'level' }; }
         if (askLeft(a)) { this.level = { kind: 'who' }; return { type: 'level' }; }
         this.level = null;
         return { type: 'hub' };

@@ -309,6 +309,15 @@
   margin-top: 2px;
 }
 
+/* A quest's or a favour's icon before the title (task.kind) */
+.task-kind-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: text-bottom;
+  image-rendering: pixelated;
+}
+
 .task-completed .task-icon {
   color: #4ade80;
 }

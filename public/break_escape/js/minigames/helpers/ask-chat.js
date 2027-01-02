@@ -26,7 +26,8 @@
  * reach from where the player stands (ENGINE_REVIEW_R1_A major 2).
  */
 import { AskMenu, askKey, askNoted } from './ask-menu.js';
-import { gateContextFor, localAsked, refusalText } from './choice-gate.js';
+import { gateContextFor, influenceShort, localAsked, refusalText } from './choice-gate.js';
+import { influenceFor, costOf, costLine } from './influence-view.js';
 import { makeCasebookPeekButton } from '../../ui/casebook-peek.js';
 import { fillString } from '../../systems/deduction-strings.js';
 import { syncBeforeFetch } from '../../utils/sync-before-fetch.js';
@@ -37,8 +38,10 @@ export function askContextFor(npcId, win) {
     const c = gateContextFor(npcId, w);
     if (!c || !c.view || !c.speaker) return null;
     const v = c.view;
-    const cap = Number(v.askCap);
-    let capReached = false;
+    // With influence there is no cap: the number by the name says what is left, and each question its cost
+    const inf = influenceFor(v, c.speaker);
+    const cap = inf ? NaN : Number(v.askCap);
+    let capReached = !!inf && influenceShort(c) !== '';
     let leftLine = ''; // "Ash will answer 3 more." under the menu; '' with no cap or none left
     if (Number.isFinite(cap) && cap > 0) {
         // The count is derived from the asked keys (plan A 6.2); the view's askCount may lag a fresh answer
@@ -63,6 +66,8 @@ export function askContextFor(npcId, win) {
         tiles: v.tiles,
         known: v.known,
         capReached,
+        shortFor: inf ? (about) => influenceShort(c, about) : null,
+        costFor: inf ? (about) => costLine(costOf(inf, c.speaker, about), c.strings) : null,
         leftLine,
         gateCtx: c
     };
@@ -207,6 +212,6 @@ export class ChatAskMenu {
         const ctx = askContextFor(this.npcId, this._w());
         this._render(this.menu.items());
         this._showLeft();
-        this.io.nudge(refusalText(res?.reason, ctx?.gateCtx) || refusalText('request', ctx?.gateCtx));
+        this.io.nudge(refusalText(res?.reason, ctx?.gateCtx && { ...ctx.gateCtx, about: r.about }) || refusalText('request', ctx?.gateCtx));
     }
 }

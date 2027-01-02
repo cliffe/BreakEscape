@@ -1052,7 +1052,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         const named = !settled && !relicPlain && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim());
         const shown = !topicCase ? t : handed ? [true, true] : t;
         rows.push({
-            id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled,
+            id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled, kind: q.kind,
             want: topicCase && handed ? '' : relicPlain && relicItem ? fillString(Q.relicWant, { item: relicItem }) : typeof q.want === 'string' ? q.want : '', ticks: settled || relicPlain ? null : shown, sideTicks: !(topicCase && named), state, relic: relicPlain,
             outcomeLine: outcome,
             // strike lost steps whenever the row is shut (burned, accused, case over or closedBy); never a handed or

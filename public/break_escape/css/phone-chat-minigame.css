@@ -2903,6 +2903,33 @@
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
+/* A question's cost in influence (influence-view.js): drawn from the attribute, so the choice's text stays the question */
+.choice-button .choice-kind-text[data-cost]::after {
+    content: attr(data-cost);
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 2px solid currentColor;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+/* "Influence 2" beside the name, drawn so the element's text stays the name */
+.npc-name[data-influence]::after {
+    content: attr(data-influence);
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 2px solid currentColor;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    font-weight: normal;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
 /* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), with its reason
    on the button (VT323, smaller than the label; it wraps, never clipped); a hidden one stays in the DOM so the number labels keep their place. */
 .choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }

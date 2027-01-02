@@ -1865,9 +1865,9 @@ export class PersonChatMinigame extends MinigameScene {
             if (!this._askMenu.open()) {
                 // Nothing to show (the cap was reached since the hub was drawn): say so, stay on the hub
                 const { askContextFor } = await import('../helpers/ask-chat.js');
-                const { refusalText } = await import('../helpers/choice-gate.js');
+                const { refusalText, influenceShort } = await import('../helpers/choice-gate.js');
                 const ctx = askContextFor(this.npcId);
-                if (ctx?.capReached) this.ui.showChoiceNudge(refusalText('cap_reached', ctx.gateCtx));
+                if (ctx?.capReached) this.ui.showChoiceNudge(refusalText(influenceShort(ctx.gateCtx) ? 'influence' : 'cap_reached', ctx.gateCtx));
             }
         } catch (e) {
             console.error('❌ Ask about menu failed:', e);

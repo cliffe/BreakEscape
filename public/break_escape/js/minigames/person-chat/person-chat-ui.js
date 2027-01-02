@@ -14,7 +14,8 @@
 import PersonChatPortraits from './person-chat-portraits.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { menuHasKinds, fillKindButton } from '../helpers/choice-kinds.js';
-import { choicesNeedGate, gateContextFor, gateOf, applyGate, showNudge, showAskLeft } from '../helpers/choice-gate.js';
+import { choicesNeedGate, gateContextFor, gateOf, applyGate, regate, showNudge, showAskLeft } from '../helpers/choice-gate.js';
+import { labelFor, applyCost, syncInfluenceLabel } from '../helpers/influence-view.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { cameraViewFor, phonePortraitSize, PHONE_FRAME_PX } from './person-chat-camera.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
@@ -543,6 +544,8 @@ export default class PersonChatUI {
             // Update speaker styling
             this.elements.portraitSection.className = `person-chat-portrait-section speaker-${speakerType}`;
             this.elements.speakerName.className = `person-chat-speaker-name ${speakerType}-speaker`;
+            this._influenceShown = speakerType === 'npc' && (!characterId || characterId === 'npc' || characterId === this.npc?.id);
+            this.syncInfluence();
             
             // Reset portrait for new speaker
             this.updatePortraitForSpeaker(characterId, character);
@@ -746,6 +749,7 @@ export default class PersonChatUI {
         this.elements.choicesContainer.innerHTML = '';
         delete this.elements.choicesContainer.dataset.askMenu;
         this._gates = [];
+        this._gatedTags = null;
         
         if (!choices || choices.length === 0) {
             this.elements.choicesContainer.style.display = 'none';
@@ -764,6 +768,7 @@ export default class PersonChatUI {
         const withKinds = menuHasKinds(choices);
         // `#ask_about` and `#needs:` choices are greyed or hidden (choice-gate.js); a menu with neither renders as before
         const gateCtx = choicesNeedGate(choices) ? gateContextFor(this.npc?.id) : undefined;
+        this._gatedTags = gateCtx !== undefined ? choices.map((c) => c.tags) : null;
 
         // Create button for each choice (up to 9 choices can have number shortcuts)
         choices.forEach((choice, idx) => {
@@ -780,11 +785,15 @@ export default class PersonChatUI {
                 this._gates[idx] = gateOf(choice.tags, gateCtx);
                 applyGate(choiceButton, this._gates[idx]);
             }
+            // An Ask about row (ask-menu.js) brings its own: greyed when it costs more influence than is held, else its cost
+            if (choice.gate) applyGate(choiceButton, choice.gate);
+            else if (choice.cost) applyCost(choiceButton, choice.cost);
             
             this.elements.choicesContainer.appendChild(choiceButton);
         });
         // The ResizeObserver also catches this; a browser without one still gets the cue.
         this.updateScrollCue();
+        this.syncInfluence();
 
         console.log(`✅ Displayed ${choices.length} choices`);
     }
@@ -997,7 +1006,20 @@ export default class PersonChatUI {
         return this._chatInfluence;
     }
 
+    /** "Influence 2" beside the person's name, while the name on screen is theirs (influence-view.js). */
+    syncInfluence() {
+        syncInfluenceLabel(this.elements?.speakerName, this._influenceShown ? labelFor(gateContextFor(this.npc?.id)) : '');
+    }
+
+    /** Influence changed while the chat is open (ui/influence-notice.js): the number, and "Ask about..." greyed or not. */
+    refreshInfluence() {
+        this.syncInfluence();
+        this._gates = regate(this.elements?.choicesContainer, this._gatedTags, this.npc?.id) || this._gates;
+    }
+
     mountInfluenceBar(npcId) {
+        // One influence on screen: a person with the number to spend shows that, never the older bar as well
+        if (labelFor(gateContextFor(npcId))) return null;
         this.placeInfluenceHeader(false);   // a remount looks for its header above the speaker name
         const bar = this._social().mountBar(npcId);
         this.placeInfluenceHeader();

@@ -31,9 +31,22 @@ export const CHOICE_KINDS = Object.freeze({
     show:   Object.freeze({ label: 'Show',   icon: 'choice-show.png' }),
     accuse: Object.freeze({ label: 'Accuse', icon: 'choice-accuse.png' }),
     tech:   Object.freeze({ label: 'Device', icon: 'pc-desktop.png' }),
+    quest:  Object.freeze({ label: 'Quest',  icon: 'kind-quest.png' }),
+    favour: Object.freeze({ label: 'Favour', icon: 'kind-favour.png' }),
     say:    Object.freeze({ label: 'Say',    icon: 'choice-say.png' }),
     leave:  Object.freeze({ label: 'Leave',  icon: 'pc-sign-out.png' })
 });
+
+/** The two kinds of job a person can give, told apart by icon in the chats, the task list and the casebook. */
+export const JOB_KINDS = Object.freeze({
+    quest: Object.freeze({ icon: `${ICON_DIR}kind-quest.png`, label: 'Quest', hint: 'Quest: this could change things' }),
+    favour: Object.freeze({ icon: `${ICON_DIR}kind-favour.png`, label: 'Favour', hint: 'Favour: this raises their influence' })
+});
+
+/** The job a `kind` field names, or null for anything else (a task or quest with no kind draws no icon). */
+export function jobKind(kind) {
+    return typeof kind === 'string' && Object.prototype.hasOwnProperty.call(JOB_KINDS, kind) ? JOB_KINDS[kind] : null;
+}
 
 /** The kind names, in the order the guide lists them. */
 export const CHOICE_KIND_NAMES = Object.freeze(Object.keys(CHOICE_KINDS));

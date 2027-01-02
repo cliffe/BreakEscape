@@ -2342,9 +2342,9 @@ export class PhoneChatMinigame extends MinigameScene {
             this._askHub = (this.conversation?.engine?.story?.currentChoices || []).map((c, i) => ({ text: c.text, index: i, tags: c.tags }));
             if (!this._askMenu.open()) {
                 const { askContextFor } = await import('../helpers/ask-chat.js');
-                const { refusalText } = await import('../helpers/choice-gate.js');
+                const { refusalText, influenceShort } = await import('../helpers/choice-gate.js');
                 const ctx = askContextFor(this.currentNPCId);
-                if (ctx?.capReached) this.ui.showChoiceNudge(refusalText('cap_reached', ctx.gateCtx));
+                if (ctx?.capReached) this.ui.showChoiceNudge(refusalText(influenceShort(ctx.gateCtx) ? 'influence' : 'cap_reached', ctx.gateCtx));
             }
         } catch (e) {
             console.error('❌ Ask about menu failed:', e);

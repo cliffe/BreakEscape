@@ -19,8 +19,10 @@
 // player's job.
 
 import { fillString } from '../../systems/deduction-strings.js';
+import { topicCluesView } from '../helpers/choice-gate.js';
+import { favourDone, costLine } from '../helpers/influence-view.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
-import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch, SHORT_BOARD_QUERY } from './deduction-icon-view.js';
+import { jobIcon, pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch, SHORT_BOARD_QUERY } from './deduction-icon-view.js';
 import { bookRows, checkedText, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
 export { ledgerPlaces };
 
@@ -595,7 +597,13 @@ function personPage(book, ctx, msgs) {
     } else if (br.row.result) sec.appendChild(stripEl(br.row, br.row.result, ib, S, sx.name));
     // their errand's result line, as on the Quests page (topicClues cases only have one)
     const errand = ib.quests?.rows.find((r) => r.id === s);
-    if (errand && errand.outcomeLine) sec.appendChild(h('p', { class: 'ded-line ded-book-errand', text: errand.outcomeLine }));
+    if (errand && errand.outcomeLine) sec.appendChild(h('p', { class: 'ded-line ded-book-errand' }, jobIcon(errand.kind), h('span', { text: errand.outcomeLine })));
+    // a favour done for them: its own icon and the influence it gave, never worded as a clue
+    const favour = topicCase ? favourDone(topicCluesView(), s) : null;
+    if (favour !== null) {
+        sec.appendChild(h('p', { class: 'ded-line ded-book-errand ded-book-favour' }, jobIcon('favour'),
+            h('span', { text: [fillString(S.favourDone, { name: sx.name }), favour ? `+${costLine(favour, S)}.` : ''].filter(Boolean).join(' ') })));
+    }
     if (ib.earlyCaught.includes(s)) sec.appendChild(h('p', { class: 'ded-book-count ded-book-caught', text: S.stoppedOnProof }));
     const list = h('ul', { class: 'ded-book-clues' });
     // a topicClues case: a clue only heard takes the place of one "not yet known" card of its topic, as on the ledger row

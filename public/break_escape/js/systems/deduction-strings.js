@@ -64,7 +64,7 @@ export const OVERRIDABLE_KEYS = [
     // the casebook as a book (casebook: "book"): the clue text's lead words and clauses, the tabs and the page words
     'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookToKey', 'bookKeyBack', 'bookKeyOnLine', 'bookKeyOnLines', 'bookKeyOnNone', 'bookKeySaysNo', 'bookTabQuests', 'bookTabPerson',
     'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookUsualPlace', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
-    'bookCopyOne', 'bookCopiesMany', 'bookHaveOne', 'bookHaveMany', 'bookAtLeastOf', 'bookNotAtLeastOf', 'bookCountsKeyOnly', 'bookKeyCopies', 'bookToldSame', 'questInOrder', 'questNotInOrder', 'threatStopped', 'stayedNoProof', 'askCostLine', 'errandKnew', 'callOpen', 'askLeftMany', 'askLeftOne', 'questGateOutside', 'bookWrongShows', 'bookWrongShow',
+    'bookCopyOne', 'bookCopiesMany', 'bookHaveOne', 'bookHaveMany', 'bookAtLeastOf', 'bookNotAtLeastOf', 'bookCountsKeyOnly', 'bookKeyCopies', 'bookToldSame', 'questInOrder', 'questNotInOrder', 'threatStopped', 'stayedNoProof', 'askCostLine', 'errandKnew', 'callOpen', 'askLeftMany', 'askLeftOne', 'influenceHave', 'influenceCost', 'influenceNeeds', 'influenceWayFind', 'influenceWayFavour', 'influenceWayMoment', 'influenceWayNone', 'favourDone', 'questGateOutside', 'bookWrongShows', 'bookWrongShow',
     'bookCloseClue', 'bookNotYetAsk', 'bookMoreHeard', 'bookKeyGuilty', 'bookNotes',
     'bookTruthClear', 'bookSummaryNamed', 'bookSummaryWrong', 'bookSummaryClear',
     // the book's outcome page in a person's words: a why line that says no, a clue they did not have, and the heading over hearsay
@@ -343,6 +343,16 @@ const TABLE = {
     callOpen: 'The case file is ready for your final call.',
     askLeftMany: '<name> will answer <n> more.',
     askLeftOne: '<name> will answer one more.',
+    // influence (helpers/influence-view.js): held with a person, a question's cost, and what would raise it. The
+    // ways follow "You have 1." as one sentence: "Find something out about Colin, or do them a favour."
+    influenceHave: 'Influence <n>',
+    influenceCost: '<n> influence',
+    influenceNeeds: 'Needs <n> influence. You have <have>.',
+    influenceWayFind: 'find something out about <name>',
+    influenceWayFavour: 'do them a favour',
+    influenceWayMoment: 'win them over as you talk',
+    influenceWayNone: 'search, or ask somebody else',
+    favourDone: 'You did <name> a favour.',
     questGateOutside: 'Helped someone outside the <noun>: <n> of <k>. That opens the final call.',
     bookWrongShows: '<who> was wrong: <source> shows otherwise.',
     bookWrongShow: '<who> was wrong: <source> show otherwise.',

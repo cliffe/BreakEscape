@@ -196,6 +196,21 @@
     color: #4a9eff;
 }
 
+/* "Influence 2" beside the name (influence-view.js), drawn so the element's text stays the name */
+.person-chat-speaker-name[data-influence]::after {
+    content: attr(data-influence);
+    display: inline-block;
+    margin-left: 12px;
+    padding: 0 6px;
+    border: 2px solid currentColor;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    font-weight: normal;
+    line-height: 18px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
 .person-chat-speaker-name.player-speaker {
     color: #ff9a4a;
 }
@@ -359,6 +374,19 @@
 .person-chat-choice-button .choice-kind-text {
     flex: 1 1 auto;
     min-width: 0;
+}
+
+/* A question's cost in influence (influence-view.js): drawn from the attribute, so the choice's text stays the question */
+.person-chat-choice-button .choice-kind-text[data-cost]::after {
+    content: attr(data-cost);
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 2px solid currentColor;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 18px;
+    white-space: nowrap;
 }
 
 /* Continue button */

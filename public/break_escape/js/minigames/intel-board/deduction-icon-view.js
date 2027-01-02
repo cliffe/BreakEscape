@@ -14,6 +14,7 @@
 // deduction-view.js and this file import each other; both only use the other's exports at call time.
 
 import { ICON_ART_PX } from './icon-art.js';
+import { jobKind } from '../helpers/choice-kinds.js';
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow, deducedStamp, scrollBoxIntoView } from './deduction-view.js';
 
@@ -439,6 +440,12 @@ function liveForResult(name, res, S, outcomeWord) {
 }
 
 
+/** The quest or favour icon (choice-kinds.js JOB_KINDS), null with no kind: the same picture as the chats and the task list. */
+function jobIcon(kind) {
+    const job = jobKind(kind);
+    return job ? h('img', { class: 'ded-jobicon', src: job.icon, alt: `${job.label}:`, title: job.hint, width: '32', height: '32' }) : null;
+}
+
 // ---------------------------------------------------------------- the Quests page (personal quests, plan 4.2)
 function questsSection(q, handlers, st, rerender) {
     // phone: a header button folds the section, so the clue grid stays near the top; open by default only when a row is ready.
@@ -465,7 +472,7 @@ function questsSection(q, handlers, st, rerender) {
         const li = h('li', { class: `ded-qrow ded-qrow-${r.state}`, 'data-quest': r.id, 'data-state': r.state },
             headshot(r.id, handlers.social),
             h('div', { class: 'ded-qbody' },
-                h('p', { class: 'ded-qname', text: r.name }),
+                h('p', { class: 'ded-qname' }, jobIcon(r.kind), h('span', { text: r.name })),
                 h('p', { class: 'ded-line ded-qwant', text: r.outcomeLine ? '' : r.want || (r.name === r.title ? '' : r.title) }),
                 r.stepLabels ? h('ul', { class: 'ded-qsteps' }, r.stepLabels.map((lbl, i) => {
                     if (!lbl) return null;
@@ -887,4 +894,4 @@ export function settleTilePop(body, st) {
 }
 
 // the casebook book (deduction-book-view.js) draws its pages from the same pieces
-export { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, DIR, BASE };
+export { jobIcon, pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, DIR, BASE };

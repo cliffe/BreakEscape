@@ -16,7 +16,8 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { messageClockText } from '../../systems/game-clock.js';
 import { hasHiddenChoicesBelow, numberedChoiceText } from './phone-chat-choices.js';
 import { menuHasKinds, fillKindButton } from '../helpers/choice-kinds.js';
-import { choicesNeedGate, gateContextFor, gateOf, applyGate, showNudge, showAskLeft } from '../helpers/choice-gate.js';
+import { choicesNeedGate, gateContextFor, gateOf, applyGate, regate, showNudge, showAskLeft } from '../helpers/choice-gate.js';
+import { labelFor, applyCost, syncInfluenceLabel } from '../helpers/influence-view.js';
 import { createBottomPin } from './phone-chat-scroll.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { headshotCandidates } from '../../utils/npc-headshot.js';
@@ -1511,6 +1512,12 @@ export default class PhoneChatUI {
             this.elements.npcName.textContent = npcName;
         }
         this.mountInfluenceBar(npcId);
+        this.syncInfluence();
+    }
+
+    /** "Influence 2" beside the contact's name (influence-view.js). */
+    syncInfluence() {
+        syncInfluenceLabel(this.elements?.npcName, labelFor(gateContextFor(this.currentNPCId)));
     }
 
     /**
@@ -1540,7 +1547,17 @@ export default class PhoneChatUI {
         return this._chatInfluence;
     }
 
-    mountInfluenceBar(npcId) { return this._social().mountBar(npcId); }
+    /** Influence changed while the chat is open (ui/influence-notice.js): the number, and "Ask about..." greyed or not. */
+    refreshInfluence() {
+        this.syncInfluence();
+        this._gates = regate(this.elements?.choicesContainer, this._gatedTags, this.currentNPCId) || this._gates;
+    }
+
+    mountInfluenceBar(npcId) {
+        // One influence on screen: a person with the number to spend shows that, never the older bar as well
+        if (labelFor(gateContextFor(npcId))) return null;
+        return this._social().mountBar(npcId);
+    }
     mountPretext(opts) { return this._social().mountPretext(opts); }
     refreshPretext() { return this._social().refresh(); }
     socialHeaderState() { return this._chatInfluence ? this._chatInfluence.state() : null; }
@@ -2122,6 +2139,7 @@ export default class PhoneChatUI {
         // Any render ends an open Ask about level (ask-chat.js reads the mark)
         delete this.elements.choicesContainer.dataset.askMenu;
         this._gates = [];
+        this._gatedTags = null;
         this._homeStubMenu = false;   // the minigame sets it again once it has checked the new menu
 
         // A `#kind:<name>` tag inside a choice's brackets puts a kind icon beside it (choice-kinds.js);
@@ -2129,6 +2147,7 @@ export default class PhoneChatUI {
         const withKinds = menuHasKinds(choices);
         // `#ask_about` and `#needs:` choices are greyed or hidden (choice-gate.js); a menu with neither renders as before
         const gateCtx = choicesNeedGate(choices) ? gateContextFor(this.currentNPCId) : undefined;
+        this._gatedTags = gateCtx !== undefined ? choices.map((c) => c.tags) : null;
         choices.forEach((choice, index) => {
             const choiceButton = document.createElement('button');
             choiceButton.className = 'choice-button';
@@ -2143,6 +2162,9 @@ export default class PhoneChatUI {
                 this._gates[index] = gateOf(choice.tags, gateCtx);
                 applyGate(choiceButton, this._gates[index]);
             }
+            // An Ask about row (ask-menu.js) brings its own: greyed when it costs more influence than is held, else its cost
+            if (choice.gate) applyGate(choiceButton, choice.gate);
+            else if (choice.cost) applyCost(choiceButton, choice.cost);
             
             this.elements.choicesContainer.appendChild(choiceButton);
         });
@@ -2170,6 +2192,7 @@ export default class PhoneChatUI {
         if (this._bottomPin?.settle) this._bottomPin.settle();
         else this.scrollToBottom();
         this.updateChoicesScrollCue();
+        this.syncInfluence();
         this.syncSkipHint();
         // Measure again once the buttons have laid out
         if (typeof requestAnimationFrame === 'function') {

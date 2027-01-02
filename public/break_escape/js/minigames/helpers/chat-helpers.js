@@ -1378,11 +1378,12 @@ export function determineSpeaker(tags, defaultSpeaker = 'npc') {
  * Displays a brief notification when player's relationship with an NPC changes
  * 
  * @param {string} npcName - Display name of the NPC
- * @param {string} direction - 'increased' or 'decreased'
+ * @param {string} direction - 'increased', 'decreased' or 'spent' (paid for an answer: not a loss of goodwill)
+ * @param {number} [amount] - how much it moved; left out, the message has no number
  */
 let _influenceContainer = null;
 
-export function showInfluencePopup(npcName, direction) {
+export function showInfluencePopup(npcName, direction, amount = null) {
     if (!_influenceContainer) {
         _influenceContainer = document.createElement('div');
         _influenceContainer.style.cssText = `
@@ -1400,12 +1401,14 @@ export function showInfluencePopup(npcName, direction) {
         document.body.appendChild(_influenceContainer);
     }
 
-    const symbol = direction === 'increased' ? '+' : '-';
-    const color = direction === 'increased' ? '#27ae60' : '#e74c3c';
+    const symbol = direction === 'increased' ? '+' : Number.isInteger(amount) ? '\u2212' : '-';
+    const color = { increased: '#27ae60', spent: '#facc15' }[direction] || '#e74c3c';
+    const size = Number.isInteger(amount) && amount > 0 ? amount : '';
 
     const popup = document.createElement('div');
     popup.className = `influence-popup influence-${direction}`;
-    popup.textContent = `${symbol} Influence: ${npcName}`;
+    popup.textContent = `${symbol}${size} Influence: ${npcName}`;
+    popup.setAttribute('role', 'status');
     popup.style.cssText = `
         padding: 15px 30px;
         background: rgba(0, 0, 0, 0.9);
