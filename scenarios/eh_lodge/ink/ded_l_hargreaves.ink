@@ -91,7 +91,7 @@ VAR hargreaves_gwen_asked = false // NPC-local, saved with her variables: the Gw
 
 // A landed Mythos mail: the Gwen question opens "Ask about", and takes the rapport / small-talk slot until asked.
 === function hargreaves_gwen_due() ===
-~ return lodge_mythos_hargreaves_landed and not hargreaves_gwen_asked and not tc_open_ded_l_hargreaves and not hargreaves_done() and not ded_l_hargreaves_cold
+~ return lodge_mythos_hargreaves_landed and not hargreaves_gwen_asked and not hargreaves_done() and not ded_l_hargreaves_cold
 
 // Rapport: due once the post is noted, until taken; never once she is finished with the player or Cold.
 === function hargreaves_rapport_due() ===

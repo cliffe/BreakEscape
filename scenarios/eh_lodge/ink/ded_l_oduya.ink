@@ -109,7 +109,7 @@ VAR oduya_noticed_said = false // NPC-local, saved: her after-the-Wi-Fi line was
 
 // A landed Mythos mail: the Gwen question opens "Ask about", and takes the rapport / small-talk slot until asked.
 === function oduya_gwen_due() ===
-~ return lodge_mythos_oduya_landed and not oduya_gwen_asked and not tc_open_ded_l_oduya and not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold
+~ return lodge_mythos_oduya_landed and not oduya_gwen_asked and not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold
 
 // FIX9: her tool's short name for the role (the same words as the offer).
 === function oduya_tool_name() ===

@@ -96,7 +96,7 @@ VAR wrona_gwen_asked = false // NPC-local, saved with his variables: the Gwen qu
 
 // A landed Mythos mail: the Gwen question opens "Ask about", and takes the small-talk slot until asked.
 === function wrona_gwen_due() ===
-~ return lodge_mythos_wrona_landed and not wrona_gwen_asked and not tc_open_ded_l_wrona and not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold
+~ return lodge_mythos_wrona_landed and not wrona_gwen_asked and not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).

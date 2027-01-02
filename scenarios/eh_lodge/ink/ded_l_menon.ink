@@ -90,7 +90,7 @@ VAR menon_gwen_asked = false // NPC-local, saved with his variables: the Gwen qu
 
 // A landed Mythos mail: the Gwen question opens "Ask about", and takes the rapport / small-talk slot until asked.
 === function menon_gwen_due() ===
-~ return lodge_mythos_menon_landed and not menon_gwen_asked and not tc_open_ded_l_menon and not menon_done() and not ded_l_menon_cold
+~ return lodge_mythos_menon_landed and not menon_gwen_asked and not menon_done() and not ded_l_menon_cold
 
 // Rapport: due once the notice is saved, until taken; never once he is finished with the player or Cold.
 === function menon_rapport_due() ===
