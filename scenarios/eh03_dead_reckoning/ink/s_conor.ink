@@ -179,7 +179,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
     -> hand_in
 + {pq_conor_ready && pq_conor_wants == "int_charts" && conor_relic_open()} [Here's the old chart of the approaches. #kind:show]
     -> hand_in
-* {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor] -> mark_talk
+* {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor #needs_reason:needs_mark] -> mark_talk
 * {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
 // Start screens: the Con Artist only. Held back while an unclaimed thank-you is on offer, so the hub stays at six.
 * {s_role_con_artist and not conor_done() and not conor_fought() and not pq_finale and not (pq_conor_handed and s_fav_conor_done and not conor_gift_taken)} [Captain Owusu wants the radio checked. Can I have your toolbox key? #kind:trick]

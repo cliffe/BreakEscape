@@ -40,14 +40,14 @@ VAR c_night = false
     -> DONE
 - pq_finale:
     #exit_conversation
-    Luis Ferreira: Not now, my friend. I can't talk.
+    Luis Ferreira: Not now. I can't talk.
     -> DONE
 - luis_phone_told:
     #exit_conversation
-    Luis Ferreira: Still stirring, my friend. You know where the stores are now, so let me cook.
+    Luis Ferreira: Still stirring. You know where the stores are now, so let me cook.
     -> DONE
 }
-Luis Ferreira: Mess, Luis speaking. I've a pot on, my friend, so talk while I stir.
+Luis Ferreira: Mess, Luis speaking. I've a pot on, so talk while I stir.
 -> open
 
 = open
@@ -57,7 +57,7 @@ Luis Ferreira: Mess, Luis speaking. I've a pot on, my friend, so talk while I st
     -> soup
 + [Galley stores check. Who holds the spare keys? #kind:trick]
     #exit_conversation
-    Luis Ferreira: A stores check, at this hour? Nobody counts my stores but me, my friend. Ring me when you're hungry.
+    Luis Ferreira: A stores check, at this hour? Nobody counts my stores but me. Ring me when you're hungry.
     -> DONE
 + [Sorry, bad time. I'll let you cook. #kind:leave]
     -> bye
@@ -96,13 +96,13 @@ Luis Ferreira: You can smell it from there? Then I've done it right! Now, what c
 { s_phone_luis_beatrix and s_phone_luis_soup: -> told }
 { not s_phone_luis_soup: -> not_met }
 #exit_conversation
-Luis Ferreira: My stores? I hardly know you yet, my friend. Get to know the others in the mess, then ring me again.
+Luis Ferreira: My stores? I hardly know you yet. Get to know the others in the mess, then ring me again.
 -> DONE
 
 // Only Beatrix's line held: he hasn't met the player himself.
 = not_met
 #exit_conversation
-Luis Ferreira: My stores? We haven't met properly, my friend. Come and say hello in the mess, then ring me again.
+Luis Ferreira: My stores? We haven't met properly. Come and say hello in the mess, then ring me again.
 -> DONE
 
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).
@@ -115,5 +115,5 @@ Luis Ferreira: Now go, before my pot boils over.
 
 = bye
 #exit_conversation
-Luis Ferreira: Any time, my friend. The pot waits for nobody.
+Luis Ferreira: Any time. The pot waits for nobody.
 -> DONE

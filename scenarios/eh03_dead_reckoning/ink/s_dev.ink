@@ -175,7 +175,7 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
     -> hand_in
 + {pq_dev_ready && pq_dev_wants == "int_charts" && dev_relic_open()} [Here's the old chart of the approaches. #kind:show]
     -> hand_in
-* {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev] -> mark_talk
+* {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev #needs_reason:needs_mark] -> mark_talk
 * {not dev_done() and not dev_job_heard} [What does a second officer actually do? #kind:ask] -> job
 + [I'll leave you to it. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.

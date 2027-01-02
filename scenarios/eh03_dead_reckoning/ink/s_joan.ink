@@ -175,7 +175,7 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
     -> hand_in
 + {pq_joan_ready && pq_joan_wants == "int_charts" && joan_relic_open()} [Here's the old chart of the approaches. #kind:show]
     -> hand_in
-* {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan] -> mark_talk
+* {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan #needs_reason:needs_mark] -> mark_talk
 * {not joan_done() and not joan_job_heard} [What keeps an engine like this going? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.

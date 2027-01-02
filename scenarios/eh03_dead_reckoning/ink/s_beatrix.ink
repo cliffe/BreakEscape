@@ -185,7 +185,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 + {pq_beatrix_ready && pq_beatrix_wants == "int_bottles" && beatrix_relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
 + {pq_beatrix_ready && pq_beatrix_wants == "int_lighthouses" && beatrix_relic_open()} [Here's the brass lamp from an old lighthouse. #kind:show] -> hand_in
 + {pq_beatrix_ready && pq_beatrix_wants == "int_charts" && beatrix_relic_open()} [Here's the old chart of the approaches. #kind:show] -> hand_in
-* {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix] -> mark_talk
+* {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix #needs_reason:needs_mark] -> mark_talk
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
 * {not beatrix_done() and not beatrix_job_heard} [Why take a cargo ship, of all things? #kind:ask] -> job
 + [I'll see you later. #kind:leave]

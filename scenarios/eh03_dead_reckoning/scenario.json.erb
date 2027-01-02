@@ -140,7 +140,8 @@ v_fav_plain_rows = lambda do
       'onceOnly' => true, 'delayMs' => 800, 'actions' => acts }
   end
 end
-# SL1: the pickup card names the person the way the mission does elsewhere.
+# SL1: the pickup card names the person the way the mission does elsewhere. Its heading is "For <name>", not the bare
+# name, which reads as that person speaking (play A item 4).
 v_fav_obj = { 'dev' => 'him', 'joan' => 'her', 'conor' => 'him', 'luis' => 'him', 'beatrix' => 'her' }
 v_fav_group = lambda do |keys|
   hints = v_fav_hint.slice(*keys).flat_map do |s, (name, still)|
@@ -151,7 +152,7 @@ v_fav_group = lambda do |keys|
      ["#{g}agreed === true && #{g}done !== true && #{g}refused !== true", "#{base} #{still}"],
      ["#{g}agreed === true && #{g}done !== true && #{g}refused === true", base]].map do |c, msg|
       { 'eventPattern' => "global_variable_changed:pq_#{s}_ready", 'condition' => pre + c, 'onceOnly' => true, 'delayMs' => 800,
-        'actions' => [{ 'type' => 'hint', 'title' => name, 'message' => msg }] }
+        'actions' => [{ 'type' => 'hint', 'title' => "For #{name}", 'message' => msg }] }
     end
   end
   # SL1: only when the job was done; v_fav_plain_rows answers a cultist whose job never was.
@@ -1082,7 +1083,9 @@ v_case = {
       'needs_phone_joan_years' => "Ask Joan about her engine, in person.",
       'needs_phone_joan_dials' => "Meet Joan in engine control first.",
       'needs_phone_captain_cabinet' => "Ask Kit about the cabins.",
-      'needs_phone_captain_sayso' => "Ask Kit about the key cabinet."
+      'needs_phone_captain_sayso' => "Ask Kit about the key cabinet.",
+      # The greyed "About something you found" (story marks, #needs_reason:needs_mark in each suspect's ink): the sort of thing, never which.
+      'needs_mark' => 'Not yet. First find a security slip of theirs, such as a weak password or something shared too openly.'
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -1432,7 +1435,7 @@ v_objs = {
     v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.4, 4.3)),
     # Relics: its code is on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login), and
     # on the note Kit hands the Con Artist who asks in the captain's name (s_kit.ink).
-    v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door. Stencilled on it: AUTOPILOT SPARES. Code with the autopilot maintenance notes.',
+    v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, "A grey spares locker with a keypad on the door. Stencilled on it: AUTOPILOT SPARES. Code on the autopilot PC's maintenance page, on the bridge.",
                [v_relic.call('relic_amphora', 'Clay pot off the seabed', 'A small clay pot, crusted with old shell. It came up from the seabed.'),
                 v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.'),
                 # S1: a found drop box for the roles without one in their kit (the Hacker's kit already has one).
