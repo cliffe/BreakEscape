@@ -111,3 +111,20 @@ test('logRead: posts the reader id and the route to /log_read, once, and a refus
     await assert.rejects(ApiClient.logRead('door_log', {}), (e) => e.status === 404);
     assert.equal(calls.length, 1);
 });
+
+test('networkLook: posts the PC and the looks, and the hint only when given', async () => {
+    calls = []; answer(200, { success: true, looked: ['sudo'], findings: [] });
+    await ApiClient.networkLook('desk', ['sudo', 'cron']);
+    await ApiClient.networkLook('desk', 'sudo', { hint: 'desk.this_machine.x' });
+    assert.deepEqual(calls.map(c => [c.url, c.body]), [
+        ['/api/network/look', { pc: 'desk', via: ['sudo', 'cron'] }],
+        ['/api/network/look', { pc: 'desk', via: 'sudo', hint: 'desk.this_machine.x' }]
+    ]);
+});
+
+test('networkConfirm and networkTechnique: a finding on the signed-in PC sends pc and no foothold', async () => {
+    calls = []; answer(200, { success: true });
+    await ApiClient.networkConfirm('jack_a', { findingId: 'f', pc: 'desk' });
+    await ApiClient.networkTechnique('jack_a', { findingId: 'f', itemId: 'card', pc: 'desk' });
+    assert.deepEqual(calls.map(c => c.body), [{ pc: 'desk', finding_id: 'f' }, { pc: 'desk', finding_id: 'f', item_id: 'card' }]);
+});

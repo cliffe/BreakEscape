@@ -745,6 +745,48 @@
 .network-need-met .network-need-mark { color: #6fcf86; }
 .network-need-unmet .network-need-mark { color: #e07a7a; }
 
+/* "Look round" on a signed-in PC: the button, then the "This machine" block, on their own line of
+   the row. The four lines are all styled alike: none stands out. */
+.network-local {
+    flex: 1 0 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    min-width: 0;
+}
+
+.network-local-block {
+    align-self: stretch;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 2px solid #2d3a44;
+    border-radius: 0;
+    background: #131b22;
+    color: #cfe9f5;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.network-local-head,
+.network-local-line {
+    margin: 0;
+}
+
+.network-local-head { color: #b8c4cc; }
+
+.network-finding-file {
+    box-sizing: border-box;
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 4px 6px;
+    border: 2px solid #2d3a44;
+    background: #0a0f13;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /* Ops (S3): the Techniques panel, select-then-Use, the access tag and the compromise bolt on a
    host row. Same pixel-art rule: 2px solid square borders, flat fills, no radius or shadow, and
    long text wraps inside its card. */

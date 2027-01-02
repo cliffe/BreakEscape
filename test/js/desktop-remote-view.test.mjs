@@ -157,6 +157,15 @@ async function openThroughFoothold(session) {
     await settle();
 }
 
+test('admin reached at the keyboard is no remote view; the same session with a route is', async () => {
+    await openThroughFoothold(TECH);
+    const d = current();
+    assert.equal(d.isRemoteView({ via: 'technique', access: 'admin' }), false);
+    assert.equal(d.isRemoteView({ via: 'technique', access: 'admin', remote: true }), true);
+    assert.equal(d.isRemoteView({ via: 'technique' }), true, 'a session won by an attachment keeps its remote view');
+    assert.equal(d.isRemoteView({ via: 'password', access: 'admin' }), false);
+});
+
 test('opened from the network view: red frame, bolt and the Remote view line, the foothold on the fetch', async () => {
     await openThroughFoothold(TECH);
     assert.ok(current(), 'the desktop is open');

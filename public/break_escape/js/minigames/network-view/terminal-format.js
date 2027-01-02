@@ -16,14 +16,14 @@ import { markPaced, takeStopped, answered } from './cli-gen/reveal.js';
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
-    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn
+    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn, pendingKey
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
     COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText, WORKED_TAG_TEXT
 } from './view-texts.js';
 import { hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
-import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside } from './terminal-grammar.js';
+import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside, accessWords } from './terminal-grammar.js';
 import { generatorFor } from './cli-gen/registry.js';
 import * as scanner from './cli-gen/scanner-output.js';
 import { ownRangeLine } from './cli-gen/scanner-output.js';
@@ -291,7 +291,7 @@ function echoLine(text) {
 
 // Per log, per action and target: when the request went out and the network its line named
 const SENT = new WeakMap();
-const sentKey = (offer) => `${offer?.action ?? ''}\u0000${offer?.target ?? ''}`;
+const sentKey = (offer) => pendingKey(offer?.action, offer?.target);
 
 // What the typed scanner line asked the scanner to print (`-p`, versions), for the one request being sent now
 let TYPED = null;
@@ -693,7 +693,7 @@ function techniqueLines(view, scene) {
         out.push(...masteryLines(view, t.id).map(l => [span(`    ${l}`, 'note')]));
     }
     const g = scene?.lastGrant;
-    if (g) out.push(joinSpans([span(sessionGrantText(g.host, g.who), 'ok'), tagBeside(g.who, { access: g.access }) ? span(tagBeside(g.who, { access: g.access }), 'ok') : null]));
+    if (g) out.push(joinSpans([sessionGrantText(g.host, g.who), ...accessWords(tagBeside(g.who, { access: g.access }))].map(t => span(t, 'ok'))));
     return out;
 }
 

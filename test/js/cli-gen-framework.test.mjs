@@ -64,7 +64,8 @@ test('show options fills SESSION with the session the need rests on, and leaves 
         const v = structuredClone(states);
         // The fixture shows the finding in the flat list and again under its network
         for (const r of [...v.hosts, ...v.networks.flatMap(b => b.hosts)]) {
-            for (const f of r.findings || []) if (f.alias === 'f1') f.needs = [{ kind: 'session', label: 'Desk PC', met: true, ...need }];
+            // An admin-session need: the module does not run inside that session, so its SESSION is filled in
+            for (const f of r.findings || []) if (f.alias === 'f1') f.needs = [{ kind: 'session', level: 'admin', label: 'Desk PC', met: true, ...need }];
         }
         for (const [i, name] of rows.entries()) v.hosts.push({ id: `desk_${i}`, kind: 'pc', name, host: `DESK-${i}`, session: { username: 'kim', access: 'user', via: 'technique' } });
         return v;
@@ -76,6 +77,8 @@ test('show options fills SESSION with the session the need rests on, and leaves 
     assert.match(sessionRow(build({ label: 'the desk' }, ['Desk PC', 'Other PC']), mode('f1')), /SESSION +yes/);
     assert.match(sessionRow(build({ met: false }, ['Other PC']), mode('f1')), /SESSION +yes/);
     assert.match(sessionRow(build({}, ['Desk PC', 'Other PC']), { ...mode('f1'), session: '2' }), /SESSION +2 +yes/);
+    // A user-session need runs inside that session (a step-up): blank until the player sets it
+    assert.match(sessionRow(build({ level: undefined }, ['Other PC', 'Desk PC']), mode('f1')), /SESSION +yes/);
 });
 
 test('an account whose name says administrator takes no second admin tag', () => {
@@ -291,12 +294,13 @@ test('framework run: the why line shows a finding\'s placeholder id and date as 
     }
 });
 
-test('framework run: a repeat prints the whole run again', () => {
+test('framework run: a repeat prints the whole run again and says it has worked here before', () => {
     for (const kind of Object.keys(kinds)) {
         const won = { success: true, grant: 'session', session: { displayName: 'Sam' } };
         const first = plain(F.result(runOffer(kind), won, held, msfOn(kind), ENV));
         const again = plain(F.result(runOffer(kind), { ...won, already: true }, held, msfOn(kind), ENV));
-        assert.deepEqual(again, first, kind);
+        assert.deepEqual(again.filter(l => l !== 'Already worked here.'), first, kind);
+        assert.equal(again.length, first.length + 1, kind);
         assert.ok(first.some(l => l.includes('Command shell session 1 opened')));
         const end = first.indexOf(AUX_END[1]);
         assert.equal(end >= 0, kind === 'auxiliary');
@@ -682,4 +686,30 @@ test('masked print: a finding whose kind is hidden prints the same whatever its 
         assert.fail(`${cls} prints differently from ${CLASSES[0]} at line ${at}:\n  ${a.slice(Math.max(0, at - 3), at + 2).join('\n  ')}\nvs\n  ${b.slice(Math.max(0, at - 3), at + 2).join('\n  ')}`);
     }
     for (const cls of CLASSES) assert.ok(!base.includes(cls), `the printout names ${cls}`);
+});
+
+test('vulns: a finding on the machine also says Panels\u2019 sentence; a hidden kind stays unnamed', () => {
+    const sentence = 'Something here looks out of place. Test it to see what.';
+    const network = { id: 'pc1.web.a', alias: 'f1', service: 'web', status: 'unconfirmed', summary: 'A network one.' };
+    const local = { id: 'pc1.this_machine.a', alias: 'f2', service: 'this_machine', local: true, status: 'unconfirmed',
+        summary: sentence, class: 'misconfig', family: { id: 'x', name: 'Loose rule' }, kindHidden: true };
+    const view = (findings) => ({ techniqueHints: 'ask', hosts: [{ id: 'pc1', kind: 'pc', host: 'PC1',
+        services: [{ name: 'web', port: 80 }], findings }] });
+    const text = (findings) => F.vulns(OM.maskKinds(view(findings))).map(l => l.map(s => s.text).join(''));
+    const alone = text([network]);
+    const both = text([network, local]);
+    const at = both.findIndex(l => l.trim() === sentence);
+    assert.ok(at > 0);
+    assert.equal(both[at].indexOf(sentence), both[at - 1].length - both[at - 1].trimStart().length);
+    assert.equal(alone.some(l => l.includes('A network one.')), false);
+    assert.doesNotMatch(both.join('\n'), /misconfig|Loose rule/i);
+});
+
+test('wrong_class says "machine" for a finding on the machine, and "service" as before for one on a service', () => {
+    const view = { hosts: [{ id: 'pc1', kind: 'pc', findings: [
+        { id: 'net', alias: 'f1', service: 'web' }, { id: 'loc', alias: 'f2', service: 'this_machine', local: true }] }] };
+    const target = (id) => OM.useTarget('card_x', id);
+    const line = (id) => OM.refusalLine({ success: false, reason: 'wrong_class' }, view, target(id), { next: false });
+    assert.match(line('loc'), /from the one on this machine\.$/);
+    assert.match(line('net'), /from the one on this service\.$/);
 });

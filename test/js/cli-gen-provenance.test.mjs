@@ -191,7 +191,10 @@ function atomsFor(view) {
     // Sentences composed from fields by the model's own functions
     set.add(OM.needLine({ label: 'Admin login', met: false }));
     set.add(VT.sessionGrantText('', '')); set.add(OM.useResultText({ grant: 'session', session: { displayName: 'Sam' } }, view, null));
-    for (const r of allRows(view)) set.add(OM.useResultText({ grant: 'session', session: { displayName: 'Sam' } }, view, r.id));
+    for (const r of allRows(view)) {
+        const won = OM.useResultText({ grant: 'session', session: { displayName: 'Sam' } }, view, r.id);
+        set.add(won); for (const w of GR.accessWords('admin')) set.add(w);
+    }
     return [...set].filter(a => a !== '');
 }
 

@@ -151,6 +151,7 @@ const SKIP = {
 "Find out why it is switched off, then scan it again."
 "Select a module first: use <module>"
 "none set: set RHOSTS <address>"
+"none set: set SESSION <number>"
 "Type search on its own to list them all."
 "Your attacks are listed here once a check finds a vulnerability they match: db_nmap -sV --script vuln -p <port> <host>"
 "You have no attacks yet. Techniques you learn in the mission are listed here."
@@ -235,6 +236,16 @@ const SKIP = {
 "PRETTY_NAME=\"Brackmoor Linux <version>\""
 `),
     help: lines(String.raw`
+"find PATH -perm -u=s"
+"list files with the setuid bit"
+"find PATH -writable"
+"list files you can write to"
+"icacls PATH"
+"show who can change a file or folder"
+"sc qc NAME"
+"show how a service is set up"
+"records"
+"open the staff records on this desk (admin)"
 "ConsoleLogging"
 "Log all console input and output"
 "LogLevel"
@@ -396,6 +407,7 @@ const SKIP = {
 "<f> has not been checked. Run check first."
 "<f> is not exploitable. <reason>"
 "<f> gives nothing to use."
+"Already worked here."
 "<f> on <p> has been fixed."
 "<f> on <p> is not the kind of vulnerability this module targets."
 "<f> on <p> is a different variant from the one this module targets."
@@ -553,6 +565,9 @@ const SAMPLES = {
     'options-head': () => [plain('  Name    Current Setting  Required  Description')],
     'search-head': () => [plain('   #  Name             Disclosure Date  Rank    Check  Description')],
     'sessions-head': () => [plain('   Id  Name  Type           Information                   Connection')],
+    'step-run': v => [tool('[*]', ` Running against session ${v.n} (${v.user} @ ${v.host})`)],
+    'step-admin': v => [[{ text: '[+]', cls: 'ok' }, { text: ` Session ${v.n} is now an admin session (root @ ${v.host})` }]],
+    'step-already': v => [tool('[*]', ` Session ${v.n} is already an admin session (root @ ${v.host})`)],
     'mark-info': v => [tool('[*]', ` ${v.addr}:${v.port} - Running ${v.name}`)],
     'mark-good': v => [tool('[+]', ` ${v.addr}:${v.port} - f1 is real.`)],
     'mark-bad': v => [tool('[-]', ` ${v.addr}:${v.port} - Connection timed out`), tool('[-]', ' Exploit failed: wrong variant.')],
