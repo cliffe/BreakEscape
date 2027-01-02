@@ -570,16 +570,16 @@
      "y": 300
     },
     {
-     "gid": 1056,
-     "height": 25,
+     "gid": 1094,
+     "height": 27,
      "id": 30,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 18,
-     "x": 88,
-     "y": 56
+     "width": 26,
+     "x": 84,
+     "y": 52
     }
    ],
    "opacity": 1,

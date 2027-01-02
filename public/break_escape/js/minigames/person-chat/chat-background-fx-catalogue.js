@@ -72,7 +72,7 @@ const M10_FORWARD_POST_EAST = { screen: { area: [[94, 305, 18, 15], [174, 168, 1
 const M10_WORKSHOP = { screen: { area: [67, 212, 44, 27], strength: 0.45 }, mist: { area: [140, 60, 140, 170], alpha: 0.1 } };
 const M10_WORKSHOP_LEFT = { screen: { area: [219, 213, 44, 27], strength: 0.45 }, mist: { area: [290, 60, 110, 170], alpha: 0.1 } };
 // The core: the wall screen above the cabinets and the host terminal on the desk
-const M10_CORE = { screen: { area: [[170, 135, 62, 38], [180, 241, 18, 12]], strength: 0.45 } };
+const M10_CORE = { screen: { area: [[170, 135, 62, 38], [77, 191, 7, 12]], strength: 0.45 } };
 // The security office: the four CCTV monitors on the desk (glass only, the bezels between them left out)
 const M10_SECURITY = { screen: { area: [[241, 187, 27, 19], [272, 187, 25, 19], [241, 214, 27, 18], [272, 214, 25, 18]], strength: 0.4 } };
 // The gallery: a faint haze in the light from the slit windows
