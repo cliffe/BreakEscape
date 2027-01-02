@@ -3358,7 +3358,7 @@
           "additionalProperties": {
             "type": "object",
             "properties": {
-              "kind": {"type": "string", "enum": ["quest"], "description": "Required in a case with topicClues.influence, where every suspect has exactly one quest with both endings: onReveal with quest_reveal (guilty) and a reward (thank-you). No relic."},
+              "kind": {"type": "string", "enum": ["quest"], "description": "Required for a suspect in a case with topicClues.influence, where every suspect has exactly one quest with both endings: onReveal with quest_reveal (guilty) and a reward (thank-you). No relic. An entry for somebody who is not a suspect has no kind; its task is kind \"favour\" with no suspect."},
               "title": {"type": "string"},
               "want": {"type": "string"},
               "unlockFact": {"type": "string"},
