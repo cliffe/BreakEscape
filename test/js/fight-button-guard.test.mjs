@@ -171,6 +171,95 @@ test('a near Block held by the mouse ends on release, or on sliding off, once', 
     assert.equal(block.classList.contains('held'), false);
 });
 
+/** Block with its own release handlers, as ui/hud.js wires them; Punch pressed once by a near miss first. */
+function releaseSetup() {
+    const t = setup();
+    t.d.getElementById('hud-mythos-button').remove();
+    const off = () => { t.block.classList.remove('held'); t.s.log.push('off'); };
+    t.block.addEventListener('mouseup', off);
+    t.block.addEventListener('mouseleave', () => { if (t.block.classList.contains('held')) off(); });
+    t.mouse('mousedown', 372);
+    t.mouse('mouseup', 372);
+    t.leave = () => t.block.dispatchEvent(new t.w.MouseEvent('mouseleave'));
+    t.blur = () => t.w.dispatchEvent(new t.w.Event('blur'));
+    t.ended = (on = 'on:mousedown') => {
+        assert.deepEqual(t.s.log, ['punch', on, 'off']);
+        assert.equal(t.block.classList.contains('held'), false);
+    };
+    return t;
+}
+
+test('a near Block slid onto the button and released there is ended once', () => {
+    const { block, mouse, leave, ended } = releaseSetup();
+    mouse('mousedown', 180);
+    mouse('mousemove', 230, 530, block);
+    mouse('mouseup', 230, 530, block);
+    ended();
+    leave();
+    ended();
+});
+
+test('a near Block released off the button is ended once, straight or by way of the button', () => {
+    for (const viaButton of [false, true]) {
+        const { block, mouse, leave, ended } = releaseSetup();
+        mouse('mousedown', 180);
+        if (viaButton) { mouse('mousemove', 230, 530, block); leave(); }
+        mouse('mousemove', 178);
+        mouse('mouseup', 178);
+        ended();
+    }
+});
+
+test('off the button, into the margin and back on: no second release', () => {
+    const { block, mouse, leave, ended } = releaseSetup();
+    mouse('mousedown', 180);
+    mouse('mousemove', 230, 530, block);
+    leave();
+    mouse('mousemove', 180);
+    mouse('mousemove', 230, 530, block);
+    mouse('mouseup', 230, 530, block);
+    // the button's own mouseup is not the guard's to give twice
+    ended();
+});
+
+test('a near Block released outside the window is ended once', () => {
+    for (const viaButton of [false, true]) {
+        const { d, block, mouse, leave, ended } = releaseSetup();
+        mouse('mousedown', 180);
+        if (viaButton) { mouse('mousemove', 230, 530, block); leave(); }
+        mouse('mousemove', -50, -50, d.documentElement);
+        mouse('mouseup', -50, -50, d.documentElement);
+        ended();
+    }
+});
+
+test('blur ends a near Block once, by mouse (off or on the button) or finger', () => {
+    for (const viaButton of [false, true]) {
+        const { block, mouse, blur, leave, ended } = releaseSetup();
+        mouse('mousedown', 180);
+        if (viaButton) mouse('mousemove', 230, 530, block);
+        blur();
+        ended();
+        mouse('mouseup', 230, 530, block);   // the late release does not reach the button
+        leave();
+        ended();
+    }
+    const { touch, blur, ended } = releaseSetup();
+    touch('touchstart', 1, 180);
+    blur();
+    touch('touchend', 1, 180);
+    ended('on:touchstart');
+});
+
+test('touchcancel ends a near Block once', () => {
+    const { touch, blur, ended } = releaseSetup();
+    touch('touchstart', 1, 180);
+    touch('touchcancel', 1, 180);
+    touch('touchend', 1, 180);
+    blur();
+    ended('on:touchstart');
+});
+
 test('fingers: walking and near punching together; a near Block holds until that finger lifts', () => {
     const { d, s, touch } = setup();
     d.getElementById('hud-mythos-button').remove();

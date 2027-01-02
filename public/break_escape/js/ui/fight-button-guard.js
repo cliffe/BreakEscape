@@ -104,7 +104,7 @@ let removeCurrent = null;
 export function installFightButtonGuard({ win, doc, actions = () => null, now = clock } = {}) {
     if (!win?.addEventListener || !doc?.querySelector) return () => {};
     removeCurrent?.();
-    let held = null;            // a Block held by a near miss: { mouse: true } or { touch: identifier }
+    let held = null;            // a Block held by a near miss: { mouse: true, onButton? } or { touch: identifier }
     let swallowUp = null;       // the mouse button whose press was taken, so its release is taken too
 
     const fighting = () => {
@@ -149,9 +149,12 @@ export function installFightButtonGuard({ win, doc, actions = () => null, now = 
     // No event handed on: preventDefault on a shared touchend would lose another finger's lift
     const release = () => {
         if (!held) return;
+        // Once the mouse has been on the button, its own mouseleave may have ended the Block already
+        const ended = held.onButton && !doc.querySelector('#hud-block-button.held');
         held = null;
-        actions()?.blockOff();
+        if (!ended) actions()?.blockOff();
     };
+    const onBlock = (e) => !!e.target?.closest?.('#hud-block-button');
     const take = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); };
 
     const onPointerDown = (e) => {
@@ -170,13 +173,17 @@ export function installFightButtonGuard({ win, doc, actions = () => null, now = 
     };
     const onMouseMove = (e) => {
         if (!held?.mouse) return;
-        // On the button itself: its own mouseleave and mouseup end the Block from here
-        if (e.target?.closest?.('#hud-block-button')) { held = null; return; }
+        if (onBlock(e)) { held.onButton = true; return; }
         const verdict = judgePress(e.clientX, e.clientY, measure());
-        if (!(verdict.kind === 'near' && verdict.key === 'block')) release();   // slid off
+        // slid off, the margin or the button
+        if (held.onButton || !(verdict.kind === 'near' && verdict.key === 'block')) release();
     };
     const onMouseUp = (e) => {
-        if (held?.mouse && e.button === 0) release();
+        if (held?.mouse && e.button === 0) {
+            // Let go on the button: its own mouseup ends the Block, so that one goes through
+            if (onBlock(e)) { held = null; swallowUp = null; return; }
+            release();
+        }
         if (swallowUp === e.button) { swallowUp = null; e.stopPropagation(); }
     };
     const onTouchStart = (e) => {
@@ -199,7 +206,7 @@ export function installFightButtonGuard({ win, doc, actions = () => null, now = 
     const onTouchEnd = (e) => {
         if (held && Array.from(e.changedTouches || []).some((t) => t.identifier === held.touch)) release();
     };
-    const onBlur = () => { if (held?.mouse) release(); };
+    const onBlur = () => release();
 
     const listeners = [['pointerdown', onPointerDown], ['mousedown', onMouseDown], ['mousemove', onMouseMove],
         ['mouseup', onMouseUp], ['touchstart', onTouchStart], ['touchend', onTouchEnd], ['touchcancel', onTouchEnd]];
