@@ -940,11 +940,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     benches and trolleys on legs, the wide reception counter, the server rack row
     and the lobby bench (texture-key prefixes, schema max 16; "i" is the instrument
     trolley and IT workbench, "qdc_c" the CCTV desk, cryostat and collection tin).
-    No vignette or dither: no room is properly dark with the player in it. %>
+    No vignette or dither: no room is properly dark with the player in it.
+    Rooms pass: every room now carries its own skip list in lighting.atmosphere (a
+    room's list replaces this one), adding side-wall fixtures, the hallway trolley,
+    the server-room scope cart and the corridor bench. This list is the fallback;
+    "servers" went with the old server room. Rotating kit (trolleys) is keyed by its
+    rotate sheet (book-trolley-rotateN, tool-trolley-rotateN, instrument-trolley-rotateN
+    under "i"), so each list names both forms. %>
   "atmosphere": {
     "dropShadows": {
       "alpha": 0.3,
-      "skip": ["zds_desk", "desk", "exec_desk", "reception_counter", "glass_coffee_table", "display_table", "foosball_table", "qdc_lab_desk", "smalldesk","qdc_optical_bench", "qdc_c", "qdc_glovebox", "i", "book-trolley", "servers", "lecture_seat"]
+      "skip": ["zds_desk", "desk", "exec_desk", "reception_counter", "glass_coffee_table", "display_table", "foosball_table", "qdc_lab_desk", "smalldesk","qdc_optical_bench", "qdc_c", "qdc_glovebox", "i", "book_trolley", "book-trolley", "lecture_seat"]
     }
   },
 <%# Office life (office_life/PLAN.md): break room and corridor only. %>
@@ -983,6 +989,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "chatBackground": "assets/backgrounds/rooms/m05_reception_lobby_blended.png",
       "lighting": {
         "ambient": "#d2d0d0",
+        "atmosphere": { "dropShadows": { "skip": ["reception_counter", "glass_coffee_table", "lecture_seat", "fire_alarm_point", "fire_extinguisher"] } },
         "emitters": {
           "qdc_logo_sign": [{ "color": "#a98cff", "radius": 24, "intensity": 0.3, "offsetY": 2, "above": true }],
           "qdc_dispatch_screen": [{ "color": "#6dffa0", "radius": 30, "intensity": 0.5, "effect": "screen", "offsetY": 4, "above": true }],
@@ -2246,6 +2253,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "type": "room_camp_k_qdc_hall",
       "chatBackground": "assets/backgrounds/rooms/m05_main_corridor_blended.png",
       "lighting": {
+        "atmosphere": { "dropShadows": { "skip": ["camp_n_bench"] } },
         "variants": [
           { "condition": "globalVars.torres_identified === true", "mode": "motion", "offAfter": 75, "ambient": "#b8bfce", "darkAmbient": "#161c30" }
         ]
@@ -2425,7 +2433,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         { "x": [0, 0.6], "image": "assets/backgrounds/rooms/m05_break_room_left_blended.png" },
         { "x": [0.6, 1], "image": "assets/backgrounds/rooms/m05_break_room_blended.png" }
       ],
-      "lighting": { "ambient": "#ccc4b8" },
+      "lighting": {
+        "ambient": "#ccc4b8",
+        "atmosphere": { "dropShadows": { "skip": ["desk", "foosball_table", "qdc_c", "fire_extinguisher"] } }
+      },
       "connections": {
         "east": "main_corridor"
       },
@@ -2646,6 +2657,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "type": "room_qdc_open",
       "chatBackground": "assets/backgrounds/rooms/m05_open_office_area_blended.png",
       "lighting": {
+        "atmosphere": { "dropShadows": { "skip": ["zds_desk", "i", "fire_alarm_point", "fire_extinguisher", "sanitiser_dispenser"] } },
         "emitters": {
           "fire_alarm_point": [{ "intensity": 0 }]
         }
@@ -2798,6 +2810,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         "mode": "motion", "offAfter": 60,
         "ambient": "#b4b6c6",
         "darkAmbient": "#121828",
+        "atmosphere": { "dropShadows": { "skip": ["tool-trolley", "aes_tool_trolley"] } },
         "variants": [
           { "condition": "globalVars.torres_identified === true", "mode": "on" }
         ]
@@ -2833,6 +2846,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         "mode": "motion", "offAfter": 60,
         "ambient": "#b2b2c8",
         "darkAmbient": "#0a0f1c",
+        "atmosphere": { "dropShadows": { "skip": ["zds_desk", "scope_cart", "fire_extinguisher", "suppression_panel"] } },
         "emitters": {
           "camp_p_rack_lit": [{ "color": "#6dffb0", "radius": 40, "intensity": 0.45, "effect": "blink", "leds": 0.6 }],
           "qdc_server_sign": [{ "color": "#b090ff", "radius": 12, "intensity": 0.35, "offsetY": 8, "above": true }],
@@ -2943,6 +2957,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "lighting": {
         "mode": "motion",
         "ambient": "#c4bcb0",
+        "atmosphere": { "dropShadows": { "skip": ["exec_desk", "book_trolley", "book-trolley", "fire_alarm_point"] } },
         "emitters": {
           "exec_desk_mahogany": [{ "color": "#ffd08a", "radius": 48, "intensity": 0.7, "offsetX": 14, "offsetY": -8 }],
           "fire_alarm_point": [{ "intensity": 0 }]
@@ -3024,6 +3039,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "chatBackground": "assets/backgrounds/rooms/m05_research_lab_blended.png",
       "lighting": {
         "ambient": "#ccd2dc",
+        "atmosphere": { "dropShadows": { "skip": ["zds_desk", "qdc_lab_desk", "smalldesk", "qdc_optical_bench", "qdc_c", "qdc_glovebox", "i", "qdc_first_aid_cabinet", "fire_extinguisher"] } },
         "emitters": {
           "qdc_laser_warning": [{ "color": "#ff4040", "radius": 14, "intensity": 0.6, "offsetY": 5, "above": true }]
         }
@@ -3144,6 +3160,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       ],
       "lighting": {
         "ambient": "#c4bec4",
+        "atmosphere": { "dropShadows": { "skip": ["exec_desk", "display_table", "qdc_c", "fire_extinguisher"] } },
         "emitters": {
           "qdc_cctv_desk": [{ "color": "#9fd4ff", "radius": 36, "intensity": 0.55, "effect": "screen", "offsetY": -8, "above": true }]
         }
@@ -3286,6 +3303,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         "mode": "motion", "offAfter": 60,
         "ambient": "#b0b2c2",
         "darkAmbient": "#0a0f1c",
+        "atmosphere": { "dropShadows": { "skip": ["zds_desk", "aes_clipboard", "suppression_panel"] } },
         "emitters": {
           "pc": [
             <%# be0 m05 atmosphere: stopped is a steady green, plainly different from the
