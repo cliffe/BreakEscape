@@ -70,6 +70,16 @@ class OwnerClaimTest < ActiveSupport::TestCase
     assert_nil route(d), 'the own needsHome is no leave'
   end
 
+  # Calling somebody away (systems/call-away.js) is a need walk like any other
+  test 'called_away source elsewhere is a route' do
+    d = data do |x|
+      jake(x)['needs'] = { 'called_away' => { 'initial' => 100, 'decayPerMin' => 0.01, 'urgentAt' => 50 } }
+      add(x, 'lobby', { 'id' => 'rack', 'affordance' => { 'satisfies' => 'called_away' } })
+    end
+    assert_equal 'need:called_away:rack', route(d)
+    assert_equal 'need:called_away:rack', full(d)
+  end
+
   # M1: a knock-out leave has no time-away estimate, so it counts only where decideLocked can
   # leave the PC open with expectedAwayMs null
   test 'a knock-out counts only where it can find the PC open' do
