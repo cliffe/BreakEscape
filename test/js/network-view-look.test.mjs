@@ -349,7 +349,8 @@ test('both halves: press the button, lines and find appear, Run takes admin, and
     const again = await open({ body: clone(h.body), look: LOOK, looked: ALL });
     const row = again.scene.container.querySelector(`li[data-host-id="${PC}"]`);
     assert.equal(row.querySelectorAll('[data-look-line]').length, 4);
-    assert.equal(row.querySelector('[data-look-item="sudo:0"] .network-look-text').textContent, LOOK[0].rule);
+    // An administrator's session has no rule to list, as in the Console
+    assert.equal(row.querySelector('[data-look-item="sudo:0"]'), null);
     assert.ok(row.querySelector('[data-finding="f3"]'));
 });
 
@@ -642,13 +643,14 @@ for (const [system, { faults }] of Object.entries(CASES)) {
         const look = Object.values(faults).flat();
         const words = (h) => [...h.li().querySelectorAll('[data-look-item]')].map(e => [e.dataset.lookItem, e.querySelector('.network-look-text').textContent]);
         const first = words(await openItems(system, look));
+        assert.ok(first.length >= 4, JSON.stringify(first));
         assert.deepEqual(words(await openItems(system, clone(look))), first);
     });
 
     test(`${system}: Test on a harmless item sends nothing, waits, then says why it is fine`, async () => {
         const look = Object.values(faults)[0];
         const h = await openItems(system, look);
-        const fine = { cron: 'Only admin can change this script, so you can\'t use the job.', perms: 'Only admin can change this program, so you can\'t use it.' };
+        const fine = { cron: 'Only admin can change this script, so an ordinary account can\'t use the job.', perms: 'Only admin can change this program.' };
         for (const line of ['cron', 'perms']) {
             const plan = h.scene.lookPlan(PC, h.row()).find(i => i.line === line && !i.planted);
             const el = () => h.li().querySelector(`[data-look-item="${plan.key}"]`);
