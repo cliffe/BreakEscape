@@ -156,3 +156,93 @@ test('Send as: a page link is dropped when the new recipient is not offered it',
     assert.notEqual(b.draft().contactId, 'pierce');
     assert.equal(b.draft().link, null);
 });
+
+// ── changing To keeps the sender the player set up ──────────────────────────
+
+/** The composer with both people offering the spoofed sender, and a captured name to fill it with. */
+function twoSpoofable(hampshireFrom, over = {}, pierceFrom = null) {
+    const fx = fixture();
+    const targets = fx.phishTargets.map((t) => (t.id === 'hampshire'
+        ? { ...t, templateSets: { ...t.templateSets, from: hampshireFrom } }
+        : pierceFrom && t.id === 'pierce' ? { ...t, templateSets: { ...t.templateSets, from: pierceFrom } } : t));
+    const held = { ...globals, se_intel_hampshire_careers: true, se_intel_pierce_trusts_jed: true };
+    const c = make(GUEST, {
+        phishTargets: targets, globals: held, contacts: data.visibleContacts(fx.mailClient, 'guest', held), ...over
+    });
+    c.selectContact('pierce');
+    return c;
+}
+
+/** Change the To select, as the player does. */
+function pickTo(c, id) {
+    const sel = c.root.querySelector('select.mail-compose-to');
+    sel.value = id;
+    sel.dispatchEvent(new window.Event('change'));
+}
+
+/** Fill the sender's blanks as the player would, from the form's own options. */
+function fillSender(c) {
+    const filled = {};
+    for (const { part, slot } of c.activeSlots()) {
+        if (part !== 'from') continue;
+        const o = c.optionsFor(slot)[0];
+        if (o) filled[slot.id] = o.value;
+    }
+    Object.assign(c.slots, filled);
+    return filled;
+}
+
+test('To: the chosen sender and its blanks stay when the next person\'s form offers them', () => {
+    const c = twoSpoofable(['from_own', 'from_named']);
+    c.choice.from = 'from_named';
+    const filled = fillSender(c);
+    assert.ok(Object.keys(filled).length, 'the fixture offers something to fill the sender with');
+    c.choice.pretext = 'pretext_sheet';
+    pickTo(c, 'hampshire');
+    const d = c.draft();
+    assert.equal(d.contactId, 'hampshire');
+    assert.equal(d.templates.from, 'from_named');
+    for (const [k, v] of Object.entries(filled)) assert.equal(d.slots[k], v);
+    assert.equal(d.templates.pretext, undefined, 'the pretext is still theirs to pick again');
+});
+
+test('To: a sender the next person\'s form does not offer falls back to the default', () => {
+    const c = twoSpoofable(['from_own']);
+    c.choice.from = 'from_named';
+    fillSender(c);
+    pickTo(c, 'hampshire');
+    assert.equal(c.draft().templates.from, 'from_own');
+    assert.deepEqual(c.draft().slots, {});
+});
+
+test('To: a sender nobody touched is not carried, so the next person opens on their own default', () => {
+    const c = twoSpoofable(['from_own', 'from_named']);
+    assert.equal(c.draft().templates.from, 'from_named', 'the first person\'s default');
+    pickTo(c, 'hampshire');
+    assert.equal(c.draft().templates.from, 'from_own');
+});
+
+test('To: a stale value in a blank is dropped, and the wording stays', () => {
+    const c = twoSpoofable(['from_own', 'from_named']);
+    c.choice.from = 'from_named';
+    c.slots.sender_name = 'no-such-evidence';
+    pickTo(c, 'hampshire');
+    assert.equal(c.draft().templates.from, 'from_named');
+    assert.equal(c.draft().slots.sender_name, undefined);
+});
+
+test('To: a program that fills the form itself (selectContact) starts from the default sender', () => {
+    const c = twoSpoofable(['from_own', 'from_named']);
+    c.choice.from = 'from_named';
+    fillSender(c);
+    c.selectContact('hampshire');
+    assert.equal(c.draft().templates.from, 'from_own');
+});
+
+test('To: a sender the form filled in by itself (fixSingleOptions) is not carried, so a From with a choice opens unpicked', () => {
+    const c = twoSpoofable(['from_own', 'from_named'], { fixSingleOptions: true }, ['from_named']);
+    c.render();
+    assert.ok(Object.keys(c.slots).length, 'the form filled a blank with one option');
+    pickTo(c, 'hampshire');
+    assert.equal(c.draft().templates.from, undefined);
+});
