@@ -1207,8 +1207,9 @@ export function measureMinigame(doc, win, cursor = null) {
       if (texts.length) texts[texts.length - 1].newest = true;
     }
     // The speaker's name over it: the words' own box, not the block's full width
-    // A lock screen's item strip (its name and description) is read the same way
-    for (const n of mg.querySelectorAll('.person-chat-speaker-name, .lockpicking-item-info h4, .lockpicking-item-info p')) {
+    // A lock screen's item strip (its name and description) is read the same way, as are its
+    // status line and the observations line over a PC's desktop
+    for (const n of mg.querySelectorAll('.person-chat-speaker-name, .lockpicking-item-info h4, .lockpicking-item-info p, .lockpick-feedback, .pc-desktop-status')) {
       if (!n.textContent.trim() || !shownRect(n)) continue;
       const range = doc.createRange?.();
       range?.selectNodeContents(n);

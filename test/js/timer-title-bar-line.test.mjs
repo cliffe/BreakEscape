@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const { timerSpot } = await import(join(root, 'public/break_escape/js/ui/hud-lanes.js'));
+const { timerSpot, measureMinigame } = await import(join(root, 'public/break_escape/js/ui/hud-lanes.js'));
 
 const B = (left, top, right, bottom) => ({ left, top, right, bottom });
 const hit = (s, r) => s.left < r.right && r.left < s.left + s.width && s.top < r.bottom && r.top < s.top + s.height;
@@ -56,3 +56,25 @@ test('the one-line form is square-cornered with whole-pixel borders', () => {
   assert.match(rules, /border-width:\s*2px/);
   assert.doesNotMatch(rules, /radius/);
 });
+
+// A minigame holding one line of words with the given class: what measureMinigame makes of it
+function measured(cls, box) {
+  const rect = { ...box, width: box.right - box.left, height: box.bottom - box.top };
+  const el = { textContent: 'words', getBoundingClientRect: () => rect, closest: () => null };
+  const mg = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 1280, bottom: 800, width: 1280, height: 800 }),
+    querySelectorAll: (sel) => (sel.split(', ').includes(cls) ? [el] : []),
+    querySelector: () => null, contains: () => false,
+  };
+  const doc = { querySelectorAll: (sel) => (sel === '.minigame-container' ? [mg] : []), querySelector: () => null, getElementById: () => null };
+  return measureMinigame(doc, { innerWidth: 1280, innerHeight: 800 }).reading;
+}
+
+for (const [what, cls, box] of [
+  ['a key lock status line', '.lockpick-feedback', B(340, 728, 940, 770)],
+  ['a PC desktop observations line', '.pc-desktop-status', B(101, 58, 1180, 91)],
+]) {
+  test(`${what} is words the countdown keeps clear of`, () => {
+    assert.deepEqual(measured(cls, box), [box]);
+  });
+}
