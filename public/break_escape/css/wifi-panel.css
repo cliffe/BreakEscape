@@ -40,3 +40,16 @@
         box-sizing: border-box;
     }
 }
+
+/* Phones: the width the console panels have (the screen less 8px each side), and a list that takes the
+   height the screen has, not 60% of it */
+@media (max-height: 500px), (max-width: 600px) {
+    .minigame-container[data-minigame="wifi-panel"] > .minigame-game-container { margin: 8px; }
+    .wifi-panel.device-frame {
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+    .wifi-panel-pane { max-height: calc(100dvh - 104px); }
+    .wifi-panel .tri-browser-view { padding: 4px 0; }
+}
