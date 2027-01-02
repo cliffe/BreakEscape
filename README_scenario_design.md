@@ -5995,7 +5995,7 @@ Her tasks, and the mapping on Nell that reopens the villain speech after a reloa
 - `events.<suspect>[]`: a unique `id`, a `kind` (`moment`, `lapse`, `caught`, `con`, `rapport`), `by` (above 0 for moment, con and rapport; below 0 for lapse and caught), and one `when`:
   - `{ "talk": true }`: the ink reports it with `#moment:<id>`.
   - `{ "global": "<name>" }`: that game variable turns true.
-  - `{ "fact": "<fact id>" }` (not for con or rapport): the server already holds that fact. Not a fact that only an opener or story mark can earn.
+  - `{ "fact": "<fact id>" }` (not for con or rapport): the server already holds that fact. Give it with a flag reward, an item's `revealsFacts` or a feed post. A plain fact given only by NPC ink or `grant_fact` counts only if `openers` or `storyMarks` lists it.
 - A good moment and a con are the same words and reaction whatever the person's guilt. An exchange that could be both gets one tag.
 - **con**: offered to `con.roles` from the start. Any other role gets it once their influence with that person has ever reached `con.level`; spending doesn't take it away. An offered con always works.
 - **rapport**: offered to every role once the player has read one of `posts`. Each is the `fact` of a post on that person's own feed, and that fact id is on nobody else's feed. The choice shows it comes from the post.
@@ -6004,7 +6004,7 @@ Her tasks, and the mapping on Nell that reopens the villain speech after a reloa
 **Quest**
 
 - Finishing it pays all of that person's clues, both endings, so the clues' `routes` don't decide it. No `relic`. An `item` is allowed and is handed over.
-- `reward` is the thank-you (a list, even if empty), ending with a `doom_add` from `quest_honest`. `onReveal` is the villain ending: it needs `quest_reveal` for that person, and a `doom_add` from `quest_cultist`.
+- `reward` is the thank-you: a list holding the quest's own gift, if any, and a `doom_add` from `quest_honest`. `onReveal` is the villain ending: it needs `quest_reveal` for that person, and a `doom_add` from `quest_cultist`.
 - One or two `steps`. Step kind `global` means a named game variable is true; the older kinds still work. Make at least one step something the server checks itself (an item held, a flag, a break-in), not only a browser variable.
 - A step's `"or"` is **one object** (`"or": { "kind": "held", "id": "..." }`), never a list.
 - Refusing gets no ending, reward or clues from that quest. It stays open unless `closedBy` closes it. A tool as the reward works as in "A tool as the thank-you".
@@ -6024,7 +6024,7 @@ Her tasks, and the mapping on Nell that reopens the villain speech after a reloa
 | `#favour_ask:<s>` | They say what they want. Waited for. | `fav_<s>_taken`, `fav_<s>_wants` (the keepsake's clue id), `fav_<s>_refused` ("" or a reason) |
 | `#favour:<s>` | The favour is handed in. Waited for. | `fav_<s>_done`, `fav_<s>_refused` |
 | `#quest:<s>` | The quest is handed in. Waited for. | `pq_<s>_handed`, `_revealed`, `_refused` |
-| `#quest_ask` | **Keepsake (`relic`) quests only.** For any other quest the ink sets `#set_global:pq_<s>_taken:true` when the player agrees. | |
+| `#set_global:pq_<s>_taken:true` | The player agrees to the quest. Don't use `#quest_ask`: it is for keepsake quests, which influence doesn't allow. | `pq_<s>_taken` |
 | `#moment:<event id>` | Reports a moment, lapse, con or rapport. Not waited for. | `inf_<s>` |
 | `#kind:quest`, `#kind:favour`, `#kind:con`, `#kind:rapport` | The icon on a choice | |
 
@@ -6050,14 +6050,14 @@ I have, as it happens. #favour_ask:nell
 { fav_nell_wants == "": Ask me another time. -> hub }
 #unlock_task:f_nell
 Bring it back and there's a slice of seed cake in it for you.
--> hub
+-> favour_again
 
 === con ===
 Course you can. Put me down for Tuesdays and Sundays. #moment:nell_con
 -> hub
 ```
 
-The demo also has the hand-in, the thank-you and the villain speech (`reveal`, `reveal_replay`).
+The demo also has `favour_again`, which names the keepsake from `fav_nell_wants`, and the hand-ins, the thank-you and the villain speech (`reveal`, `reveal_replay`).
 
 #### What the player sees
 
