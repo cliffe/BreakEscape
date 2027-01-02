@@ -14,6 +14,12 @@ module BreakEscape
     # The two target ids her trip to the deck can carry: the door while the deck is shut, the rail once it is open.
     DECK_TARGETS = %w[open_room:open_deck deck_rail].freeze
     FIRST_TRIP_MAX_MIN = 5
+    # RF3 R2's rows, appended after the cue rows
+    OPEN_SCREEN_EVENTS = %w[workstation_owner_left:bridge_pc workstation_owner_returned:bridge_pc
+                            workstation_auto_locked:bridge_pc game_loaded].freeze
+    # Every trip target she can carry: the deck's two, the bridge's flask and PC, the mess benches
+    ALL_TRIPS = (DECK_NEEDS.product(DECK_TARGETS) + [%w[tea bridge_flask], %w[log bridge_pc], %w[rest mess_bench_a],
+                                                      %w[tea mess_kettle]]).freeze
 
     def self.mission
       @mission ||= begin
@@ -95,7 +101,11 @@ module BreakEscape
       rows = cue_rows
       assert rows.size == 2, 'solheim cue rows'
       all = ingrid['eventMappings']
-      assert all.last(2) == rows, 'cue rows are not last on her record'
+      # The open screen's rows came later (RF3 R2), so they follow; every row before the cue rows is older
+      at = all.index(rows.first)
+      assert all[at, 2] == rows, 'cue rows are not together'
+      assert all[(at + 2)..].all? { |m| OPEN_SCREEN_EVENTS.any? { |e| m['eventPattern'].start_with?(e) } },
+             'a row other than the open screen follows the cue rows'
       last_needs = all.rindex { |m| m.key?('needs') }
       assert all.index(rows.first) > last_needs, 'cue rows sit before a needs row'
       rows.each_with_index do |row, i|
@@ -114,6 +124,43 @@ module BreakEscape
         assert rows.none? { |r| cue_fires?(r, need, 'bridge_flask') }, "#{need} cue fires for a bridge trip"
       end
       assert rows.none? { |r| cue_fires?(r, 'tea', 'deck_rail') }, 'a cue fires for tea'
+    end
+
+    # One trip, one going-out line: only the cue rows speak on her leave, and none speaks on the PC's own leave event
+    test 'one going-out line per trip and at most one coming-back line' do
+      all = ingrid['eventMappings']
+      leave_barks = all.select { |m| m['eventPattern'] == 'npc_left_post:solheim' && m.key?('bark') }
+      assert leave_barks == cue_rows, 'a leave row speaks outside the cue rows'
+      assert leave_barks.all? { |r| r['condition'].to_s.match?(/\A(data\.need === '\w+'|data\.targetId\.includes\('\w+'\))( && \g<1>)*\z/) },
+             'a cue condition this test cannot read'
+      ALL_TRIPS.each do |need, target|
+        fired = leave_barks.count { |r| cue_fires?(r, need, target) }
+        assert fired <= 1, "#{need} to #{target}: #{fired} going-out lines"
+      end
+      assert all.none? { |m| m['eventPattern'] == 'workstation_owner_left:bridge_pc' && m.key?('bark') },
+             'the screen leave row speaks as well'
+      back = all.select { |m| m['eventPattern'] == 'workstation_owner_returned:bridge_pc' && m.key?('bark') }
+      assert back.size == 1, "coming-back lines: #{back.size}"
+      assert back.first['barkInRoomOnly'] == true, 'coming-back line heard off the bridge'
+      assert back.first['condition'].to_s.include?('r_bridge_open === true'), 'coming-back line without an open screen'
+    end
+
+    # lockChance 0: every leave, the deck trips included, leaves the screen signed in; the idle lock closes it
+    test 'the bridge PC is left open when she goes and locks itself later' do
+      pc = (rooms['bridge']['objects'] || []).find { |o| o['id'] == 'bridge_pc' }
+      assert pc, 'bridge_pc missing'
+      assert pc['workstation'] == true && pc['owner'] == 'solheim', 'bridge_pc owner'
+      assert pc['lockChance'] == 0, 'bridge_pc lockChance'
+      assert !pc.key?('locksScreenOnLeave'), 'bridge_pc locksScreenOnLeave'
+      assert pc['autoLockSeconds'].is_a?(Numeric) && pc['autoLockSeconds'].between?(30, 300), 'bridge_pc autoLockSeconds'
+      all = ingrid['eventMappings']
+      opened = all.find { |m| m['eventPattern'] == 'workstation_owner_left:bridge_pc' }
+      assert opened&.dig('setGlobal', 'r_bridge_open') == true, 'open flag not set on leave'
+      %w[workstation_owner_returned:bridge_pc workstation_auto_locked:bridge_pc game_loaded].each do |ev|
+        assert all.any? { |m| m['eventPattern'] == ev && m.dig('setGlobal', 'r_bridge_open') == false }, "#{ev} keeps the flag"
+      end
+      assert all.select { |m| OPEN_SCREEN_EVENTS.include?(m['eventPattern']) }.none? { |m| m['onceOnly'] },
+             'an open-screen row is once only'
     end
 
     # Her other trips (the mess benches for rest) must not set the deck line off
