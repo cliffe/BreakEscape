@@ -25,7 +25,7 @@ const STYLE = `
 .cached-accounts-btn { border-radius: 0; border: 2px solid #8a8a8a; }
 .cached-accounts-status { min-height: 14px; }
 .cached-accounts-list { list-style: none; margin: 4px 0; padding: 0; }
-.cached-account-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-top: 2px solid #3a3a3a; }
+.cached-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 2px 0; border-top: 2px solid #3a3a3a; }
 .cached-account-headshot { flex: 0 0 32px; width: 32px; height: 32px; border: 2px solid #8a8a8a; box-sizing: content-box; image-rendering: pixelated; background-repeat: no-repeat; background-position: center; }
 .cached-account-name { font-weight: bold; }
 .cached-account-username { opacity: 0.8; }
