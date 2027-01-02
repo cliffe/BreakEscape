@@ -2880,6 +2880,233 @@
                   "maxWaitMs": 600000,
                   "skipIfGlobal": "pq_finale"
                 }
+              },
+              {
+                "_why": "Last-mistake warning, row 1 of 3: any member's pq_ded_l_<s>_* change (handed, revealed, seen, beaten, wronged) recounts, in order: each member's lodge_judged_<s>, then lodge_last_mistake_due (see the ERB note above). An actions list runs in order; a setGlobal would not. Appended last.",
+                "eventPattern": "global_variable_changed:pq_ded_l_*",
+                "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below",
+                "onceOnly": false,
+                "cooldown": 0,
+                "actions": [
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_quayle",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_quayle",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_quayle",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_wronged === true || globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_menon",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_menon",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_menon",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_wronged === true || globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_oduya",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_oduya",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_oduya",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_wronged === true || globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_wrona",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_wrona",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_wrona",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_wronged === true || globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_hargreaves",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_hargreaves",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_hargreaves",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_wronged === true || globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_last_mistake_due",
+                    "value": true,
+                    "condition": "globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending'"
+                  }
+                ]
+              },
+              {
+                "_why": "Row 2: the one text, once a game (lodge_last_mistake_told, saved). Never after the evening is over. The go-below talk says the same line from the same count (ded_l_handler.ink last_mistake_due). Appended last.",
+                "eventPattern": "global_variable_changed:lodge_last_mistake_due",
+                "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below",
+                "onceOnly": true,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_last_mistake_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 3000,
+                  "message": "That's three mistakes tonight. One more and they'll finish the rite.",
+                  "waitUntilIdle": true,
+                  "maxWaitMs": 600000,
+                  "skipIfGlobal": "pq_finale"
+                }
+              },
+              {
+                "_why": "Row 3: the same recount on load, for a change written while the page was away. Its due write re-emits, so row 2 sends a text a reload caught untold. Appended last.",
+                "eventPattern": "game_loaded",
+                "condition": "!globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below",
+                "onceOnly": false,
+                "cooldown": 0,
+                "actions": [
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_quayle",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_quayle",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_quayle",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_wronged === true || globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_menon",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_menon",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_menon",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_wronged === true || globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_oduya",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_oduya",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_oduya",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_wronged === true || globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_wrona",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_wrona",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_wrona",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_wronged === true || globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_hargreaves",
+                    "value": "pending",
+                    "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen !== true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_hargreaves",
+                    "value": "beaten",
+                    "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_beaten === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_judged_hargreaves",
+                    "value": "mistake",
+                    "condition": "globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_wronged === true || globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen === true"
+                  },
+                  {
+                    "type": "set_global",
+                    "key": "lodge_last_mistake_due",
+                    "value": true,
+                    "condition": "globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending'"
+                  }
+                ]
               }
             ]
           },
@@ -5534,7 +5761,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "cricket"
+              "password": "tiger"
             },
             "captureProof": [
               {
@@ -6350,7 +6577,7 @@
               "lodge_item_19",
               "lodge_booking_sheet"
             ],
-            "requires": "cricket",
+            "requires": "tiger",
             "contents": [
               {
                 "type": "notes",
@@ -6615,7 +6842,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: cricket"
+                "text": "AV laptop: tiger"
               },
               {
                 "type": "notes",
@@ -13191,7 +13418,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "heatherbell"
+              "password": "northbell"
             },
             "captureProof": [
               {
@@ -13688,7 +13915,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "heatherbell",
+            "requires": "northbell",
             "contents": [
               {
                 "type": "notes",
@@ -13815,7 +14042,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: heatherbell"
+                "text": "PC: northbell"
               },
               {
                 "type": "notes",
@@ -13848,7 +14075,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: tiger. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -13890,7 +14117,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: heatherbell"
+            "text": "S. Doyle. PC: northbell"
           },
           {
             "type": "ops_log_terminal",
@@ -21269,6 +21496,13 @@
       "lodge_fav_oduya_off": false,
       "lodge_fav_wrona_off": false,
       "lodge_fav_hargreaves_off": false,
+      "lodge_judged_quayle": "",
+      "lodge_judged_menon": "",
+      "lodge_judged_oduya": "",
+      "lodge_judged_wrona": "",
+      "lodge_judged_hargreaves": "",
+      "lodge_last_mistake_due": false,
+      "lodge_last_mistake_told": false,
       "ap_room": "",
       "ap_clone_guest": false,
       "ap_explained": false,
@@ -28311,7 +28545,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherbell",
+        "password": "northbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28330,7 +28564,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherbell",
+        "password": "northbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28419,7 +28653,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherbell",
+        "password": "northbell",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28438,7 +28672,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherbell",
+        "password": "northbell",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28528,7 +28762,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherbell",
+        "password": "northbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28547,7 +28781,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherbell",
+        "password": "northbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -38765,6 +38999,9 @@
             "lodge_fav_pump_off": false,
             "lodge_fav_wrona_no": false,
             "lodge_hint_offered": false,
+            "lodge_judged_menon": "",
+            "lodge_judged_oduya": "",
+            "lodge_judged_wrona": "",
             "lodge_ko_dagon_add": false,
             "lodge_ko_doorman_1": false,
             "lodge_ko_doorman_2": false,
@@ -38811,6 +39048,7 @@
             "lodge_fav_wrona_yes": false,
             "lodge_fed_chat_open": false,
             "lodge_gwen_push_due": false,
+            "lodge_judged_quayle": "",
             "lodge_ko_menon_deep": false,
             "lodge_laptop_opened": false,
             "lodge_menon_deep_up": false,
@@ -38980,6 +39218,7 @@
             "lodge_eddie_badge_read": false,
             "lodge_eddie_on_terrace": false,
             "lodge_fav_quayle_asked": false,
+            "lodge_last_mistake_due": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
             "lodge_push_oduya_trick": 53,
@@ -39016,6 +39255,8 @@
             "lodge_fav_menon_forfeit": false,
             "lodge_fav_oduya_forfeit": false,
             "lodge_fav_wrona_forfeit": false,
+            "lodge_judged_hargreaves": "",
+            "lodge_last_mistake_told": false,
             "lodge_lure_forum_landed": false,
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
@@ -41557,6 +41798,230 @@
                       "skipIfGlobal": "pq_finale",
                       "waitUntilIdle": true
                     }
+                  },
+                  {
+                    "actions": [
+                      {
+                        "key": "lodge_judged_quayle",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_quayle",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_quayle",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_wronged === true || globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_menon",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_menon",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_menon",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_wronged === true || globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_oduya",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_oduya",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_oduya",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_wronged === true || globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_wrona",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_wrona",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_wrona",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_wronged === true || globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_hargreaves",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_hargreaves",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_hargreaves",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_wronged === true || globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen === true"
+                      },
+                      {
+                        "key": "lodge_last_mistake_due",
+                        "type": "set_global",
+                        "value": true,
+                        "condition": "globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending'"
+                      }
+                    ],
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below",
+                    "eventPattern": "global_variable_changed:pq_ded_l_*"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below",
+                    "setGlobal": {
+                      "lodge_last_mistake_told": true
+                    },
+                    "eventPattern": "global_variable_changed:lodge_last_mistake_due",
+                    "sendTimedMessage": {
+                      "delay": 3000,
+                      "message": "That's three mistakes tonight. One more and they'll finish the rite.",
+                      "maxWaitMs": 600000,
+                      "skipIfGlobal": "pq_finale",
+                      "waitUntilIdle": true
+                    }
+                  },
+                  {
+                    "actions": [
+                      {
+                        "key": "lodge_judged_quayle",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_quayle",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_quayle === '' && globalVars.pq_ded_l_quayle_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_quayle",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_wronged === true || globalVars.lodge_judged_quayle !== 'mistake' && globalVars.pq_ded_l_quayle_handed === true && globalVars.pq_ded_l_quayle_revealed === true && globalVars.pq_ded_l_quayle_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_menon",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_menon",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_menon === '' && globalVars.pq_ded_l_menon_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_menon",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_wronged === true || globalVars.lodge_judged_menon !== 'mistake' && globalVars.pq_ded_l_menon_handed === true && globalVars.pq_ded_l_menon_revealed === true && globalVars.pq_ded_l_menon_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_oduya",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_oduya",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_oduya === '' && globalVars.pq_ded_l_oduya_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_oduya",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_wronged === true || globalVars.lodge_judged_oduya !== 'mistake' && globalVars.pq_ded_l_oduya_handed === true && globalVars.pq_ded_l_oduya_revealed === true && globalVars.pq_ded_l_oduya_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_wrona",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_wrona",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_wrona === '' && globalVars.pq_ded_l_wrona_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_wrona",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_wronged === true || globalVars.lodge_judged_wrona !== 'mistake' && globalVars.pq_ded_l_wrona_handed === true && globalVars.pq_ded_l_wrona_revealed === true && globalVars.pq_ded_l_wrona_seen === true"
+                      },
+                      {
+                        "key": "lodge_judged_hargreaves",
+                        "type": "set_global",
+                        "value": "pending",
+                        "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen !== true"
+                      },
+                      {
+                        "key": "lodge_judged_hargreaves",
+                        "type": "set_global",
+                        "value": "beaten",
+                        "condition": "globalVars.lodge_judged_hargreaves === '' && globalVars.pq_ded_l_hargreaves_beaten === true"
+                      },
+                      {
+                        "key": "lodge_judged_hargreaves",
+                        "type": "set_global",
+                        "value": "mistake",
+                        "condition": "globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_wronged === true || globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.pq_ded_l_hargreaves_handed === true && globalVars.pq_ded_l_hargreaves_revealed === true && globalVars.pq_ded_l_hargreaves_seen === true"
+                      },
+                      {
+                        "key": "lodge_last_mistake_due",
+                        "type": "set_global",
+                        "value": true,
+                        "condition": "globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_quayle === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_hargreaves !== 'mistake' && globalVars.lodge_judged_hargreaves !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_wrona !== 'mistake' && globalVars.lodge_judged_wrona !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_wrona === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_oduya !== 'mistake' && globalVars.lodge_judged_oduya !== 'pending' || globalVars.lodge_judged_menon === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_oduya === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_quayle === '' && globalVars.lodge_judged_menon !== 'mistake' && globalVars.lodge_judged_menon !== 'pending' || globalVars.lodge_judged_oduya === 'mistake' && globalVars.lodge_judged_wrona === 'mistake' && globalVars.lodge_judged_hargreaves === 'mistake' && globalVars.lodge_judged_menon === '' && globalVars.lodge_judged_quayle !== 'mistake' && globalVars.lodge_judged_quayle !== 'pending'"
+                      }
+                    ],
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "!globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below",
+                    "eventPattern": "game_loaded"
                   }
                 ],
                 "spriteVisemes": "assets/characters/pieter_vos_visemes.png"
@@ -51601,7 +52066,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: heatherbell",
+                    "text": "PC: northbell",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -51637,7 +52102,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: tiger. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -51676,7 +52141,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: heatherbell",
+                "text": "S. Doyle. PC: northbell",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -64795,6 +65260,9 @@
             "lodge_fav_pump_off": false,
             "lodge_fav_wrona_no": false,
             "lodge_hint_offered": false,
+            "lodge_judged_menon": "",
+            "lodge_judged_oduya": "",
+            "lodge_judged_wrona": "",
             "lodge_ko_dagon_add": false,
             "lodge_ko_doorman_1": false,
             "lodge_ko_doorman_2": false,
@@ -64841,6 +65309,7 @@
             "lodge_fav_wrona_yes": false,
             "lodge_fed_chat_open": false,
             "lodge_gwen_push_due": false,
+            "lodge_judged_quayle": "",
             "lodge_ko_menon_deep": false,
             "lodge_laptop_opened": false,
             "lodge_menon_deep_up": false,
@@ -65010,6 +65479,7 @@
             "lodge_eddie_badge_read": false,
             "lodge_eddie_on_terrace": false,
             "lodge_fav_quayle_asked": false,
+            "lodge_last_mistake_due": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
             "lodge_push_oduya_trick": 53,
@@ -65046,6 +65516,8 @@
             "lodge_fav_menon_forfeit": false,
             "lodge_fav_oduya_forfeit": false,
             "lodge_fav_wrona_forfeit": false,
+            "lodge_judged_hargreaves": "",
+            "lodge_last_mistake_told": false,
             "lodge_lure_forum_landed": false,
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,

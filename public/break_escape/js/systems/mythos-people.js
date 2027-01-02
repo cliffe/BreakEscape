@@ -17,9 +17,10 @@
 import { PEOPLE_COSTS, tokensText, pronounWords, possessive } from '../minigames/network-view/mythos.js';
 import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
-import { buildMailOptions } from './mythos-mail-options.js';
-import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
-import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead } from '../minigames/osint-browser/osint-model.js';
+import { buildMailOptions, noReasonFits } from './mythos-mail-options.js';
+import { MORE_BELOW_TEXT } from '../utils/more-below.js';
+import { personMailStatus, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks, markRunning, clearRunning } from './mythos-run.js';
+import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead, NOT_SELECTABLE, worthReading } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
@@ -44,10 +45,8 @@ export function readMs(text) {
     return Math.max(PEOPLE_PACE.tryMs, Math.min(PEOPLE_PACE.resultMaxMs, PEOPLE_PACE.resultMs + PEOPLE_PACE.charMs * len));
 }
 
-const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 
 const MARKS = new Map(); // mail marks by storage key, for a game with no id (and as this page's copy)
-const LEFT = new Map(); // the draft Mythos last left in the composer, by storage key, as this page's copy
 const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
 const stored = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId ? window.localStorage : null);
 
@@ -69,19 +68,11 @@ export function markHearsayTaught(settings) {
 }
 
 /** Tests: forget the in-memory marks, as a reload does. */
-export function forgetPeopleMemory() { MYTHOS_READ.clear(); MARKS.clear(); LEFT.clear(); TAUGHT.clear(); }
+export function forgetPeopleMemory() { MYTHOS_READ.clear(); MARKS.clear(); TAUGHT.clear(); forgetDraftMarks(); }
 
 const globalsNow = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {};
 const cleanName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : 'They');
 
-/** Two composer drafts the same, field by field (key order ignored): the one sent by hand was the stored one. */
-function sameDraft(a, b) {
-    if (!isObj(a) || !isObj(b)) return false;
-    const norm = (v) => (Array.isArray(v) ? v.map(norm) : isObj(v)
-        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm(v[k])])) : (v === undefined ? null : v));
-    const FIELDS = ['contactId', 'to', 'subject', 'templates', 'slots', 'attachment', 'link', 'freeText'];
-    return FIELDS.every((f) => JSON.stringify(norm(a[f] ?? null)) === JSON.stringify(norm(b[f] ?? null)));
-}
 const postsWord = (n) => (n === 1 ? '1 post' : `${n} posts`);
 
 /** The person's profile among the sites this launcher opens: `{ key }` ('site.person') or null. */
@@ -107,7 +98,7 @@ function reducedMotion() {
 }
 
 /** The strip at the foot of the browser: every line goes in by textContent. */
-export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false }) {
+export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false, fold = null }) {
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -146,21 +137,90 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     stop.addEventListener('click', (e) => { e.preventDefault?.(); onStop(); });
     buttons.append(skip, stop);
     root.append(who, line, tokens, buttons);
+    // fold: { host, onFold, onRunning }. On a screen up to 500px high the strip is folded while the run is on,
+    // and "Details" opens and closes it at any time. A player who pressed Details keeps their choice; else it
+    // opens when the run ends and folds again at their first touch or focus in host outside it. The line
+    // keeps its full text (the cut is CSS only). A taller screen has no Details and never folds.
+    let folded = false;
+    let choice = null; // folded or not, as the player last set it with Details
+    const setRunning = (r) => {
+        root.classList.toggle('ob-mythos--running', r);
+        try { fold?.onRunning?.(r); } catch (e) { /* the run goes on */ }
+    };
+    let ended = false;
+    let details = null;
+    let armed = null;
+    let mq = null;
+    const setFolded = (f) => {
+        folded = f;
+        root.classList.toggle('ob-mythos--folded', f);
+        details?.setAttribute('aria-expanded', String(!f));
+        try { fold?.onFold?.(f); } catch (e) { /* the strip still folds */ }
+    };
+    const disarm = () => {
+        if (!armed) return;
+        fold.host?.removeEventListener?.('pointerdown', armed, true);
+        fold.host?.removeEventListener?.('focusin', armed, true);
+        armed = null;
+    };
+    const short = () => { try { return !!mq?.matches; } catch (e) { return false; } };
+    const syncFold = () => {
+        if (!root.isConnected && ended) { disarm(); mq?.removeEventListener?.('change', syncFold); return; }
+        if (!details) return;
+        const s = short();
+        setRunning(s && !ended);
+        if (!s) { disarm(); details.hidden = true; if (folded) setFolded(false); return; }
+        details.hidden = false;
+        const want = choice ?? (ended ? folded : true);
+        if (want !== folded) setFolded(want);
+        if (!ended || choice !== null || folded || armed || !fold.host?.addEventListener) return;
+        const h = (e) => {
+            if (root.contains(e.target)) return;
+            disarm();
+            setFolded(true);
+        };
+        armed = h;
+        // From the next task: a focus the ending itself moves is not the player's
+        (doc.defaultView?.setTimeout || setTimeout)(() => {
+            if (armed !== h) return;
+            fold.host.addEventListener('pointerdown', h, true);
+            fold.host.addEventListener('focusin', h, true);
+        }, 0);
+    };
+    if (fold) {
+        details = el('button', 'minigame-button ob-mythos-details', 'Details');
+        details.type = 'button';
+        details.hidden = true;
+        details.setAttribute('aria-expanded', 'true');
+        details.addEventListener('click', (e) => { e.preventDefault?.(); disarm(); choice = !folded; setFolded(choice); });
+        buttons.append(details);
+        try { mq = doc.defaultView?.matchMedia?.('(max-height: 500px)') || null; } catch (e) { mq = null; }
+        mq?.addEventListener?.('change', syncFold);
+        syncFold();
+    }
     // The mail half: the parts of the email, one row each, so the wording judged is on screen with the result
     let partsBox = null;
     let partsTitle = null;
     let partsList = null;
+    let more = null; // "More below", while rows of the list are out of sight under its foot
+    const syncMore = () => { if (more) more.hidden = partsBox.hidden || partsBox.scrollHeight - partsBox.clientHeight - partsBox.scrollTop <= 4; };
     if (withParts) {
         partsBox = el('div', 'ob-mythos-parts');
         partsBox.hidden = true;
         partsTitle = el('p', 'ob-mythos-parts-title', '');
         partsList = el('ul', 'ob-mythos-parts-list');
         partsBox.append(partsTitle, partsList);
-        root.append(partsBox);
+        more = el('span', 'ob-mythos-more', MORE_BELOW_TEXT);
+        more.setAttribute('aria-hidden', 'true');
+        more.hidden = true;
+        root.append(partsBox, more);
+        partsBox.addEventListener('scroll', syncMore, { passive: true });
+        const Watch = doc.defaultView?.ResizeObserver;
+        if (typeof Watch === 'function') new Watch(syncMore).observe(partsBox);
     }
     return {
         root,
-        say(text) { line.textContent = text; },
+        say(text) { line.textContent = text; syncMore(); },
         /** rows: [{ label, text, now }] ("From", "Tom Reid, named in ..."); the row just set is marked. */
         parts(title, rows) {
             if (!partsBox) return;
@@ -173,30 +233,32 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
                 partsList.append(li);
             }
             partsBox.hidden = false;
-            // On a phone the strip is shorter than its rows: bring the row just set into view inside the strip
-            // only (its own scrollTop; scrollIntoView would move the page too)
+            // The rows scroll inside their own box: bring the row just set into view there only (its own
+            // scrollTop; scrollIntoView would move the page too). No row just set: the summary, from the top.
             const now = partsList.querySelector('[aria-current]');
-            // No row just set: the summary, read from the top
-            if (!now) root.scrollTop = 0;
-            else if (root.scrollHeight > root.clientHeight) {
-                // On an upright phone the headline stays stuck at the top, over whatever is under it
-                const head = doc.defaultView?.getComputedStyle(line).position === 'sticky' ? line.offsetHeight : 0;
-                const top = now.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+            if (!now) partsBox.scrollTop = 0;
+            else if (partsBox.scrollHeight > partsBox.clientHeight) {
+                const top = now.getBoundingClientRect().top - partsBox.getBoundingClientRect().top + partsBox.scrollTop;
                 const bottom = top + now.getBoundingClientRect().height;
                 let to = null;
-                if (top - head < root.scrollTop) to = top - head;
-                else if (bottom > root.scrollTop + root.clientHeight) to = bottom - root.clientHeight;
+                if (top < partsBox.scrollTop) to = top;
+                else if (bottom > partsBox.scrollTop + partsBox.clientHeight) to = bottom - partsBox.clientHeight;
                 if (to !== null) {
-                    if (!reducedMotion() && typeof root.scrollTo === 'function') root.scrollTo({ top: to, behavior: 'smooth' });
-                    else root.scrollTop = to;
+                    if (!reducedMotion() && typeof partsBox.scrollTo === 'function') partsBox.scrollTo({ top: to, behavior: 'smooth' });
+                    else partsBox.scrollTop = to;
                 }
             }
+            syncMore();
         },
         money(spent, left) { tokens.textContent = `Spent ${tokensText(spent)}. ${tokensText(left)} left.`; },
         done() {
             skip.hidden = true;
             stop.hidden = true;
             if (onKey) { doc.removeEventListener?.('keydown', onKey); onKey = null; }
+            ended = true;
+            if (details && choice === null && folded) setFolded(false);
+            syncFold();
+            syncMore();
         }
     };
 }
@@ -225,8 +287,15 @@ export async function runOnPerson(run) {
         return state;
     }
     closeFinishedMail();
-    await readFeed(run, state);
-    if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
+    markRunning(settings, 'person', run.name);
+    try {
+        await readFeed(run, state);
+        // Nothing on the feed is left for another cast (for a person Mythos has given up on, givenUpLine)
+        state.feedRead = ['all-read', 'no-feed'].includes(state.ended) || (state.ended === 'done' && !state.passed);
+        if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
+    } finally {
+        clearRunning(settings);
+    }
     return state;
 }
 
@@ -306,15 +375,7 @@ async function readFeed(run, state) {
     const fresh = (id) => mg.drawnBlocks().find((b) => b.id === id) || null;
     // A post with a case-board clue is never read through the browser: Mythos asks the server for a hearsay note
     const cellOf = (b) => cellOfBlock(b, win.gameScenario?.social);
-    // Worth reading: a fact not held, not withdrawn. A clue post also needs no note from Mythos yet; a claimOnOpen
-    // one is left to the browser, which claims it as the page opens, and one from a live NPC feed is passed over:
-    // the server only answers for the posts the mission wrote on a profile.
-    const worth = (b) => {
-        if (!b?.fact || NOT_SELECTABLE.has(b.kind) || feedFactWithdrawn(globalsNow(), feedFactOf(b))) return false;
-        const cell = cellOf(b);
-        if (!cell) return !isHeld(globalsNow(), b.fact);
-        return b.claimOnOpen !== true && b.fromFeed !== true && !isHeld(globalsNow(), cell) && !isHeld(globalsNow(), MYTHOS_FACT_PREFIX + cell);
-    };
+    const worth = (b) => worthReading(b, globalsNow(), win.gameScenario?.social); // also the free check before a cast
 
     // Taken down while Mythos reads (a hideIf on the post, its thread's post or the profile): the page may not have
     // redrawn yet, and a post nobody can open any more is neither read nor charged
@@ -324,7 +385,8 @@ async function readFeed(run, state) {
         return !entryShown(b, globals) || (!!parent && !entryShown(parent, globals)) || !findProfile(mg._sites, person, globals);
     };
 
-    const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
+    // Asked with "nothing new to read", a post that came in meanwhile waits for the next cast: it was not in the price
+    const ids = mg.drawnBlocks().filter((b) => worth(b) && (run.nothingNew !== true || postReadByMythos(settings, person, b.id))).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
         // A live clue post passed over is still unread, so don't say every post is read
@@ -368,7 +430,7 @@ async function readFeed(run, state) {
             if (mg._dealtWaitLine?.(block)) { passed += 1; continue; } // its text never came: nothing to read, nothing spent
             const paid = postReadByMythos(settings, person, id);
             if (!paid && state.posts >= PEOPLE_COSTS.maxPosts) {
-                end('cap', `Read ${postsWord(state.posts)}, the most for one cast. Cast again to read on.${noMail}`);
+                end('cap', `Read ${postsWord(state.posts)}, the most in one go. Use ${settings.name} again to read on.${noMail}`);
                 return;
             }
             if (!paid && wallet.left() < PEOPLE_COSTS.post) {
@@ -424,6 +486,7 @@ async function readFeed(run, state) {
             ? ` Mythos got nothing from ${postsWord(passed)}: nothing spent on ${them}.`
             : ` ${postsWord(passed)} would not load: nothing spent on ${them}.`;
         const down = gone ? ` ${postsWord(gone)} ${gone === 1 ? 'was' : 'were'} taken down first: nothing spent on ${gone === 1 ? 'it' : 'them'}.` : '';
+        state.passed = passed;
         end('done', `Done: read ${postsWord(state.posts)} on ${possessive(name)} feed.${tail}${down}${noMail}`);
     } finally {
         mg.mythosFold?.(false);
@@ -487,7 +550,8 @@ const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join('
 const upper = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 // Marks of tries Mythos has made and been paid for, one JSON per person: { [comboKey]: { keys, verdict } },
-// plus `_sent` (when it sent one) and `_s7` (the one paid try on a person it can't work on). The key starts like
+// plus `_sent` (when it sent one), `_s7` (the one paid try on a person it can't work on) and `_gaveUp`
+// ({ line, posts }: nobody's words would win this person, see givenUpLine). The key starts like
 // hail-runner.js paidKey, so a Restart forgets these too.
 const SENT_MARK_MS = 60000;
 const mailKey = (settings, person) => `mythos-looked:${gameId()}:${settings.name}:person:${person}:mail`;
@@ -502,6 +566,37 @@ function writeMarks(settings, person, marks) {
     const k = mailKey(settings, person);
     MARKS.set(k, { ...marks });
     try { stored()?.setItem(k, JSON.stringify(marks)); } catch (e) { /* this page still knows */ }
+}
+
+// At somebody no email can win (noReasonFits), Mythos makes this many paid tries in all, then says so
+const GIVE_UP_TRIES = 3;
+
+/** The person's posts on show now, each by its id (its text without one). */
+function postsShown(person) {
+    const w = typeof window !== 'undefined' ? window : null;
+    const globals = globalsNow();
+    const out = new Set();
+    for (const site of arr(w?.gameScenario?.social?.osint?.sites)) {
+        if (!isObj(site) || site.type !== 'social') continue;
+        let live = [];
+        try { live = arr(w?.socialFeed?.postsFor?.(site.id, person)); } catch (e) { live = []; }
+        for (const prof of arr(site.profiles)) {
+            if (!isObj(prof) || prof.person !== person || !entryShown(prof, globals)) continue;
+            for (const p of [...arr(prof.posts), ...live]) if (isObj(p) && entryShown(p, globals)) out.add(String(p.id || p.text || ''));
+        }
+    }
+    return [...out];
+}
+
+/**
+ * What Mythos said when it gave up on this person, or '' when it hasn't, when their feed wasn't read to the end,
+ * or when they have posted since. While it holds, another cast says it again, free (mythos-run.js).
+ */
+export function givenUpLine(settings, person) {
+    if (!settings || typeof person !== 'string' || !person) return '';
+    const m = readMarks(settings, person)._gaveUp;
+    if (!isObj(m) || typeof m.line !== 'string' || !m.line || !Array.isArray(m.posts)) return '';
+    return postsShown(person).every((id) => m.posts.includes(id)) ? m.line : '';
 }
 
 const pronounsOf = (person) => pronounWords(person?.pronouns);
@@ -519,7 +614,8 @@ function openingOf(text) {
 /**
  * Every post that carries the fact, authored and the feed's revealed ones: [{ feed, text }], text as the strip
  * names it ("Priya's post of 3 May": the poster's first name where the people data has one, the date as the post
- * shows it; null when the poster has no name). `feed`: a feed post, whose read the game records.
+ * shows it; null when the poster has no name). `feed`: a feed post, whose read the game records. `person`: who
+ * posted it.
  */
 function postsCarrying(factId) {
     const w = typeof window !== 'undefined' ? window : null;
@@ -542,7 +638,7 @@ function postsCarrying(factId) {
                 const date = typeof post.date === 'string' && post.date.trim() && post.date.length <= 24 ? ` of ${post.date.trim()}` : '';
                 const text = name ? `${possessive(name.trim().slice(0, 60))} post${date}` : null;
                 // `full`: which post, where this person has several and it shows no date
-                out.push({ feed, text, full: text && !date && several ? `${text}${openingOf(post.text)}` : text });
+                out.push({ feed, person: prof.person, text, full: text && !date && several ? `${text}${openingOf(post.text)}` : text });
             }
         }
     }
@@ -593,13 +689,15 @@ function itemPhrase(name, people) {
  * the fact. Otherwise the one possible origin among the authored posts that carry it and the item the fact names
  * as its `source`; with more than one possible, none is named. With none at all, the Notebook entry grantFact
  * wrote for it (its title, as the Notebook shows it). Null when nothing can be named: then nothing is said.
+ * With `person` (who is being mailed), where any of the posts carrying the fact are theirs, only those count.
  */
-export function clueSourceOf(factId) {
-    const src = sourceOf(factId);
+export function clueSourceOf(factId, person = null) {
+    const src = sourceOf(factId, person);
     return src ? src.text : null;
 }
 
-function sourceOf(factId) {
+/** clueSourceOf with what kind of origin it is; `own`: a post by `person`. */
+function sourceOf(factId, person = null) {
     if (typeof factId !== 'string' || !factId) return null;
     const w = typeof window !== 'undefined' ? window : null;
     const scenario = w?.gameScenario || {};
@@ -610,14 +708,20 @@ function sourceOf(factId) {
         const names = [...new Set(list.map((x) => x.text))];
         if (names.length !== 1 || !names[0]) return null;
         const full = [...new Set(list.map((x) => x.full))];
-        return { kind: 'post', text: full.length === 1 ? full[0] : names[0] };
+        const own = !!person && list.every((x) => x.person === person);
+        return { kind: 'post', text: full.length === 1 ? full[0] : names[0], own };
+    };
+    // Their own posts before anybody else's
+    const narrow = (list) => {
+        const theirs = person ? list.filter((p) => p.person === person) : [];
+        return theirs.length ? theirs : list;
     };
     if (globalsNow()[FEED_READ_PREFIX + bare] === true) {
         const feed = posts.filter((p) => p.feed);
-        if (feed.length) return one(feed);
+        if (feed.length) return one(narrow(feed));
     }
     const fact = isObj(social.intelFacts) ? social.intelFacts[bare] : null;
-    const authored = posts.filter((p) => !p.feed);
+    const authored = narrow(posts.filter((p) => !p.feed));
     let item = null;
     if (isObj(fact) && typeof fact.source === 'string' && fact.source) {
         const o = scenarioObjects(scenario).find((x) => x.id === fact.source && x.name.trim());
@@ -689,6 +793,7 @@ export async function workOnMail(run, state) {
     if (!settings || typeof run.targetId !== 'string' || !run.targetId) return; // a feed-only person
     try { await mailRun(run, state); } catch (err) {
         console.error('Mythos mail run failed:', err);
+        window.MinigameFramework?.currentMinigame?.root?.classList?.remove('mail-client--mythos-running');
         state.ended = state.ended || 'failed';
     }
 }
@@ -725,7 +830,13 @@ async function mailRun(run, state) {
         onStop: () => { stopped = true; },
         onSkip: () => { if (replyWait) skipWait = true; else { skipping = true; state.skipped = true; } },
         skipLabel: 'Skip, show the finished email',
-        withParts: true
+        withParts: true,
+        fold: {
+            host: client.root,
+            onFold: (f) => client.root?.classList?.toggle('mail-client--mythos-folded', f),
+            // The composer's Back and Send bar give the form their room (css); Stop is the way out
+            onRunning: (r) => client.root?.classList?.toggle('mail-client--mythos-running', r)
+        }
     });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
@@ -757,17 +868,23 @@ async function mailRun(run, state) {
     // reload partway finds theirs), and this copy puts them back on every ending, a send included.
     const origAccount = client.account?.id || null;
     const savedDrafts = JSON.parse(JSON.stringify(client.mailState?.drafts || {}));
-    const hadOwn = Object.values(savedDrafts).some((d) => d && typeof d === 'object');
-    // A draft Mythos left on an earlier cast is not the player's own: the mark it wrote then tells them apart
-    const leftKey = `mythos-looked:${gameId()}:${settings.name}:mail-left`;
-    let left = LEFT.get(leftKey) || null;
-    try { const raw = stored()?.getItem(leftKey); if (raw) left = JSON.parse(raw); } catch (e) { /* the page copy */ }
-    const mythosLeft = hadOwn && isObj(left) && Object.entries(savedDrafts).every(([id, d]) => !isObj(d) || (id === left.account && sameDraft(d, left.draft)));
+    // A draft Mythos left on an earlier cast is not the player's own, nor is a form with nothing written in it
+    const left = leftDraft(settings);
+    const blanks = blankDrafts(settings);
+    const owned = Object.values(savedDrafts).filter((d) => isObj(d) && !blanks.some((b) => sameDraft(b, d)));
+    const hadOwn = owned.length > 0;
+    const mythosLeft = hadOwn && !!left?.draft && owned.every((d) => sameDraft(d, left.draft));
     // A draft to someone else is kept for them, and the form stays on the person cast at
     const elsewhere = (d, c) => !!(c && d?.contactId && d.contactId !== c.id);
     const startContact = client.contacts().find((c) => c && c.targetId === target.id) || null;
-    const back = elsewhere(savedDrafts[origAccount], startContact) ? 'kept' : 'back';
-    const backLine = mythosLeft ? `The earlier draft is ${back}.` : `Your own draft is ${back}.`;
+    const shown = owned.includes(savedDrafts[origAccount]) ? savedDrafts[origAccount] : owned[0];
+    const back = elsewhere(shown, startContact) ? 'kept' : 'back';
+    // and the line names them, so it never reads as a draft to the person cast at
+    const keptFor = back === 'kept' ? client.contacts().find((c) => c && c.id === shown.contactId)?.name : null;
+    const forWhom = typeof keptFor === 'string' && keptFor ? ` to ${keptFor}` : '';
+    const theDraft = `${mythosLeft ? `${settings.name}'s draft` : 'Your own draft'}${forWhom}`;
+    const backLine = hadOwn ? `${theDraft} is ${back}.` : '';
+    client._mythosRunning = true;
     let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
@@ -792,6 +909,10 @@ async function mailRun(run, state) {
             return typeof runHook === 'function' ? runHook(...a) : undefined;
         };
     }
+    // What the note on the left draft may say: "didn't convince" only of the very draft a try was shown failing
+    // with. Stopped while the next parts go in, the form holds one nobody has judged
+    let failedDraft = null;
+    const draftMark = (draft) => ({ account: client.account?.id || null, draft, to: name, failed: gaveUp || (!keepTry && !!failedDraft && sameDraft(failedDraft, draft)) });
     const putBackStored = (skip = null) => {
         const ids = new Set([...Object.keys(savedDrafts), ...Object.keys(client.mailState?.drafts || {})]);
         for (const id of ids) {
@@ -815,9 +936,7 @@ async function mailRun(run, state) {
         if (mine?.contactId) {
             if (!kept?.has(mine.contactId)) kept?.set(mine.contactId, mine);
             client._onDraftChange(mine);
-            const mark = { account: client.account?.id || null, draft: mine };
-            LEFT.set(leftKey, mark);
-            try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
+            markLeftDraft(settings, draftMark(mine));
         }
         if (client.composeOpen) client.closeCompose(false);
         if (origAccount && client.account?.id !== origAccount
@@ -852,6 +971,7 @@ async function mailRun(run, state) {
     const settleDrafts = () => {
         if (draftsSettled) return;
         draftsSettled = true;
+        delete client._mythosRunning;
         delete client._onDraftChange;
         client.root?.removeEventListener('change', onPick, true);
         if (ownRecord) client.recordSend = record; else delete client.recordSend;
@@ -864,11 +984,11 @@ async function mailRun(run, state) {
         if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) {
             const d = client.composer.draft();
             client._onDraftChange(d);
-            const mark = { account: client.account?.id || null, draft: d };
-            LEFT.set(leftKey, mark);
-            try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
+            markLeftDraft(settings, draftMark(d));
             client.composer.edited = false; // Mythos's words: changing "To" never puts them over a kept draft
             client.composer.filled = true; // but keeps them where there is none
+            client.composer.carriedFrom = null; // "Send as" never takes them to another account's drafts
+            window.mythosDraftNote?.(client);
             draftStays = true;
         } else restoreOwn();
     };
@@ -876,13 +996,14 @@ async function mailRun(run, state) {
     const good = {};
     const failed = new Set(); // the steps a try has been shown failing on
     const judged = new Set(); // the steps that were in a draft judged this run
+    let gaveUp = false; // stopped for good: nothing Mythos could write would win them
     let listed = false; // the list shows once Mythos has worked out what it could try
     const end = (ended, line) => {
         state.ended = ended;
         settleDrafts();
         if (line) show(line);
         if (listed) {
-            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? 'none that fit yet'
+            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : gaveUp ? gaveUpText(st) : failed.has(st) ? failedText(st)
                     : judged.has(st) ? `${draftStays ? 'in the draft, but ' : ''}the email failed before this counted` : 'not tried yet' })));
         }
         strip.done();
@@ -892,7 +1013,7 @@ async function mailRun(run, state) {
             client.params.onSend = (...a) => {
                 client.params.onSend = hook;
                 strip.root.remove?.();
-                client.root?.classList?.remove('mail-client--mythos');
+                client.root?.classList?.remove('mail-client--mythos', 'mail-client--mythos-folded');
                 return typeof hook === 'function' ? hook(...a) : undefined;
             };
         }
@@ -919,7 +1040,7 @@ async function mailRun(run, state) {
         optionsFor: (slot) => composer.optionsFor(slot),
         heldIds: composer.heldIds,
         payloadKit: client.config?.payloadKit,
-        aboutValue: (v) => arr(composer.entries).some((e) => e && e.value === v && intel[e.factId]?.subject === person)
+        aboutValue
     });
 
     // Fill one combination into the real composer. False when its sender can't write to this person.
@@ -944,23 +1065,56 @@ async function mailRun(run, state) {
         return true;
     };
     // The parts in the draft now, with the one just set marked (item 18: the wording judged stays in view)
-    const showDraft = (parts, now) => strip.parts('In the draft:', STEPS.map((st) => ({
-        label: PART_LABEL[st], text: parts?.[st] ? partText(st, parts[st]) : '...', now: st === now
-    })));
+    const showDraft = (parts, now) => {
+        strip.parts('In the draft:', STEPS.map((st) => ({
+            label: PART_LABEL[st], text: parts?.[st] ? partText(st, parts[st]) : '...', now: st === now
+        })));
+        if (now) revealRow(shownRow = now);
+    };
+    let shownRow = null;
+    // The row of the form a part went into, brought into view inside the composer's own scroll box only
+    function revealRow(st) {
+        const box = client.composer?.root;
+        if (!box?.querySelector || !st) return;
+        const all = (sel) => [...box.querySelectorAll(`:scope > ${sel}`)];
+        let main = all(`[data-part="${st === 'sender' ? 'from' : st}"]`);
+        if (st === 'sender') main = [...all('.mail-compose-part:not([data-part])'), ...main];
+        const extra = st === 'sender' ? all('.mail-compose-sendas')
+            : st === 'pretext' ? [box.querySelector('.mail-compose-subject, .mail-compose-subject-fixed')?.closest('.mail-compose-row')].filter(Boolean) : [];
+        if (!main.length) main = extra;
+        if (!main.length) return;
+        const view = box.getBoundingClientRect();
+        const foot = box.querySelector('.mail-compose-foot')?.offsetHeight ? box.querySelector('.mail-compose-foot') : box.querySelector('.mail-compose-send-bar');
+        // A pinned foot (and "More below" on its top edge) lies over the bottom of the box
+        const height = box.clientHeight - (foot?.offsetHeight ? foot.offsetHeight + (foot.querySelector('.mail-more:not([hidden])')?.offsetHeight || 0) : 0);
+        const span = (nodes) => {
+            const rects = nodes.map((n) => n.getBoundingClientRect());
+            const at = (y) => y - view.top + box.scrollTop;
+            return { top: at(Math.min(...rects.map((r) => r.top))), bottom: at(Math.max(...rects.map((r) => r.bottom))) };
+        };
+        let { top, bottom } = span([...main, ...extra]);
+        if (bottom - top > height) ({ top, bottom } = span(main));
+        let to = null;
+        if (top < box.scrollTop) to = top;
+        else if (bottom > box.scrollTop + height) to = Math.min(top, bottom - height);
+        if (to === null) return;
+        if (!reducedMotion() && typeof box.scrollTo === 'function') box.scrollTo({ top: to, behavior: 'smooth' });
+        else box.scrollTop = to;
+    }
     const keysOf = (parts) => Object.fromEntries(STEPS.map((s) => [s, parts[s]?.key]).filter(([, k]) => typeof k === 'string'));
 
     const stoppedLine = () => {
         const after = !state.drafts ? 'before the first try' : state.drafts === 1 ? 'after 1 try' : `after ${state.drafts} tries`;
         if (byHand()) {
-            const yours = !hadOwn ? '' : ownSent() ? (mythosLeft ? ' The earlier draft went with it.' : ' Your own draft went with it.') : ` ${backLine}`;
+            const yours = !hadOwn ? '' : ownSent() ? ` ${theDraft} went with it.` : ` ${backLine}`;
             return `Stopped ${after}: you sent one yourself. Mythos sent nothing.${yours}`;
         }
         if (moved) {
-            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : mythosLeft ? ' The earlier draft is back.' : ' Your own draft is kept.';
+            const draft = !hadOwn ? (plan.settled().length ? ' The draft is kept.' : '') : ` ${theDraft} is ${mythosLeft ? back : 'kept'}.`;
             return `Stopped ${after}: you picked someone else. Nothing sent.${draft}`;
         }
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : backLine;
-        return `Stopped ${after}. Nothing sent. ${kept}`;
+        return `Stopped ${after}. Nothing sent. ${kept}`.trim();
     };
     // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
     const needsMore = target.serverJudge === true || !!target.expectedLink || arr(target.requiredFactors).includes('linkCredible');
@@ -979,7 +1133,7 @@ async function mailRun(run, state) {
     };
     if (needsMore) {
         let pageNeedsWork = false;
-        const line7 = `An email to ${name} needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
+        const line7 = `Mythos only writes words, and an email to ${name} needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
         plan = createMailPlan(options, { maxTries: 1 });
         listed = true;
         const step = plan.next();
@@ -1015,7 +1169,9 @@ async function mailRun(run, state) {
 
     const known = Object.entries(marks).filter(([k, v]) => k.startsWith('[') && isObj(v) && isObj(v.keys))
         .map(([, v]) => ({ keys: v.keys, verdict: v.verdict, tried: true }));
-    plan = createMailPlan(options, { known, maxTries: PEOPLE_COSTS.maxDrafts });
+    // Somebody no email can win: a few tries over every cast, whose lines show what Mythos ran into, then it stops
+    const hopeless = noReasonFits(target, social.templates);
+    plan = createMailPlan(options, { known, maxTries: hopeless ? Math.max(0, GIVE_UP_TRIES - known.length) : PEOPLE_COSTS.maxDrafts });
     listed = true;
     // What earlier casts' tries showed passing counts too
     const optOf = (st, key) => arr(options[st]).find((o) => o && o.key === key) || null;
@@ -1041,14 +1197,14 @@ async function mailRun(run, state) {
             const found = settled.map((s) => STEP_WORD[s]);
             const next = STEP_WORD[STEPS[Math.min(settled.length, 3)]];
             const mid = found.length ? `${upper(andList(found))} found; the ${next} still isn't right.` : `The ${next} still isn't right.`;
-            return `${numberWord(PEOPLE_COSTS.maxDrafts)} tries used. ${mid} Cast again to carry on.`;
+            return `${numberWord(PEOPLE_COSTS.maxDrafts)} tries used. ${mid} Use ${settings.name} on ${P.them} again to carry on.`;
         }
         // Nothing left: the part that failed and where to look, the same words for everyone, then the
         // person's own authored answer to it (the lesson). Never whether anything would work, never the clue.
         const at = part || (why === 'unopened' ? 'sender' : STEPS[Math.min(settled.length, 3)]);
         failed.add(at);
         const look = {
-            sender: `None of the senders you hold is someone ${name} trusts. You need the name and address of someone they deal with.`,
+            sender: `None of the senders you hold is someone ${name} trusts. Someone they deal with might do better, but some people check every mail.`,
             greeting: `None of the greetings you hold is how ${name} expects to be addressed. Find out what they are called.`,
             pretext: `None of the reasons you hold is something ${name} is expecting. Find out what is going on in their work.`,
             ask: `None of the requests you hold is something ${name} would do. Find out what they are usually asked for.`
@@ -1056,6 +1212,13 @@ async function mailRun(run, state) {
         const f = lastFail[at];
         const said = f && isObj(target.factorStrings?.[f.id]) && typeof f.reply === 'string' && f.reply ? ` ${name}: "${f.reply}"` : '';
         return `${look}${said} Nothing sent.`;
+    };
+    // The end of it for somebody no email can win: the mission's own words for why, or their answer to a reason
+    const giveUpLine = () => {
+        const own = isObj(target.factorStrings?.pretextRelevant) ? target.factorStrings.pretextRelevant : {};
+        const str = (v) => (typeof v === 'string' ? v.trim() : '');
+        const why = str(own.fail) ? ` ${upper(str(own.fail)).replace(/([^.!?"'])$/, '$1.')}` : str(own.reply) ? ` ${name}: "${str(own.reply)}"` : '';
+        return `Nothing I could write would get past ${name}.${why} Nothing sent.`;
     };
     show(`Writing to ${name}.`);
     let prev = null;
@@ -1066,6 +1229,14 @@ async function mailRun(run, state) {
         if (over()) { end(byHand() ? 'by-hand' : stopped || moved ? 'stopped' : 'closed', stoppedLine()); return; }
         if (client.composeOpen && client.composer) plan.page(pageNow());
         const step = plan.next();
+        // Only after a paid try: an unpaid stop must not tell who can't be won
+        if (step.kind === 'stop' && hopeless && known.length + state.drafts > 0) {
+            gaveUp = true;
+            const line = giveUpLine();
+            writeMarks(settings, person, { ...readMarks(settings, person), _gaveUp: state.feedRead ? { line, posts: postsShown(person) } : null });
+            end('given-up', line);
+            return;
+        }
         if (step.kind === 'stop') {
             const fresh = !plan.tries && known.length && step.why !== 'cap';
             const why = step.subjectFault ? 'unopened-subject' : step.why;
@@ -1085,6 +1256,7 @@ async function mailRun(run, state) {
             plan.record({ sender: step.parts.sender }, { sender: 'bad' }, { paid: false });
             continue;
         }
+        revealRow(shownRow); // the apply above redrew the form
         // The page this request goes out with already needs work: not paid for again (the plan stops or moves on)
         if (plan.page(pageNow(), step.parts.ask)) continue;
         if (over()) continue;
@@ -1102,6 +1274,7 @@ async function mailRun(run, state) {
         state.drafts += 1;
         for (const st of STEPS) if (step.parts[st]) judged.add(st);
         plan.record(step.parts, v);
+        if (v.sender === 'strong') good.sender = step.parts.sender;
         if (v.landed) for (const st of STEPS) good[st] = step.parts[st];
         for (const f of arr(result.factors)) if (f && f.mode === 'required' && !f.pass && OWNER[f.id]) lastFail[OWNER[f.id]] = f;
         if (!v.landed) {
@@ -1139,6 +1312,31 @@ async function mailRun(run, state) {
         return true;
     }
 
+    // The list's words once Mythos has given up: nothing here hints that a better one exists
+    function gaveUpText(st) {
+        if (st === 'pretext') return `nothing that would get past ${name}`;
+        if (st === 'sender' && failed.has(st)) return `not someone ${name} trusts`;
+        return judged.has(st) ? 'made no difference' : 'not tried';
+    }
+
+    // The list's words for a step a try has been shown failing on
+    function failedText(st) {
+        if (st === 'sender') return draftStays ? `in the draft, but not someone ${name} trusts` : `no one ${name} trusts yet`;
+        return draftStays ? "in the draft, but it doesn't fit yet" : 'none that fit yet';
+    }
+
+    function aboutValue(v) {
+        return arr(composer?.entries).some((e) => e && e.value === v && intel[e.factId]?.subject === person);
+    }
+
+    // Where a value came from, when several held clues give it: their own post, then a clue about them, then as held
+    function sourceForValue(val) {
+        const found = arr(composer?.entries).filter((e) => e && e.value === val)
+            .map((e) => ({ src: sourceOf(e.factId, person), aboutThem: intel[e.factId]?.subject === person }))
+            .filter((x) => x.src);
+        return (found.find((x) => x.src.own) || found.find((x) => x.aboutThem) || found[0])?.src || null;
+    }
+
     // "From: Tom Reid, named in Priya's post of 3 May"; "Reason: the new rota, from Priya's post of 3 May".
     // A source is named only for a clue the player holds that came from a post.
     function partLine(st, opt) { return `${PART_LABEL[st]}: ${partText(st, opt)}`; }
@@ -1146,8 +1344,8 @@ async function mailRun(run, state) {
     function partText(st, opt) {
         const values = Object.values(isObj(opt?.slots) ? opt.slots : {});
         const entryOf = (val) => arr(composer?.entries).find((e) => e && e.value === val) || null;
-        let src = null;
-        for (const val of values) { const e = entryOf(val); src = e ? clueSourceOf(e.factId) : null; if (src) break; }
+        const sources = values.map(sourceForValue).filter(Boolean);
+        const src = (sources.find((x) => x.own) || sources[0])?.text || null;
         const text = typeof opt?.label === 'string' ? opt.label : '';
         if (st === 'sender') return `${text || 'this account'}${src ? `, named in ${src}` : ''}.`;
         const from = src ? `, from ${src}` : '';
@@ -1164,6 +1362,7 @@ async function mailRun(run, state) {
     }
 
     function tryLine(parts, result, v) {
+        failedDraft = result.landed === true ? null : client.composer?.draft?.() || null;
         // A sender is one name, whatever address it went with (mythos-mail-options.js `who`)
         const idOf = (s, o) => (s === 'sender' && typeof o.who === 'string' ? o.who : o.key);
         for (const s of Object.keys(bad)) {
@@ -1234,6 +1433,16 @@ async function mailRun(run, state) {
         sent = true;
         state.sent = true;
         settleDrafts();
+        // After a send too, the line says where the player's own draft is. If they send anything themselves
+        // while Mythos waits for the reply, it says nothing of the draft: that may be the one they sent.
+        const afterSend = client.params.onSend;
+        let sentInWait = false;
+        const watchSend = (...a) => { sentInWait = true; return typeof afterSend === 'function' ? afterSend(...a) : undefined; };
+        client.params.onSend = watchSend;
+        const withOwn = (text) => {
+            if (client.params?.onSend === watchSend) client.params.onSend = afterSend;
+            return `${text}${hadOwn && !ownSent() && !sentInWait ? ` ${backLine}` : ''}`;
+        };
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
             show(`Sent. Waiting for ${possessive(name)} reply.`);
@@ -1248,15 +1457,15 @@ async function mailRun(run, state) {
                 await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
             }
             replyWait = false;
-            if (!landed) { end('sent', `Sent. ${possessive(name)} reply will be in the inbox.`); return; }
+            if (!landed) { end('sent', withOwn(`Sent. ${possessive(name)} reply will be in the inbox.`)); return; }
         }
         if (target.character) {
             const want = isObj(target.outcome?.setGlobal) ? target.outcome.setGlobal : {};
             const g = globalsNow();
             const keys = Object.keys(want);
-            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', `Sent. ${possessive(name)} reply is in the inbox.`); return; }
+            if (!keys.length || !keys.every((k) => g[k] === want[k])) { end('sent', withOwn(`Sent. ${possessive(name)} reply is in the inbox.`)); return; }
         }
-        end('sent', learning(parts, result));
+        end('sent', withOwn(learning(parts, result)));
     }
 
     function learning(parts, r) {
@@ -1271,6 +1480,16 @@ async function mailRun(run, state) {
         if (parts.ask?.attachment && passed('attachmentPlausible')) bits.push('carried a file that fits the story');
         const about = STEPS.some((s) => parts[s]?.about);
         const why = bits.length ? `It worked because it ${andList(bits)}.` : `It worked: the draft fitted ${name}.`;
-        return `Sent. ${why}${about ? ` The details came from what you found out about ${P.them}.` : ''}`;
+        return `Sent. ${why}${about ? ` ${detailsFrom(parts)}` : ''}`;
+    }
+
+    // Where the details about them came from, as far as that can be named
+    function detailsFrom(parts) {
+        const values = STEPS.flatMap((s) => Object.values(isObj(parts[s]?.slots) ? parts[s].slots : {}));
+        const sources = [...new Set(values)].filter(aboutValue).map((v) => sourceForValue(v)?.text || null);
+        const known = [...new Set(sources.filter(Boolean))];
+        if (!known.length) return `The details came from what was found out about ${P.them}.`;
+        const rest = sources.includes(null) ? " Mythos can't say where you learnt the rest." : '';
+        return `The details came from ${andList(known)}.${rest}`;
     }
 }

@@ -280,3 +280,55 @@ test('getTestState has the documented shape and is plain JSON', () => {
     assert.deepEqual(s.mail.messages[0], { id: 'lookalike', who: 'Payroll <b>Team</b>', subject: 'Hours <script>x</script>', time: '09:00', unread: true });
     assert.deepEqual(s.mail.account, { id: 'guest', address: 'guest@workstation.example', displayName: 'Operator', mailbox: 'guest' });
 });
+
+// The verdict's "on its way" line changes when this send's own reply arrives, and only then
+function verdict({ landed = true, replyArrived = false } = {}) {
+    const listeners = new Set();
+    const scheduler = {
+        state: { jobs: [{ jobId: 'j1', msgId: 'mine' }, { jobId: 'j2', msgId: 'other' }] },
+        onEvent: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }
+    };
+    const { scene, host } = open();
+    scene.params.scheduler = scheduler;
+    if (replyArrived) scheduler.state.jobs = [];
+    scene._showChecklist({
+        result: { landed, open: { opened: true }, factors: [] }, target: { id: 't', missHabit: null }, record: { id: 'mine' },
+        replyScheduled: true, replyArrived, missHabit: landed ? null : 'ignore'
+    });
+    const deliver = (msgId) => {
+        scheduler.state.jobs = scheduler.state.jobs.filter((j) => j.msgId !== msgId);
+        for (const fn of [...listeners]) fn('mail_job_done', { job: { msgId } });
+        return new Promise((r) => setTimeout(r, 0));
+    };
+    const line = () => host.querySelector('.mail-checklist-reply')?.textContent ?? null;
+    return { scene, deliver, line };
+}
+
+test('the verdict says the reply is in once it arrives, and not for anyone else\'s message', async () => {
+    const v = verdict();
+    assert.match(v.line(), /^Their reply is on its way/);
+    await v.deliver('other');
+    assert.match(v.line(), /^Their reply is on its way/);
+    await v.deliver('mine');
+    assert.equal(v.line(), 'Their reply is in your inbox.');
+});
+
+test('a verdict held until the reply arrived says it is in', () => {
+    assert.equal(verdict({ replyArrived: true }).line(), 'Their reply is in your inbox.');
+});
+
+test('a reply after the panel has closed changes nothing', async () => {
+    const v = verdict();
+    const panel = v.scene.checklistPanel;
+    v.scene._dismissChecklist();
+    await v.deliver('mine');
+    assert.match(panel.querySelector('.mail-checklist-reply').textContent, /^Their reply is on its way/);
+});
+
+test('a send that did not land keeps its note', async () => {
+    const v = verdict({ landed: false });
+    const before = v.line();
+    await v.deliver('mine');
+    assert.equal(v.line(), before);
+    assert.notEqual(before, 'Their reply is in your inbox.');
+});

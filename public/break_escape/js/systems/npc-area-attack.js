@@ -495,6 +495,7 @@ export function defaultAreaDeps(scene) {
     meleeBusy: (npcId) => w().npcCombat?.npcAttacking?.has?.(npcId) === true,
     // A boss phase change holds every attack for its beat
     inBeat: (npcId) => w().npcCombat?.inPhaseBeat?.(npcId) === true,
+    counterOwed: (npcId) => w().npcCombat?.counterOwed?.(npcId) === true,
     holdNpc: (npcId) => w().npcCombat?.npcAttacking?.add?.(npcId),
     releaseNpc: (npcId) => w().npcCombat?.endAttack?.(npcId),
     openForRest: (npcId, ms) => w().npcCombat?.openForRest?.(npcId, ms),
@@ -943,6 +944,7 @@ export class NPCAreaAttacks {
     if (st.lastLandedAt !== null && d.now() - st.lastLandedAt < spec.cooldownMs) return false;
     if (!d.npcAble(npcId) || d.meleeBusy(npcId) || !d.strikeAllowed()) return false;
     if (d.inBeat?.(npcId)) return false;
+    if (d.counterOwed?.(npcId)) return false; // a red shield promises a counter, not a stomp
     const feet = d.playerFeet();
     const centre = npcCentre(sprite);
     // A capped attack (maxWaves) starts only with the player inside the ring: the margin would

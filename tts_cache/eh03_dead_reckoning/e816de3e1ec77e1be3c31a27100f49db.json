@@ -1,0 +1,13 @@
+{
+  "key": "e816de3e1ec77e1be3c31a27100f49db",
+  "npc": "luis_phone",
+  "text": "Still stirring. You know where the stores are now, so let me cook.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T01:16:51Z"
+}

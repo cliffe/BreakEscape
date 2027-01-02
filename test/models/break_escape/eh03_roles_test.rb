@@ -11,7 +11,7 @@ module BreakEscape
     TOOLS = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner].freeze
     ROLES = {
       'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
-      'technician' => ['The Hacker', %w[keylogger keylogger rogue_ap technique_card]],
+      'technician' => ['The Hacker', %w[drop_box keylogger keylogger rogue_ap technique_card]],
       'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
@@ -95,8 +95,8 @@ module BreakEscape
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         flags = { "s_role_#{role['id']}" => true }
         flags['s_has_copier'] = true if role['id'] == 'con_artist'
-        # The Hacker also starts with Mythos tokens for the assistant; no other role does.
-        tokens = role['id'] == 'technician' ? { 'mythos_tokens' => 6000 } : {}
+        # The Hacker (machines only) and the Con Artist (people only) start with more Mythos tokens than the other roles.
+        tokens = %w[technician con_artist].include?(role['id']) ? { 'mythos_tokens' => 6400 } : {}
         assert_equal flags.merge(tokens), role['startGlobals'], role['id']
         flags.each_key { |g| assert_equal false, data['globalVariables'][g], g }
         assert_equal 3200, data['globalVariables']['mythos_tokens']
@@ -135,6 +135,14 @@ module BreakEscape
       assert_equal %w[con_artist], holders.map { |r| r['id'] }
       found = placed.select { |item, _| item['technique_card'] == 'borrowed_authority' }
       assert_empty found.map { |item, _| item['id'] }
+    end
+
+    # PLAY1: the missing-attack hint sends the player to the radio room, so both cards a finding can ask for lie there.
+    test 'the missing-attack hint names the room that holds both findable technique cards' do
+      ids = data.dig('rooms', 'radio_room', 'objects').map { |o| o['id'] }
+      assert_includes ids, 'card_local_misconfig'
+      assert_includes ids, 'card_missing_updates_found'
+      assert_includes data.dig('networkView', 'learnHint'), 'radio room'
     end
 
     test 'every role can find Remote exploit:the Hacker starts with it, the rest find it on the Radio Room desk' do
@@ -271,9 +279,14 @@ module BreakEscape
       assert_equal 'bridge_watch', object('autopilot_pc').dig('access', 'people')&.first
       assert_equal 'ship_watch', object('satlink_terminal').dig('access', 'people')&.first
       assert(npc('ship_watch').dig('creds', 'password').to_s != ship, 'the sat-link account takes the ship login')
-      assert_equal 'password', object('mess_pc')['lockType']
-      assert(object('mess_pc')['requires'].to_s != ship, 'the mess PC takes the ship login')
-      assert(object('engine_pc')['requires'].to_s == ship, 'the engine PC no longer takes the ship login')
+      # A sign-in PC: only Beatrix's account gets in, so she can leave her screen open.
+      assert_equal 'login', object('mess_pc')['lockType']
+      assert_equal ['beatrix'], object('mess_pc').dig('access', 'people')
+      assert_not_empty npc('beatrix').dig('creds', 'password').to_s
+      assert(npc('beatrix').dig('creds', 'password').to_s != ship, 'the mess PC takes the ship login')
+      # The engine PC is a sign-in for the bridge watch account, which is the ship login.
+      assert_equal 'login', object('engine_pc')['lockType']
+      assert_equal 'bridge_watch', object('engine_pc').dig('access', 'people')&.first
     end
 
     test 'the captain cannot be fought, and her first line tells the game the player has met her' do
@@ -365,8 +378,18 @@ module BreakEscape
       reloads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
       loads, others = reloads.partition { |m| m['setGlobal']&.key?('s_fight_hold') }
       # The only other reload rows restart the rogue AP's two timed Log lines (Conor, Dev) and settle the foredeck lights
-      # after a reload part-way through. None of them may reach the hold by any key.
-      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark]], others.map { |m| m['setGlobal'].to_h.keys }
+      # after a reload part-way through, and restart the night log's wait for each person knocked out (sign-off).
+      # None of them may reach the hold by any key.
+      # PLAYB 1 and 2 add the waking line after a lost fight and the clearing of a held log prompt (set_global actions).
+      crew = %w[dev joan conor luis beatrix]
+      waits = crew.map { |s| ["s_ko_waited_#{s}"] }
+      woke = [%w[s_lost_told]] * 3 + crew.flat_map { |s| [["s_lost_fav_told_#{s}"]] * 2 }
+      held = crew.map { |s| ['s_log_held', "s_ko_scene_#{s}"] }
+      # PLAY1: the reload twins of the "favour off" notice after a fight the player won (two per person).
+      ko_told = crew.flat_map { |s| [["s_ko_fav_told_#{s}"]] * 2 }
+      keys = ->(m) { m['setGlobal'].to_h.keys + Array(m['actions']).select { |a| a['type'] == 'set_global' }.map { |a| a['key'] } }
+      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark], *waits, *woke, *held, *ko_told],
+                   others.map(&keys)
       others.each { |m| assert_not m.to_json.include?('s_fight_hold'), m['setGlobal'].to_h.keys.join(' ') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],

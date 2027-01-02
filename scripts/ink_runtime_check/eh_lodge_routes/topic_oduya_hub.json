@@ -2,7 +2,7 @@
  "steps":[
  {"note":"oduya, topic mode: greeting only, then the new hub (five choices, six once the trade talk opens her trick, none of the old ones)"},
  {"talk":"oduya","picks":["book trade"]},
- {"said":["Delphine Oduya. Oduya Books","(5 options)","[choice] How's the book trade?","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] About something you found","[choice-tag] needs:tc_mark_ded_l_oduya","[choice] I'll leave you to your drink.","My best sales are private","[choice] I collect sea charts. Is there a name I can message you under?"],
+ {"said":["Delphine Oduya. Oduya Books","(5 options)","[choice] How's the book trade?","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] Raise a clue you found","[choice-tag] needs:tc_mark_ded_l_oduya","[choice] I'll leave you to your drink.","My best sales are private","[choice] I collect sea charts. Is there a name I can message you under?"],
   "notSaid":["sale notices in my name","trace who","[choice] Do you sell through the forum?","[choice] Anyone here dealing in rare books?","[choice] What do you make of the other members?","[choice] I traced those notices."]},
  {"expect":{"pq_ded_l_oduya_taken":false}},
  {"talk":"oduya","knot":"hub","picks":[]},

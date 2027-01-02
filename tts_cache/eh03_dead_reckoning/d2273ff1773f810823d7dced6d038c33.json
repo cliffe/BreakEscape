@@ -1,0 +1,13 @@
+{
+  "key": "d2273ff1773f810823d7dced6d038c33",
+  "npc": "dev",
+  "text": "Try the glass case in the captain's cabin. That's where I last saw it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:52:42Z"
+}

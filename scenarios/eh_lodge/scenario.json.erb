@@ -1015,7 +1015,32 @@
 <% end %>              {"_why": "Calls final fix 1: testers missed the line about ringing the members in the middle of the turn call, so it is the handler's first text after that call instead. Sent once a game: lodge_ring_told (saved) is shared by these four rows. This row: the turn call heard to its end. The next three: the turn call declined, missed (a reload while it rang or was connected counts as missed) or hung up before its end, so a player who skips it still gets the text. Appended last.", "eventPattern": "global_variable_changed:lodge_turn_heard", "condition": "value === true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
               {"eventPattern": "phone_call_declined:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
               {"eventPattern": "phone_call_missed:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
-              {"eventPattern": "phone_call_hung_up:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
+              {"eventPattern": "phone_call_hung_up:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+<%# Last-mistake warning (EH1 small, part 1). The rite screen's lastMistake (deduction_accusation.rb) counts the
+    mistakes the player knows of: members wrongly accused, and cultists helped by a hand-in that revealed them. The
+    fourth ends the evening (accusation.fedAt 4), so the handler says so once at three. lodge_judged_<s> holds each
+    member's state for the count: 'mistake' (wronged, or handed in, revealed and the reveal chat ended: _seen), 'pending'
+    (handed in and revealed, the reveal chat not ended), 'beaten', or '' (not judged; a handed-in innocent stays '').
+    A pending reveal counts for the server but not yet for the player, so it holds the text back, never loses it.
+    lodge_last_mistake_due: exactly three mistakes, no pending reveal, and one of the other two still unjudged. An
+    action condition takes || but no brackets, hence the ten groups of three written out below. %>
+<% lm_who = %w[quayle menon oduya wrona hargreaves]
+   lm_acts = lm_who.map do |s|
+     g = "globalVars.pq_ded_l_#{s}"
+     j = "globalVars.lodge_judged_#{s}"
+     %Q({"type": "set_global", "key": "lodge_judged_#{s}", "value": "pending", "condition": "#{j} === '' && #{g}_handed === true && #{g}_revealed === true && #{g}_seen !== true"}, ) +
+       %Q({"type": "set_global", "key": "lodge_judged_#{s}", "value": "beaten", "condition": "#{j} === '' && #{g}_beaten === true"}, ) +
+       %Q({"type": "set_global", "key": "lodge_judged_#{s}", "value": "mistake", "condition": "#{j} !== 'mistake' && #{g}_wronged === true || #{j} !== 'mistake' && #{g}_handed === true && #{g}_revealed === true && #{g}_seen === true"})
+   end
+   lm_due = lm_who.combination(3).flat_map do |three|
+     a, b = lm_who - three
+     made = three.map { |s| "globalVars.lodge_judged_#{s} === 'mistake'" }
+     [[a, b], [b, a]].map { |open, other| (made + ["globalVars.lodge_judged_#{open} === ''", "globalVars.lodge_judged_#{other} !== 'mistake'", "globalVars.lodge_judged_#{other} !== 'pending'"]).join(' && ') }
+   end.join(' || ')
+   lm_actions = lm_acts.join(', ') + %Q(, {"type": "set_global", "key": "lodge_last_mistake_due", "value": true, "condition": "#{lm_due}"}) %>
+              {"_why": "Last-mistake warning, row 1 of 3: any member's pq_ded_l_<s>_* change (handed, revealed, seen, beaten, wronged) recounts, in order: each member's lodge_judged_<s>, then lodge_last_mistake_due (see the ERB note above). An actions list runs in order; a setGlobal would not. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_*", "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": false, "cooldown": 0, "actions": [<%= lm_actions %>]},
+              {"_why": "Row 2: the one text, once a game (lodge_last_mistake_told, saved). Never after the evening is over. The go-below talk says the same line from the same count (ded_l_handler.ink last_mistake_due). Appended last.", "eventPattern": "global_variable_changed:lodge_last_mistake_due", "condition": "value === true && !globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_last_mistake_told": true}, "sendTimedMessage": {"delay": 3000, "message": "That's three mistakes tonight. One more and they'll finish the rite.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "Row 3: the same recount on load, for a change written while the page was away. Its due write re-emits, so row 2 sends a text a reload caught untold. Appended last.", "eventPattern": "game_loaded", "condition": "!globalVars.lodge_last_mistake_told && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": false, "cooldown": 0, "actions": [<%= lm_actions %>]}
           ]
         },
         {
@@ -9614,6 +9639,13 @@ CREDITS
     "lodge_fav_oduya_off": false,
     "lodge_fav_wrona_off": false,
     "lodge_fav_hargreaves_off": false,
+    "lodge_judged_quayle": "",
+    "lodge_judged_menon": "",
+    "lodge_judged_oduya": "",
+    "lodge_judged_wrona": "",
+    "lodge_judged_hargreaves": "",
+    "lodge_last_mistake_due": false,
+    "lodge_last_mistake_told": false,
     "ap_room": "",
     "ap_clone_guest": false,
     "ap_explained": false,

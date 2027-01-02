@@ -161,6 +161,7 @@ const STATIC_SEATS = {
     hospital_chair_north: HOSPITAL_N, hospital_chair_north2: HOSPITAL_N,
     aw_chair_north_charcoal1: HOSPITAL_N, aw_chair_north_slate1: HOSPITAL_N,
     exec_chair_back1: { facing: 'north', seat: [19, 26] },
+    visitor_chair_back1: { facing: 'north', seat: [13, 22] },
     hq_intel_chair_n1: { facing: 'north', seat: [10, 16] },
     exec_chair_black1: { facing: 'south', seat: [16, 33] },
     aw_studio_chair_n1: { facing: 'north', seat: [16, 10] },
@@ -192,7 +193,10 @@ const STATIC_SEATS = {
     // the ships' mess (eh03, eh04): backless benches either side of a table, three places each, 38 px apart.
     // _an is north of the table (sitter faces south, legs under it); _as south of it (faces north, back to the room)
     eh03e_mess_bench_an: { facing: 'south', bench: true, places: [[20, 10], [58, 10], [96, 10]] },
-    eh03e_mess_bench_as: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] }
+    eh03e_mess_bench_as: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] },
+    // the same benches at eh03's second table
+    eh03e_mess_bench_bn: { facing: 'south', bench: true, places: [[20, 10], [58, 10], [96, 10]] },
+    eh03e_mess_bench_bs: { facing: 'north', bench: true, places: [[20, 13], [58, 13], [96, 13]] }
 };
 
 const ROLL_SPEED = 0.8;        // seated rolling speed, as a share of walking speed
@@ -2290,7 +2294,8 @@ export function unseatNPC(behavior, opts = {}) {
     behavior._seatTried = !(opts.instant && needsStop);
     if (opts.instant && needsStop) resetNeedsSeatGate(behavior);
     releasePlace(chair, seat, placeIdx);
-    if (chair.body && saved.chairImmovable !== null) chair.body.immovable = saved.chairImmovable;
+    // A fixed chair is always immovable: a sitter seated at room load saved it before rooms.js set that
+    if (chair.body && saved.chairImmovable !== null) chair.body.immovable = isFixed(chair) || saved.chairImmovable;
     // Only a knocked-out NPC stays where it sat. A hostile one still steps to its stand spot: left on
     // the seat centre it stood 31 px off its post for good (inside the 32 px home-return gate)
     const halt = isKO(behavior);

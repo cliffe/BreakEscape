@@ -143,6 +143,8 @@ test('findings: needs, Fixed, false reason and the offers', () => {
     // a met need is a sentence too, for each kind the server sends
     assert.equal(M.needLine({ label: 'A manual', met: true }), 'You have a manual.');
     assert.equal(M.needLine({ kind: 'session', label: 'FRONTDESK-PC', met: true }), 'You have a session on FRONTDESK-PC.');
+    const [own] = M.findingNeeds({ status: 'confirmed', local: true, needs: [{ kind: 'session', label: 'FRONTDESK-PC', met: true }] });
+    assert.equal(M.needLine(own), 'You are signed in on FRONTDESK-PC, which this needs.', 'on the machine itself the sign-in is not a win');
     assert.equal(M.needLine({ kind: 'session', label: 'DC-01', met: true, level: 'admin' }), 'You have an administrator session on DC-01.');
     assert.equal(M.needLine({ kind: 'item', label: 'Printer manual', met: true }), 'You have the printer manual.');
     assert.equal(M.needLine({ kind: 'itemType', label: 'VPN key', met: true }), 'You have the VPN key.');
@@ -286,10 +288,10 @@ test('wrong_class names what the attack is for and what the scan found, else say
 
 test('wrong_family names the variant the attack is for and what the scan found, else says it plainly', () => {
     const say = (view) => M.refusalLine({ reason: 'wrong_family' }, view, 'c|x');
-    const next = 'Pick an attack made for this variant.';
+    const next = 'Pick an attack made for this mistake.';
     const families = [{ id: 'a', name: 'Shared accounts' }];
     assert.equal(say(refusalView({ class: 'weak_auth' }, families, SHARE)),
-        `This finding is real. This attack is for “Shared accounts”. The one on Brackley ShareServe is another variant. ${next}`);
+        `This finding is real. This attack is for “Shared accounts”. The one on Brackley ShareServe is a different mistake of the same kind. ${next}`);
     for (const view of [refusalView({}, [], SHARE), refusalView({}, families, null), null]) {
         assert.equal(say(view), `This finding is real. ${M.REFUSAL_TEXT.wrong_family} ${next}`);
     }

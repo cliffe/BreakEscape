@@ -1,0 +1,114 @@
+{
+  "scenario_brief": "TEST: Calls after a scripted call ends\n\nHaX calls at the start. End her call and stay on the contact list. The Test Desk rings six seconds later: decline it, then ring Agent Vector. The Test Desk rings again after Vector's call.",
+  "endGoal": "Make one call and take one call from the same phone.",
+  "startRoom": "test_room",
+
+  "globalVariables": {
+    "briefing_played": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "line_checks",
+      "title": "Line Checks",
+      "description": "Make a call and take a call.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "call_out", "title": "Ring Agent Vector", "type": "custom", "status": "active" },
+        { "taskId": "call_in", "title": "Take the Test Desk's call", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99", "agent_vector", "test_desk"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_call_after_end/ink/hax_call.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {"name": "Aoede", "style": "Professional intelligence handler. Consistent British Received Pronunciation accent. Quick and businesslike.", "language": "en-GB"},
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedConversation": {
+            "delay": 2000,
+            "targetKnot": "briefing_call",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "briefing_played",
+            "setGlobalOnStart": "briefing_played",
+            "voiced": true
+          }
+        },
+        {
+          "id": "agent_vector",
+          "displayName": "Agent Vector",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_call_after_end/ink/vector_line.json",
+          "avatar": "assets/characters/agent_vector_headshot.png",
+          "voice": {"name": "Charon", "style": "A field agent giving a quick report on a bad line. Consistent British accent.", "language": "en-GB"},
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "call": { "knot": "line_check" }
+        },
+        {
+          "id": "test_desk",
+          "displayName": "Test Desk",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_call_after_end/ink/desk_call.json",
+          "avatar": "assets/characters/dev_service_desk_headshot.png",
+          "voice": {"name": "Kore", "style": "A calm, businesslike phone contact. Consistent British accent. Short, even sentences.", "language": "en-GB"},
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "eventMappings": [
+            {
+              "eventPattern": "conversation_closed:agent_0x99",
+              "conversationMode": "phone-chat",
+              "targetKnot": "desk_ring",
+              "ring": true,
+              "cooldown": 0,
+              "delayMs": 6000,
+              "onceOnly": true
+            },
+            {
+              "eventPattern": "conversation_closed:agent_vector",
+              "conversationMode": "phone-chat",
+              "targetKnot": "desk_ring",
+              "ring": true,
+              "cooldown": 0,
+              "delayMs": 6000,
+              "onceOnly": true
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: 1. Press End on HaX's call and stay on the contact list. 2. The Test Desk rings in the phone after six seconds: press Decline. 3. Press Call on Agent Vector: it connects. 4. The Test Desk rings again six seconds after Vector's call ends: press Answer. 5. Close the phone: the Mission Brief appears.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

@@ -24,7 +24,7 @@ const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true 
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
-const { pcTaskbarModel, pcTaskbarHtml, ADMIN_TAG_TEXT } = await imp('utils/pc-taskbar.js');
+const { pcTaskbarModel, pcTaskbarHtml, fitTaskbarName, ADMIN_TAG_TEXT } = await imp('utils/pc-taskbar.js');
 
 const PC = { id: 'pc1', lockType: 'login', name: 'PC' };
 const bar = (session) => { const host = document.createElement('div'); host.innerHTML = pcTaskbarHtml(pcTaskbarModel({ pcData: PC, session })); return host; };
@@ -33,7 +33,10 @@ test('an admin session shows the marker beside the name; a user session shows no
     const admin = bar({ npcId: 'sam', username: 'sam', displayName: 'Sam', via: 'password', access: 'admin' });
     const tag = admin.querySelector('.pc-taskbar-account .pc-taskbar-admin');
     assert.ok(tag);
-    assert.equal(tag.textContent, ADMIN_TAG_TEXT);
+    assert.equal(tag.querySelector('.pc-admin-long').textContent, ADMIN_TAG_TEXT);
+    assert.equal(tag.querySelector('.pc-admin-short').textContent, 'Admin');
+    assert.equal(tag.querySelector('.pc-admin-short').getAttribute('aria-hidden'), 'true');
+    assert.equal(tag.querySelector('.pc-admin-long').hasAttribute('aria-hidden'), false);
     assert.equal(ADMIN_TAG_TEXT, 'Administrator');
     assert.equal(bar({ npcId: 'sam', username: 'sam', displayName: 'Sam', via: 'password' }).querySelector('.pc-taskbar-admin'), null);
     assert.equal(bar({ npcId: 'sam', displayName: 'Sam', via: 'password', access: 'user' }).querySelector('.pc-taskbar-admin'), null);
@@ -66,4 +69,39 @@ test('the account title names the level when the marker is shown, so a clipped m
     const html = pcTaskbarHtml({ account: { name: 'Sam', admin: true } });
     assert.match(html, /class="pc-taskbar-account" title="Sam, [^"]+"/);
     assert.match(pcTaskbarHtml({ account: { name: 'Sam' } }), /class="pc-taskbar-account" title="Sam"/);
+});
+
+// No layout in jsdom: widths are faked per state, as the stylesheet would change them
+function fitted({ compact = true, name = [80, 80, 80], account = [100, 100, 100] }) {
+    const host = bar({ npcId: 'sam', displayName: 'Desk', via: 'password', access: 'admin' });
+    const taskbar = host.querySelector('.pc-taskbar');
+    const stage = () => (taskbar.classList.contains('pc-taskbar-no-name') ? 2 : taskbar.classList.contains('pc-taskbar-no-host') ? 1 : 0);
+    const fake = (el, widths, room) => Object.defineProperties(el, {
+        scrollWidth: { get: () => (el.classList.contains('pc-taskbar-name') && stage() === 2 ? 0 : widths[stage()]) },
+        clientWidth: { get: () => (el.classList.contains('pc-taskbar-name') && stage() === 2 ? 0 : room) }
+    });
+    fake(taskbar.querySelector('.pc-taskbar-name'), name, 80);
+    fake(taskbar.querySelector('.pc-taskbar-account'), account, 100);
+    fitTaskbarName(taskbar, compact);
+    return [...taskbar.classList].filter(c => c.startsWith('pc-taskbar-no-'));
+}
+
+test('compact: a name that fits stays, with the computer name', () => {
+    assert.deepEqual(fitted({}), []);
+});
+
+test('compact: a cut name first takes the computer name away', () => {
+    assert.deepEqual(fitted({ name: [120, 80, 0] }), ['pc-taskbar-no-host']);
+});
+
+test('compact: still cut, the name goes and the computer name comes back', () => {
+    assert.deepEqual(fitted({ name: [200, 120, 0] }), ['pc-taskbar-no-name']);
+});
+
+test('compact: with the name gone and the marker still squeezed, the computer name stays away', () => {
+    assert.deepEqual(fitted({ name: [200, 120, 0], account: [130, 120, 110] }).sort(), ['pc-taskbar-no-host', 'pc-taskbar-no-name']);
+});
+
+test('full size: nothing changes, even for a cut name', () => {
+    assert.deepEqual(fitted({ compact: false, name: [200, 120, 0] }), []);
 });

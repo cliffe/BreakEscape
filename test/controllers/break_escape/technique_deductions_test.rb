@@ -259,7 +259,8 @@ module BreakEscape
     test 'a mission without the block answers not_available' do
       build({}, DeduceScenario.data.except('techniqueDeductions'))
       list
-      assert_response :not_found
+      assert_response :success
+      assert_equal [true, false, []], response.parsed_body.values_at('success', 'available', 'deductions')
       answer
       assert_response :not_found
     end

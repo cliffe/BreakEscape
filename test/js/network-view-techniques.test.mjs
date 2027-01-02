@@ -26,7 +26,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js', 'minigames/ops-cracker/ops-cracker-model.js',
     'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/cracker-run.js', 'minigames/network-view/cli-gen/cracker-console.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/attack-order.js',
-    'minigames/network-view/hail-mary.js', 'minigames/network-view/hail-runner.js', 'minigames/network-view/mythos.js',
+    'minigames/network-view/hail-mary.js', 'minigames/network-view/hail-runner.js', 'minigames/network-view/mythos-step-up.js', 'minigames/network-view/mythos.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js', 'minigames/network-view/network-view-panels.js', 'minigames/network-view/network-view-map.js',
     'minigames/network-view/terminal-grammar.js',
     'minigames/network-view/terminal-format.js',
@@ -37,6 +37,8 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/terminal-addresses.js',
     'minigames/network-view/explain-hint.js',
     'minigames/network-view/terminal-clock.js',
+    'minigames/network-view/local-console.js',
+    'minigames/network-view/cli-gen/local-look.js',
     'minigames/network-view/cli-gen/reveal.js',
     'minigames/network-view/cli-gen/range-scan.js',
     'minigames/network-view/cli-gen/run-lands.js',
@@ -47,6 +49,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/cli-gen/host-address.js',
     'minigames/network-view/realism/advisory.js',
     'minigames/network-view/realism/borrowed-authority.js',
+    'minigames/network-view/realism/local-misconfig.js',
     'minigames/network-view/realism/cover-story.js',
     'minigames/network-view/realism/default-logins.js',
     'minigames/network-view/realism/failures.js',
@@ -67,6 +70,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/cli-gen/msf-banner.js',
     'minigames/network-view/cli-gen/session-fs.js',
     'minigames/network-view/cli-gen/session-desktop.js',
+    'minigames/container/container-item-image.js',
     'minigames/network-view/cli-gen/session-machine.js',
     'minigames/network-view/cli-gen/session-tools.js',
     'minigames/network-view/cli-gen/pivot.js',
@@ -1177,9 +1181,9 @@ test('wrong_family names both kinds when both are known, else says it plainly', 
     const view_ = { techniques: { factory_defaults: FAMILY_CARD, bare: { name: 'Bare', families: [] } },
         hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', family: { id: 'left', name: 'Left-behind accounts' } }, { id: 'y', alias: 'f2' }] }] };
     const say = (card, finding) => M.refusalLine({ reason: 'wrong_family' }, view_, `${card}|${finding}`);
-    assert.equal(say('factory_defaults', 'x'), 'This finding is real. Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.');
+    assert.equal(say('factory_defaults', 'x'), 'This finding is real. Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this mistake.');
     for (const line of [say('bare', 'x'), say('factory_defaults', 'y'), M.refusalLine({ reason: 'wrong_family' })]) {
-        assert.equal(line, `This finding is real. ${M.REFUSAL_TEXT.wrong_family} Pick an attack made for this variant.`);
+        assert.equal(line, `This finding is real. ${M.REFUSAL_TEXT.wrong_family} Pick an attack made for this mistake.`);
     }
 });
 
@@ -1188,21 +1192,28 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
     await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ family: { id: 'left', name: 'Left-behind accounts' } })] }));
     techImpl = async () => ({ success: false, reason: 'wrong_family' });
     await tryCard('factory_defaults');
-    const want = 'This finding is real. Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.';
-    assert.ok([...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].some(e => e.textContent === want.replace(' Pick an attack made for this variant.', '')), q('[data-finding="f1"]').textContent);
+    const want = 'This finding is real. Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this mistake.';
+    assert.ok([...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].some(e => e.textContent === want.replace(' Pick an attack made for this mistake.', '')), q('[data-finding="f1"]').textContent);
     // The only card held has now been tried, so the box points elsewhere
     assert.ok(q('[data-finding="f1"] .nv-result').textContent.includes('None of the attacks you hold fits this one.'));
     assert.equal(q('[data-finding="f1"] .nv-result b'), null);
     const log = F.logFor('jack_family', { create: true });
     F.recordResult(log, { action: 'use', target: { card: 'factory_defaults', finding: F1.id } }, { success: false, reason: 'wrong_family' }, view().view);
-    assert.ok(JSON.stringify(log).includes('This one is: Left-behind accounts. Pick an attack made for this variant.'), JSON.stringify(log));
+    assert.ok(JSON.stringify(log).includes('This one is: Left-behind accounts. Pick an attack made for this mistake.'), JSON.stringify(log));
 });
 
-hintsTest('"Already worked here" sits beside a card that lists this host', 'show', async () => {
-    const at = (hostId) => ENTRY({ techniques: { factory_defaults: { ...CARD_A, machines: [{ hostId, name: 'Desk' }] } } }, { findings: [F()] });
-    await mount(at('print01'));
+hintsTest('"Already worked here" sits beside the card that worked on this vulnerability, not on another one of the same machine', 'show', async () => {
+    const at = (extra) => ENTRY({ techniques: { factory_defaults: { ...CARD_A, machines: [{ hostId: 'print01', name: 'Desk' }] } } }, { findings: [{ ...F(), ...extra }] });
+    // It worked on this one, and the session it gave has gone, so the attacks are listed again
+    await mount(at({ workedWith: 'factory_defaults', workedGrant: 'session' }));
     assert.equal(q('[data-finding="f1"] .network-ask-worked').textContent, 'Already worked here');
-    await mount(at('elsewhere'));
+    // Another attack worked on this one
+    await mount(at({ workedWith: 'some_other_card', workedGrant: 'session' }));
+    assert.ok(q('[data-finding="f1"] [data-technique="factory_defaults"]'));
+    assert.equal(q('.network-ask-worked'), null);
+    // It worked on this machine, through another vulnerability
+    await mount(at({}));
+    assert.ok(q('[data-finding="f1"] [data-technique="factory_defaults"]'));
     assert.equal(q('.network-ask-worked'), null);
 });
 
@@ -1392,12 +1403,12 @@ test('a wrong pick says what the technique is for and what the machine shows, an
     const say = (id, reason = 'wrong_class') => M.refusalLine({ reason }, view_, `${id}|x`);
     const want = "This finding is real. Missing updates didn't fit. It's for machines missing a fix. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.";
     assert.equal(say('one'), want);
-    assert.equal(say('one', 'wrong_family'), want.replace('Read the finding again, then pick another attack.', 'Pick an attack made for this variant.'));
+    assert.equal(say('one', 'wrong_family'), want.replace('Read the finding again, then pick another attack.', 'Pick an attack made for this mistake.'));
     assert.equal(M.refusalLine({ reason: 'wrong_class' }, view_, 'one|x', { findingShown: true }),
         "This finding is real. Missing updates didn't fit. It's for machines missing a fix. Read the finding again, then pick another attack.", 'the finding above already says the rest');
     assert.equal(say('two'), "This finding is real. Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.");
     assert.equal(say('part'), `This finding is real. ${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`);
-    assert.equal(say('part', 'wrong_family'), 'This finding is real. Missing updates works on: Aye, Bee. This one is: Left-behind accounts. Pick an attack made for this variant.');
+    assert.equal(say('part', 'wrong_family'), 'This finding is real. Missing updates works on: Aye, Bee. This one is: Left-behind accounts. Pick an attack made for this mistake.');
     assert.equal(say('one', 'wrong_version'), `This finding is real. ${M.REFUSAL_TEXT.wrong_version} Pick an attack made for this version, or another finding.`);
 });
 

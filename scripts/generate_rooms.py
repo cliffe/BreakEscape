@@ -56,6 +56,9 @@ Usage:
   python3 scripts/generate_rooms.py [room ...]      # regenerate (all, or named rooms)
   python3 scripts/generate_rooms.py --check [room ...]  # validate existing .json only
 
+A map that already exists and differs from what would be written (a hand edit, say) is
+left alone, and the script exits non-zero; --overwrite-hand-edits replaces it.
+
 Review what a room looks like without launching the game:
   python3 scripts/render_room_preview.py 'room_hospital_*' --sheet [--grid]
   (writes PNGs + contact_sheet.png to scripts/room_gen/previews/)
@@ -73,6 +76,9 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "room_gen"))
+import map_guard  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOMS_DIR = ROOT / "public/break_escape/assets/rooms"
@@ -497,7 +503,7 @@ def build_room(
 def export_json_with_tiled(tmj_path: Path, json_path: Path) -> bool:
     """Export map JSON via Tiled CLI with --embed-tilesets. Returns True on success."""
     if not TILED_BIN.is_file():
-        print(f"  Tiled not found at {TILED_BIN} — writing JSON copy fallback")
+        print(f"  Tiled not found at {TILED_BIN}")
         return False
 
     cmd = [
@@ -526,7 +532,7 @@ def export_json_with_tiled(tmj_path: Path, json_path: Path) -> bool:
             timeout=120,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
-        print(f"  Tiled export failed ({e}) — writing JSON copy fallback")
+        print(f"  Tiled export failed ({e})")
         return False
 
     if result.returncode != 0 or not json_path.is_file():
@@ -558,12 +564,48 @@ def with_map_property(room: dict, name: str, value: str) -> dict:
     return dict(items)
 
 
-def write_room(room: dict, stem: str):
-    """Write .tmj, then export game-ready .json with Tiled --embed-tilesets."""
+def why_keep(room: dict, stem: str) -> str:
+    """Why the existing .tmj or .json map must not be written over, or "" if it may be."""
+    changed = "the existing map differs from what would be written"
+    wanted = json.loads(json.dumps(room))
+    if map_guard.differs(ROOMS_DIR / f"{stem}.tmj", wanted):
+        return changed
+    json_path = ROOMS_DIR / f"{stem}.json"
+    if not map_guard.differs(json_path, wanted):  # missing, or the plain copy of the .tmj
+        return ""
+    # The .json is Tiled's export of the .tmj, so export to scratch files to see what it would be.
+    # They sit beside the maps because Tiled rewrites image paths relative to the file.
+    scratch_tmj = ROOMS_DIR / f".{stem}.{os.getpid()}.check.tmj"
+    scratch_json = scratch_tmj.with_suffix(".json")
+    try:
+        with open(scratch_tmj, "w") as f:
+            json.dump(room, f, indent=1)
+        if not export_json_with_tiled(scratch_tmj, scratch_json):
+            # An earlier Tiled export is not the plain copy, edited or not
+            return f"can't tell whether {json_path.name} was hand-edited without a Tiled export to compare it with"
+        with open(scratch_json) as f:
+            wanted = json.load(f)
+        return changed if map_guard.differs(json_path, wanted) else ""
+    finally:
+        scratch_tmj.unlink(missing_ok=True)
+        scratch_json.unlink(missing_ok=True)
+
+
+def write_room(room: dict, stem: str, overwrite: bool = False) -> bool:
+    """Write .tmj, then export game-ready .json with Tiled --embed-tilesets.
+
+    Returns False, writing neither file, when an existing map differs from what
+    would be written (a hand edit), or that cannot be told, and overwrite is not set.
+    """
     if stem in DESK_BOX_FOOTPRINT_ROOMS:
         room = with_map_property(room, "deskBoxes", "footprint")
     tmj_path = ROOMS_DIR / f"{stem}.tmj"
     json_path = ROOMS_DIR / f"{stem}.json"
+
+    why = "" if overwrite else why_keep(room, stem)
+    if why:
+        map_guard.leave(stem, why)
+        return False
 
     with open(tmj_path, "w") as f:
         json.dump(room, f, indent=1)
@@ -577,6 +619,19 @@ def write_room(room: dict, stem: str):
         print(f"Wrote {tmj_path.name} and {json_path.name} (fallback copy)")
     else:
         print(f"Wrote {tmj_path.name}")
+    return True
+
+
+def generate(rooms: dict, overwrite: bool = False):
+    """Build and write each room; exit non-zero at the end if any map was left alone."""
+    left = []
+    for stem, builder in rooms.items():
+        print(f"\nGenerating {stem}...")
+        room = builder()
+        validate_room(room, stem)
+        if not write_room(room, stem, overwrite):
+            left.append(stem)
+    map_guard.exit_if_left(left)
 
 
 # ---------------------------------------------------------------------------
@@ -3157,6 +3212,9 @@ def room_zds_reception():
     r.item("planter_fig1", 262.0, 300.0)             # SE corner (decor band)
     r.on(desk, "phone4", 0.16, 0.36)
     r.on(desk, "usb_bowl1", 0.80, 0.36)              # a bowl of branded USB sticks, help yourself
+    # clutter pass (Jan 2027): decor only, clear of the N door column, the plaque's reach and Ffion's post
+    r.item("bin5", 92.0, 116.0)                      # by the counter's west end
+    r.item("magazine_rack1", 36.0, 238.0)            # trade magazines by the waiting area, under the brochures
     return r.build("room_zds_reception")
 
 
@@ -3200,6 +3258,10 @@ def room_zds_conference():
     r.on(table, "phone4", 0.42, 0.34)                # conference phone
     r.on(table, "office-misc-cup2", 0.60, 0.40)
     r.on(table, "exec_laptop1", 0.82, 0.40)
+    # clutter pass (Jan 2027): decor only, off the whiteboard floor and Victoria's spot
+    r.item("wall_clock1", 262.0, 46.0)               # back wall, NE corner (the door is on the east wall)
+    r.item("bin8", 38.0, 146.0)                      # between the credenza and the fig
+    r.item("chairs_stacked1", 36.0, 300.0)           # spare chairs for big pitches, SW corner
     return r.build("room_zds_conference")
 
 
@@ -3242,11 +3304,13 @@ def room_zds_office():
     r.on(desk, "pc8", 0.28, 0.30)                    # further from the photo (regression R-4)
     r.on(desk, "picture5", 0.88, 0.36)
     r.on(desk, "coffee_cups1", 0.62, 0.42)
+    r.on(desk, "office-misc-headphones", 0.45, 0.42)  # clutter pass (Jan 2027): decor, between the PC and the cups
     r.on(side, "notes1", 0.5, 0.40, layer="conditional_table_items")
     r.on(side, "wilted_plant1", 0.80, 0.22)
     return r.build("room_zds_office")
 
 
+# DO NOT REBUILD: the committed map is right and this builder has drifted (pc11 would move); clutter added by hand with room_edit.py (Jan 2027: cup, fig, bin).
 def room_zds_ceo():
     """
     2×2 GU CEO's office (Victoria Sterling's): walnut parquet with a navy and gold
@@ -3284,6 +3348,7 @@ def room_zds_ceo():
     return r.build("room_zds_ceo")
 
 
+# DO NOT REBUILD: the committed map is right and this builder has drifted (pc10 and the drop-site terminal would move); clutter added by hand with room_edit.py (Jan 2027).
 def room_zds_servers():
     """
     2×2 GU server room, the real business: slate walls, raised floor with two
@@ -3375,6 +3440,7 @@ def room_zds_hall_exec():
     r.item("wall_clock1", 120.0, 46.0)
     r.item("picture10", 160.0, 46.0)
     r.item("private_sign1", 218.0, 42.0)             # beside the CEO's door (NE, x 256+)
+    r.item("picture11", 182.0, 48.0)                 # clutter pass (Jan 2027): a second framed print
     # no floor planter: Terry's waypoints (x 80-208, feet 84-116) would stand him on it
     return r.build("room_zds_hall_exec", "10x6_hall")
 
@@ -5031,6 +5097,7 @@ def main():
     # Optionally restrict to specific rooms (argv) so already-updated rooms are
     # not clobbered, e.g.  python3 scripts/generate_rooms.py room_hospital_hall
     requested = sys.argv[1:]
+    overwrite, requested = map_guard.take_flag(requested)
     # --check: validate the existing .json maps (incl. hand-maintained ones)
     # without regenerating, e.g.  python3 scripts/generate_rooms.py --check room_hospital_office
     if requested and requested[0] == "--check":
@@ -5046,11 +5113,7 @@ def main():
     else:
         rooms = builders
 
-    for stem, builder in rooms.items():
-        print(f"\nGenerating {stem}...")
-        room = builder()
-        validate_room(room, stem)
-        write_room(room, stem)
+    generate(rooms, overwrite)
 
 
 if __name__ == "__main__":

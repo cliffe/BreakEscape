@@ -1,0 +1,1007 @@
+<%# test_staff_records: the whole climb to admin in one small game. Generated once; edit by hand from here. %>
+{
+  "scenario_brief": "The Quayside Guest House. The takings are gone from the safe, and one of three guests took them.\n\nAsk the guests about each other, and check what they say. The thief: Was by the luggage room late on, and carries a small brass key.\n\nYou give one answer. Nothing else happens in this test.\n\nThe front desk PC holds the guest records, and reception can't open them.",
+  "endGoal": "Name the guest who took the takings.",
+  "startRoom": "front_office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "needsDebugOverlay": true,
+  "disableAttacks": true,
+  "techniqueHints": "ask",
+  "show_scenario_brief": "once",
+  "gameClock": {
+    "start": "Tue 08:30",
+    "rate": 1
+  },
+  "networkView": {
+    "assistant": {
+      "name": "Mythos",
+      "tokens": 3200,
+      "tokensGlobal": "mythos_tokens",
+      "cry": "Mythos!"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "case-file",
+      "id": "casebook",
+      "name": "Casebook",
+      "sprite": "casebook",
+      "takeable": true,
+      "minigameData": {
+        "mode": "deduction"
+      },
+      "observations": "Your casebook."
+    }
+  ],
+  "networks": {
+    "guest_house_lan": {
+      "name": "Guest house network",
+      "discovery": "scan"
+    }
+  },
+  "policies": {
+    "desk_policy": {
+      "remote": "allowed"
+    }
+  },
+  "techniques": {
+    "local_misconfig": {
+      "name": "Local misconfiguration",
+      "summary": "For a setting on the machine itself that lets an ordinary account do what only an administrator should.",
+      "worksOn": {
+        "class": "misconfig",
+        "families": [
+          "sudo_rule",
+          "root_job",
+          "service_perms"
+        ]
+      }
+    },
+    "default_logins": {
+      "name": "Default account sign-in",
+      "summary": "For equipment still using the password it arrived with.",
+      "worksOn": {
+        "class": "default_creds"
+      }
+    }
+  },
+  "accountProfiles": {
+    "ines_files": {
+      "for": {
+        "people": [
+          "ines"
+        ]
+      },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "ines_notes",
+          "name": "Shift notes.txt",
+          "takeable": false,
+          "readable": true,
+          "text": "Bins go out on Thursday.\nRoom 2 would like a late breakfast.\nThe guest records are for the administrator only.",
+          "observations": "Ines's own shift notes."
+        }
+      ]
+    }
+  },
+  "globalVariables": {
+    "deduction_closed": false,
+    "deduction_wrong_calls": 0,
+    "mythos_tokens": 3200,
+    "deduction_verdict_pryce": "",
+    "deduction_outcome_pryce": "",
+    "deduction_decidable_pryce": false,
+    "deduction_verdict_haddad": "",
+    "deduction_outcome_haddad": "",
+    "deduction_decidable_haddad": false,
+    "deduction_verdict_boateng": "",
+    "deduction_outcome_boateng": "",
+    "deduction_decidable_boateng": false,
+    "se_intel_tc_pryce_location_0": false,
+    "se_intel_tc_pryce_interests_0": false,
+    "se_intel_tc_pryce_belongings_0": false,
+    "se_intel_tc_haddad_location_0": false,
+    "se_intel_tc_haddad_interests_0": false,
+    "se_intel_tc_haddad_belongings_0": false,
+    "se_intel_tc_boateng_location_0": false,
+    "se_intel_tc_boateng_interests_0": false,
+    "se_intel_tc_boateng_belongings_0": false
+  },
+  "objectives": [
+    {
+      "aimId": "thief",
+      "title": "Find the thief",
+      "description": "Gather what you can, then give your answer at the case file in the front office.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Case closed",
+        "body": "You have given your answer. The guest records were one way to check it."
+      },
+      "tasks": [
+        {
+          "taskId": "case_solved",
+          "title": "Get every call right",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "case_closed",
+          "title": "Give your answer",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "front_office": {
+      "type": "room_office",
+      "door_sign": "Front office",
+      "connections": {
+        "north": "lounge"
+      },
+      "network": "guest_house_lan",
+      "objects": [
+        {
+          "type": "pc",
+          "id": "laptop_kit",
+          "name": "Your laptop",
+          "sprite": "laptop1",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "Your laptop. It needs a network cable."
+        },
+        {
+          "type": "pc",
+          "id": "office_port",
+          "name": "Wall network socket",
+          "sprite": "network_rack1",
+          "network": "guest_house_lan",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "networkJack": true,
+          "jackConfirm": "Plug your laptop into the guest house network?",
+          "plantedSprite": "laptop1",
+          "requiresItemHint": "A network socket. Your laptop could go on it.",
+          "observations": "A network socket on the wall."
+        },
+        {
+          "type": "pc",
+          "id": "fd_desk",
+          "name": "Front desk PC",
+          "host": "fd-desk-01",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "system": "linux",
+          "loginPicker": "accounts",
+          "access": {
+            "roles": [
+              "reception",
+              "it"
+            ]
+          },
+          "policy": "desk_policy",
+          "observations": "The PC on the front desk. It runs Linux.",
+          "services": [
+            {
+              "name": "keydesk",
+              "port": 8090,
+              "product": "Saltmarsh KeyDesk",
+              "version": "3.2"
+            },
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": [
+                {
+                  "id": "dbctl_rule",
+                  "class": "misconfig",
+                  "family": "sudo_rule",
+                  "severity": "high",
+                  "foundBy": "sudo",
+                  "look": {
+                    "rule": "(root) NOPASSWD: /opt/deskbook/bin/dbctl *",
+                    "help": [
+                      "Usage: dbctl <command>",
+                      "  reindex          rebuild the booking index",
+                      "  hook <script>    run a maintenance script"
+                    ]
+                  },
+                  "summary": "IT let this account give dbctl any instruction as administrator. Fix: allow only the one command reception needs.",
+                  "needs": {
+                    "session": "user"
+                  },
+                  "grants": {
+                    "session": {
+                      "account": "deskadmin",
+                      "access": "admin"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "office_pc",
+          "name": "Office PC",
+          "host": "office-desk-01",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "system": "windows",
+          "loginPicker": "accounts",
+          "access": {
+            "roles": [
+              "reception",
+              "it"
+            ]
+          },
+          "policy": "desk_policy",
+          "observations": "The PC in the corner, used for bookings.",
+          "services": [
+            {
+              "name": "files",
+              "port": 445,
+              "product": "Saltmarsh ShareBox",
+              "version": "5.4"
+            },
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": [
+                {
+                  "id": "sync_folder",
+                  "class": "misconfig",
+                  "family": "service_perms",
+                  "severity": "high",
+                  "foundBy": "perms",
+                  "look": {
+                    "service": "BookingSync (runs as LocalSystem)",
+                    "path": "C:\\Deskbook\\Sync",
+                    "acl": "BUILTIN\\Users:(OI)(CI)(M)"
+                  },
+                  "summary": "IT let any user change the files of a service that runs as the system. Fix: only administrators may change that folder.",
+                  "needs": {
+                    "session": "user"
+                  },
+                  "grants": {
+                    "session": {
+                      "account": "officeadmin",
+                      "access": "admin"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "notes1",
+          "id": "sign_start",
+          "name": "Sign: Start here",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Pick up your laptop and plug it into the network socket on the wall. That shows you the machines on the guest house network. You can sign in to a PC from there, or at the PC itself. Ines keeps the sign-in on a slip in the filing cabinet, with two attack cards you can use. The guests are in the lounge.",
+          "observations": "A card propped up on a stand."
+        },
+        {
+          "type": "case-file",
+          "id": "case_file",
+          "name": "Case file",
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "takeable": false,
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          },
+          "observations": "The case file. Your answer goes from here."
+        },
+        {
+          "type": "filing_cabinet_locked1",
+          "id": "office_cabinet",
+          "name": "Filing cabinet",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "takeable": false,
+          "locked": false,
+          "observations": "A filing cabinet. The top drawer is open.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "signin_slip",
+              "name": "Sign-in slip",
+              "takeable": true,
+              "readable": true,
+              "addToNotes": true,
+              "text": "Desk PC sign-in (also the office PC)\nimoreau / Larkspur-Tide-88",
+              "observations": "A slip of paper in Ines's handwriting."
+            },
+            {
+              "type": "technique_card",
+              "id": "card_local_misconfig",
+              "name": "Local misconfiguration",
+              "technique_card": "local_misconfig",
+              "takeable": true,
+              "observations": "A page from a security course."
+            },
+            {
+              "type": "technique_card",
+              "id": "card_defaults",
+              "name": "Default account sign-in",
+              "technique_card": "default_logins",
+              "takeable": true,
+              "observations": "Another page from the same course."
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "ines",
+          "displayName": "Ines Moreau",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "reception",
+          "creds": {
+            "username": "imoreau",
+            "password": "Larkspur-Tide-88"
+          }
+        },
+        {
+          "id": "deskadmin",
+          "displayName": "Desk administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "it",
+          "creds": {
+            "username": "deskadmin",
+            "password": "Hq3-zN8f-Vt5c-Rk2m",
+            "admin": true,
+            "accountKind": "local",
+            "localTo": [
+              "fd_desk"
+            ]
+          }
+        },
+        {
+          "id": "officeadmin",
+          "displayName": "Office administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "it",
+          "creds": {
+            "username": "officeadmin",
+            "password": "Wm6-pD2s-Gk9x-Lb4t",
+            "admin": true,
+            "accountKind": "local",
+            "localTo": [
+              "office_pc"
+            ]
+          }
+        }
+      ]
+    },
+    "lounge": {
+      "type": "room_office",
+      "door_sign": "Guest lounge",
+      "connections": {
+        "south": "front_office"
+      },
+      "network": "guest_house_lan",
+      "objects": [
+        {
+          "type": "notes",
+          "id": "pryce_paper",
+          "name": "Paper by the armchair",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Something one of the guests left out.",
+          "observations": "Left out in the lounge."
+        },
+        {
+          "type": "notes",
+          "id": "haddad_book",
+          "name": "Book on the side table",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Something one of the guests left out.",
+          "observations": "Left out in the lounge."
+        },
+        {
+          "type": "notes",
+          "id": "boateng_magazine",
+          "name": "Magazine on the sofa",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Something one of the guests left out.",
+          "observations": "Left out in the lounge."
+        },
+        {
+          "type": "bag",
+          "id": "pryce_bag",
+          "name": "Mr Pryce's holdall",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "takeable": false,
+          "locked": false,
+          "contents": [],
+          "observations": "A leather holdall."
+        },
+        {
+          "type": "bag",
+          "id": "haddad_bag",
+          "name": "Ms Haddad's bag",
+          "position": {
+            "x": 5,
+            "y": 7
+          },
+          "takeable": false,
+          "locked": false,
+          "contents": [],
+          "observations": "A canvas shoulder bag."
+        },
+        {
+          "type": "bag",
+          "id": "boateng_case",
+          "name": "Mr Boateng's case",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": false,
+          "locked": false,
+          "contents": [],
+          "observations": "A small hard case."
+        },
+        {
+          "type": "pc",
+          "id": "lounge_pc",
+          "name": "Lounge PC",
+          "host": "guest-lounge-01",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "system": "linux",
+          "loginPicker": "accounts",
+          "access": {
+            "roles": [
+              "reception",
+              "it"
+            ]
+          },
+          "policy": "desk_policy",
+          "observations": "A PC for printing boarding passes.",
+          "services": [
+            {
+              "name": "printing",
+              "port": 631,
+              "product": "Saltmarsh PrintPoint",
+              "version": "2.0"
+            },
+            {
+              "name": "this_machine",
+              "local": true
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "pryce",
+          "displayName": "Mr Pryce",
+          "npcType": "person",
+          "role": "guest",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "spriteSheet": "alf_rudd",
+          "storyPath": "scenarios/test_staff_records/ink/pryce.json",
+          "currentKnot": "start",
+          "spriteVisemes": "assets/characters/alf_rudd_visemes.png",
+          "behavior": {
+            "facePlayer": true
+          }
+        },
+        {
+          "id": "haddad",
+          "displayName": "Ms Haddad",
+          "npcType": "person",
+          "role": "guest",
+          "position": {
+            "x": 5,
+            "y": 5
+          },
+          "spriteSheet": "anjali_rao",
+          "storyPath": "scenarios/test_staff_records/ink/haddad.json",
+          "currentKnot": "start",
+          "spriteVisemes": "assets/characters/anjali_rao_visemes.png",
+          "behavior": {
+            "facePlayer": true
+          }
+        },
+        {
+          "id": "boateng",
+          "displayName": "Mr Boateng",
+          "npcType": "person",
+          "role": "guest",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "chidi_okeke",
+          "storyPath": "scenarios/test_staff_records/ink/boateng.json",
+          "currentKnot": "start",
+          "spriteVisemes": "assets/characters/chidi_okeke_visemes.png",
+          "behavior": {
+            "facePlayer": true
+          }
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "pryce",
+        "name": "Mr Pryce",
+        "role": "Room 1"
+      },
+      {
+        "id": "haddad",
+        "name": "Ms Haddad",
+        "role": "Room 2"
+      },
+      {
+        "id": "boateng",
+        "name": "Mr Boateng",
+        "role": "Room 3"
+      }
+    ],
+    "intelFacts": {
+      "tc_pryce_location_0": {
+        "subject": "pryce",
+        "deduction": {
+          "suspect": "pryce",
+          "topic": "location",
+          "routes": []
+        }
+      },
+      "tc_pryce_interests_0": {
+        "subject": "pryce",
+        "deduction": {
+          "suspect": "pryce",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "object",
+              "id": "pryce_paper",
+              "place": "Paper by the armchair"
+            }
+          ]
+        }
+      },
+      "tc_pryce_belongings_0": {
+        "subject": "pryce",
+        "deduction": {
+          "suspect": "pryce",
+          "topic": "belongings",
+          "routes": []
+        }
+      },
+      "tc_haddad_location_0": {
+        "subject": "haddad",
+        "deduction": {
+          "suspect": "haddad",
+          "topic": "location",
+          "routes": []
+        }
+      },
+      "tc_haddad_interests_0": {
+        "subject": "haddad",
+        "deduction": {
+          "suspect": "haddad",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "object",
+              "id": "haddad_book",
+              "place": "Book on the side table"
+            }
+          ]
+        }
+      },
+      "tc_haddad_belongings_0": {
+        "subject": "haddad",
+        "deduction": {
+          "suspect": "haddad",
+          "topic": "belongings",
+          "routes": []
+        }
+      },
+      "tc_boateng_location_0": {
+        "subject": "boateng",
+        "deduction": {
+          "suspect": "boateng",
+          "topic": "location",
+          "routes": []
+        }
+      },
+      "tc_boateng_interests_0": {
+        "subject": "boateng",
+        "deduction": {
+          "suspect": "boateng",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "object",
+              "id": "boateng_magazine",
+              "place": "Magazine on the sofa"
+            }
+          ]
+        }
+      },
+      "tc_boateng_belongings_0": {
+        "subject": "boateng",
+        "deduction": {
+          "suspect": "boateng",
+          "topic": "belongings",
+          "routes": []
+        }
+      }
+    },
+    "deduction": {
+      "title": "The takings",
+      "casebook": "book",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "suspects": [
+        "pryce",
+        "haddad",
+        "boateng"
+      ],
+      "cultists": {
+        "min": 1,
+        "max": 1
+      },
+      "solution": {},
+      "slots": [
+        {
+          "id": "location",
+          "label": "Last night",
+          "icon": "relic-where",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "interests",
+          "label": "Interests",
+          "icon": "relic-want",
+          "perSuspect": "oneOrMore"
+        },
+        {
+          "id": "belongings",
+          "label": "Belongings",
+          "icon": "slot-carry",
+          "perSuspect": "oneOrMore"
+        }
+      ],
+      "clues": {
+        "key_luggage": {
+          "slot": "location",
+          "label": "By the luggage room",
+          "count": 2
+        },
+        "loc_garden": {
+          "slot": "location",
+          "label": "Out in the garden"
+        },
+        "loc_room": {
+          "slot": "location",
+          "label": "In their own room"
+        },
+        "loc_lounge": {
+          "slot": "location",
+          "label": "In the lounge"
+        },
+        "int_birds": {
+          "slot": "interests",
+          "label": "Bird watching"
+        },
+        "int_puzzles": {
+          "slot": "interests",
+          "label": "Crosswords"
+        },
+        "int_baking": {
+          "slot": "interests",
+          "label": "Baking"
+        },
+        "key_smallkey": {
+          "slot": "belongings",
+          "label": "A small brass key",
+          "count": 2
+        },
+        "bel_torch": {
+          "slot": "belongings",
+          "label": "A torch"
+        },
+        "bel_camera": {
+          "slot": "belongings",
+          "label": "A camera"
+        },
+        "bel_map": {
+          "slot": "belongings",
+          "label": "A folded map"
+        }
+      },
+      "profiles": [
+        {
+          "id": "thief",
+          "label": "The thief",
+          "text": "Was by the luggage room late on, and carries a small brass key.",
+          "rule": {
+            "all": [
+              {
+                "has": "key_luggage"
+              },
+              {
+                "has": "key_smallkey"
+              }
+            ]
+          }
+        }
+      ],
+      "topicClues": {
+        "tiles": {
+          "location": 1,
+          "interests": 1,
+          "belongings": 1
+        },
+        "clues": {
+          "key_luggage": {
+            "text": "Was by the luggage room late on.",
+            "said": "By the luggage room, late on.",
+            "x": "by the luggage room"
+          },
+          "loc_garden": {
+            "text": "Was out in the garden.",
+            "said": "Out in the garden.",
+            "x": "out in the garden"
+          },
+          "loc_room": {
+            "text": "Was in their own room.",
+            "said": "Up in their room.",
+            "x": "up in their room"
+          },
+          "loc_lounge": {
+            "text": "Was in the lounge.",
+            "said": "Sat in the lounge.",
+            "x": "in the lounge"
+          },
+          "int_birds": {
+            "text": "Watches sea birds.",
+            "said": "Goes bird watching.",
+            "x": "bird watching"
+          },
+          "int_puzzles": {
+            "text": "Does the crossword.",
+            "said": "Never misses the crossword.",
+            "x": "crosswords"
+          },
+          "int_baking": {
+            "text": "Likes baking.",
+            "said": "Talks about baking.",
+            "x": "baking"
+          },
+          "key_smallkey": {
+            "text": "Carries a small brass key.",
+            "said": "Had a little brass key.",
+            "x": "a small brass key"
+          },
+          "bel_torch": {
+            "text": "Carries a torch.",
+            "said": "Carries a torch about.",
+            "x": "a torch"
+          },
+          "bel_camera": {
+            "text": "Carries a camera.",
+            "said": "Never without a camera.",
+            "x": "a camera"
+          },
+          "bel_map": {
+            "text": "Carries a folded map.",
+            "said": "Has a folded map.",
+            "x": "a folded map"
+          }
+        },
+        "opening": {
+          "cell": "tc_haddad_interests_0",
+          "place": "The night porter's note"
+        },
+        "openers": {
+          "pryce": [
+            "tc_pryce_interests_0"
+          ],
+          "haddad": [
+            "tc_haddad_interests_0"
+          ],
+          "boateng": [
+            "tc_boateng_interests_0"
+          ]
+        },
+        "breakIns": {
+          "pryce": {
+            "object": "pryce_bag",
+            "name": "Mr Pryce's holdall"
+          },
+          "haddad": {
+            "object": "haddad_bag",
+            "name": "Ms Haddad's bag"
+          },
+          "boateng": {
+            "object": "boateng_case",
+            "name": "Mr Boateng's case"
+          }
+        },
+        "places": {
+          "front_office": "the front office",
+          "lounge": "the guest lounge"
+        },
+        "askCap": {
+          "perSpeaker": 3
+        },
+        "chat": {
+          "questions": {
+            "location": {
+              "other": "Where was {name} last night?",
+              "self": "Where were you last night?"
+            },
+            "interests": {
+              "other": "What's {name} into?",
+              "self": "What do you do with your time?"
+            },
+            "belongings": {
+              "other": "What has {name} got?",
+              "self": "What do you carry about with you?"
+            }
+          }
+        },
+        "objectTexts": {
+          "pryce_paper": {
+            "cell": "tc_pryce_interests_0",
+            "field": "text",
+            "place": "Paper by the armchair",
+            "texts": {
+              "int_birds": "A bird-watching guide with pages turned down.",
+              "int_puzzles": "A newspaper folded to the crossword.",
+              "int_baking": "A magazine of cake recipes, well thumbed."
+            }
+          },
+          "haddad_book": {
+            "cell": "tc_haddad_interests_0",
+            "field": "text",
+            "place": "Book on the side table",
+            "texts": {
+              "int_birds": "A bird-watching guide with pages turned down.",
+              "int_puzzles": "A newspaper folded to the crossword.",
+              "int_baking": "A magazine of cake recipes, well thumbed."
+            }
+          },
+          "boateng_magazine": {
+            "cell": "tc_boateng_interests_0",
+            "field": "text",
+            "place": "Magazine on the sofa",
+            "texts": {
+              "int_birds": "A bird-watching guide with pages turned down.",
+              "int_puzzles": "A newspaper folded to the crossword.",
+              "int_baking": "A magazine of cake recipes, well thumbed."
+            }
+          }
+        },
+        "staffRecords": [
+          {
+            "pc": "fd_desk",
+            "name": "the front desk records",
+            "topics": [
+              "location",
+              "belongings"
+            ]
+          }
+        ]
+      },
+      "verdictNoun": {
+        "guilty": "Thief",
+        "clear": "Clear"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "closeRoute": "Use the case file in the front office when you are ready.",
+      "nudge": true,
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "You give one answer. Nothing else happens in this test.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "case_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "case_closed"
+          }
+        ]
+      },
+      "debrief": {
+        "closingLine": "A guest can be wrong or can lie. A record or a bag settles it."
+      }
+    }
+  }
+}

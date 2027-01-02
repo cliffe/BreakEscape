@@ -78,7 +78,7 @@
                  "type":"",
                  "visible":true,
                  "width":48,
-                 "x":40,
+                 "x":192,
                  "y":54
                 }, 
                 {
@@ -90,7 +90,7 @@
                  "type":"",
                  "visible":true,
                  "width":65,
-                 "x":100,
+                 "x":70,
                  "y":40
                 }, 
                 {
@@ -102,7 +102,7 @@
                  "type":"",
                  "visible":true,
                  "width":16,
-                 "x":172,
+                 "x":240,
                  "y":52
                 }, 
                 {
@@ -114,20 +114,8 @@
                  "type":"",
                  "visible":true,
                  "width":24,
-                 "x":192,
+                 "x":136,
                  "y":74
-                }, 
-                {
-                 "gid":1024,
-                 "height":61,
-                 "id":5,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":32,
-                 "x":220,
-                 "y":76
                 }],
          "opacity":1,
          "type":"objectgroup",

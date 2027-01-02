@@ -1,0 +1,13 @@
+{
+  "key": "248b43c4c4692c769debe9b7d8cbb969",
+  "npc": "captain",
+  "text": "Owusu. Go ahead.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:34:07Z"
+}

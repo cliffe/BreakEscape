@@ -156,7 +156,7 @@ module BreakEscape
           game.object_unlocked?(value) ? true : false
         end
       when 'ops'
-        # opsUsed is written only by use_technique! (network_ops.rb, ops_technique_grant!)
+        # opsUsed is written only by use_technique! and by a settings-file look (network_ops.rb)
         Array(state['opsUsed']).map(&:to_s).include?(value)
       when 'foothold'
         game.gained_footholds.map(&:to_s).include?(value)

@@ -151,6 +151,7 @@ test('M1: the reactive guard rises on a waiting fighter and drops into the owed 
     // the guard rises (as tryRaiseReactive would set it) and the player stops punching
     combat.reactiveGuardUntil.set('b', scene.time.now + 300);
     combat.lastPunchAt.set('b', scene.time.now);
+    combat.guardHits.set('b', 1); // punched into after it rose, so a counter is owed
     frame('b');
     assert.equal(combat.reactiveGuardActive('b'), true, 'a back-pedalling fighter keeps its reactive guard (it was cleared by "moving" before)');
     frame('b', 700); // the guard drops by time

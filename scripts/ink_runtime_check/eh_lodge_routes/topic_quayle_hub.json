@@ -2,7 +2,7 @@
  "steps":[
  {"note":"quayle, topic mode: greeting only, then the new hub (six choices, none of the old ones)"},
  {"talk":"quayle","picks":["How was the lecture"]},
- {"said":["Good evening. Harriet Quayle","(6 options)","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] About something you found","[choice-tag] needs:tc_mark_ded_l_quayle","[choice] What's in your cuff pocket?","[choice] I'll let you get back to your book.","Reef surveys"],
+ {"said":["Good evening. Harriet Quayle","(6 options)","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] Raise a clue you found","[choice-tag] needs:tc_mark_ded_l_quayle","[choice] What's in your cuff pocket?","[choice] I'll let you get back to your book.","Reef surveys"],
   "notSaid":["a favour","slides","rite moved","I read your book","other members","Drowned reefs","get into your laptop"]},
  {"expect":{"pq_ded_l_quayle_taken":false}},
  {"talk":"quayle","knot":"hub","picks":[]},

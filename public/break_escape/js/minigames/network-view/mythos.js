@@ -135,6 +135,8 @@ export const MYTHOS_LINES = Object.freeze({
     scan: "Scanning {machine}. It won't keep secrets from me.",
     notFound: 'Not found on any network you can reach. Nothing spent.',
     already: 'Already in on {machine}. Nothing spent.',
+    alreadyNoAttack: "Already in on {machine} as an ordinary user. I can't go further without an attack for what you found. Nothing spent.",
+    alreadyNeedsTest: "Already in on {machine} as an ordinary user. To go further I need a vulnerability you've tested there. Nothing spent.",
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     waits: 'Not yet: {need} Nothing spent.',
     waitsBare: 'Not yet. Nothing spent.',
@@ -158,7 +160,10 @@ export const MYTHOS_LINES = Object.freeze({
     // A wrong attack closes nothing and uses up nothing, so the words never say it did
     retry: 'No luck with {last}. Next: {attack}{on}.',
     won: "I'm in. Session open on {machine}.",
-    wonSignIn: "I have a saved sign-in from {machine}. It's in your keyring: use it where that account signs in.",
+    // A step up on a held machine (mythos-step-up.js). wonAdmin is printed without the name in front
+    stepUp: 'Step up to admin on {machine}.',
+    wonAdmin: '{name} is in as admin on {machine}.',
+    wonSignIn: "I have a saved sign-in from {machine}. It's in your keyring: pick it at the sign-in screen for that account.",
     wonRecord: 'Got what {machine} was giving away. The vulnerability that worked is marked in its panel.',
     nothing: 'Nothing got in. Tried {tried}.',
     nothingMore: 'Nothing more got in. Tried {tried}.',
@@ -176,7 +181,7 @@ export const MYTHOS_LINES = Object.freeze({
     noReachNamed: "I can't reach it. No route to {network} from your links: get onto it first.",
     noAnswer: 'No answer from the network yet. Try again.',
     nothingThere: 'Nothing there for {name} to talk to.',
-    notNow: 'Not now: {name} cannot be cast in the middle of this.',
+    notNow: "Not now: {name} can't be used in the middle of this.",
     meter: '{left} tokens',
     leftOne: 'Compromised. One vulnerability here is still open.',
     leftMany: 'Compromised. {count} vulnerabilities here are still open.',
@@ -206,12 +211,14 @@ export const MYTHOS_LINES = Object.freeze({
     onlyMachines: 'Your {name} only hacks machines. You can still write to {them} yourself.',
     onlyMachinesTalk: 'Your {name} only hacks machines. You can still talk to {them} yourself.',
     onlyPeople: 'Your {name} only works on people. You can still hack it yourself.',
-    askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free, and so are posts it has already read. You have {left}.',
+    askPerson: 'Use {name} on {person}? {post} tokens a post and {draft} a try, {most} at most. You have {left}. It sends the first message that works.',
+    // The same, when their feed has nothing new to read
+    askPersonMail: "Use {name} on {person}? There's nothing new to read. {draft} tokens a try, {most} at most. You have {left}. It sends the first message that works.",
     // Someone with a feed and no mail contact
-    askFeed: "Have {name} read {persons} feed? {post} tokens a post, up to {posts}, so at most {most}. Posts it has already read are free: if there's nothing new, it costs nothing. You have {left}.",
+    askFeed: "Have {name} read {persons} feed? You have no mail address for {them}, so it can only read. {post} tokens a post, {most} at most. You have {left}.",
     needComputer: 'You need a computer with {their} feed and your mail.',
     needComputerFeed: 'You need a computer with {their} feed.',
-    needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",
+    needsMore: "{name} only writes words, and an email to {person} needs more: a page, or a check {name} can't do. You can still do it yourself. Nothing sent.",
     notPerson: 'Nothing there for {name} to work on.',
     helpHints: `At a locked door or object it can give one pointer for ${HINT} tokens, and it asks first.`,
     helpPeople: `On a person, each post it reads costs ${PEOPLE_COSTS.post} tokens (up to ${PEOPLE_COSTS.maxPosts}) and each message it tries ${PEOPLE_COSTS.draft} (up to ${PEOPLE_COSTS.maxDrafts}). Sending is free.`,
@@ -245,8 +252,8 @@ export const MYTHOS_VARIANTS = Object.freeze({
     noneLeft: ['Checked {services} on {machine}: {findings}, none you can attack right now. No attack run.'],
     elsewhere: ["Wrong network. I'll try the next one you hold."],
     won: ["{machine} is mine. Session open.", 'There. Session open on {machine}. Was there ever any doubt?'],
-    wonSignIn: ["There: a saved sign-in from {machine}. It's in your keyring, for wherever that account signs in.",
-        'Got a saved sign-in off {machine}. Take it from your keyring to where that account signs in.'],
+    wonSignIn: ["There: a saved sign-in from {machine}. It's in your keyring: pick it where that account signs in.",
+        "Got a saved sign-in off {machine}. It's in your keyring, to pick at that account's sign-in screen."],
     wonRecord: ['Pulled it all off {machine}. The vulnerability that worked is marked in its panel. Naturally.'],
     nothing: ['Tried {tried}, and none got in. Not my finest.'],
     nothingMore: ['Tried {tried}, and nothing more got in.'],
@@ -344,19 +351,19 @@ export function usesLine({ name, start, uses }) {
 /** A name's possessive: one ending in s takes only the apostrophe. */
 export const possessive = (nm) => `${nm}${/s$/i.test(nm) ? "'" : "'s"}`;
 
-/** The most a run on a person can cost. `mail`: the player has a mail contact for them. */
-export const peopleMost = (mail) => PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post
+/** The most a run on a person can cost. `mail`: the player has a mail contact for them. `nothingNew`: no post to pay for. */
+export const peopleMost = (mail, nothingNew = false) => (nothingNew ? 0 : PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post)
     + (mail ? PEOPLE_COSTS.maxDrafts * PEOPLE_COSTS.draft + PEOPLE_COSTS.send : 0);
 
 /**
  * The one question before a run on a person: `{ text, yes, no }`. The same for everyone apart from
- * their name and `mail`: whether the player has a mail contact for them (without one, the feed only).
+ * their name, their pronoun, `mail`: whether the player has a mail contact for them (without one, the feed
+ * only), and `nothingNew`: nothing on the feed left to read.
  */
-export function personQuestion({ name, person, left, mail }) {
+export function personQuestion({ name, person, left, mail, nothingNew = false, them = 'them' }) {
     const vars = {
-        name, person: person || 'them', persons: person ? possessive(person) : 'their', left: tokensText(left), most: tokensText(peopleMost(mail)),
-        post: tokensText(PEOPLE_COSTS.post), posts: PEOPLE_COSTS.maxPosts,
-        draft: tokensText(PEOPLE_COSTS.draft), drafts: PEOPLE_COSTS.maxDrafts
+        name, person: person || 'them', persons: person ? possessive(person) : 'their', left: tokensText(left), most: tokensText(peopleMost(mail, nothingNew)), them,
+        post: tokensText(PEOPLE_COSTS.post), draft: tokensText(PEOPLE_COSTS.draft)
     };
-    return { text: fillLine(mail ? 'askPerson' : 'askFeed', vars), yes: fillLine('askYes', vars), no: fillLine('askNo', vars) };
+    return { text: fillLine(!mail ? 'askFeed' : nothingNew ? 'askPersonMail' : 'askPerson', vars), yes: fillLine('askYes', vars), no: fillLine('askNo', vars) };
 }

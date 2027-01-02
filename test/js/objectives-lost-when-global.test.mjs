@@ -372,6 +372,15 @@ test('two lost together make one toast naming both', async () => {
     assert.deepEqual(t.chimes, []);
 });
 
+test('two lost together with the same phrase say it once, as the title', async () => {
+    const t = toasts();
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    t.m.showTaskLostNotification(t.tasks[2], 'Too late');
+    await tick();
+    assert.equal(t.alerts.length, 1);
+    assert.deepEqual(t.alerts[0].slice(0, 3), ['Warn the night guard\nSave the backup tape', 'info', 'Too late']);
+});
+
 test('a lost task and a finished aim make one toast, in the order raised', async () => {
     const t = toasts();
     t.m.showTaskLostNotification(t.tasks[1], 'Too late');
