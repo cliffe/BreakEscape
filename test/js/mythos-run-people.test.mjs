@@ -229,3 +229,54 @@ test('pronounWords: authored forms only', () => {
     assert.equal(M.fillLine('onlyMachines', M.pronounWords('she/they')).includes(' they '), false, 'never "to they"');
     assert.deepEqual(M.pronounWords('they/them'), they);
 });
+
+// ---- a run a reload cut off ----
+
+const MARK = 'mythos-looked:g9:Mythos:mail-running';
+
+function reloaded() {
+    world();
+    const kept = new Map(); // the harness page has no storage of its own
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+        getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } });
+    window.breakEscapeConfig = { gameId: 'g9' };
+    const said = [];
+    window.gameAlert = (text, type, title) => said.push({ text, type, title });
+    return said;
+}
+
+test('after a reload the run is said to have been cut off once, when nothing is over the game, and the mark goes', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const said = reloaded();
+    const pace = R.INTERRUPTED_PACE.everyMs;
+    R.markRunning({ name: 'Mythos' }, 'person', 'Ruth');
+    R.forgetDraftMarks(); // what a reload leaves: storage only
+    window.breakEscapeSessionOverlayShowing = true;
+    R.sayInterrupted();
+    assert.equal(window.localStorage.getItem(MARK), null, 'cleared at once');
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(pace);
+    assert.deepEqual(said, [], 'not behind the Resume dialog');
+    window.breakEscapeSessionOverlayShowing = false;
+    window.MinigameFramework = { currentMinigame: {}, isOpen: () => false };
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(pace);
+    assert.deepEqual(said, [], 'not over a minigame');
+    window.MinigameFramework.currentMinigame = null;
+    for (let i = 0; i < 6; i++) t.mock.timers.tick(pace);
+    assert.deepEqual(said, [{ text: 'Mythos was interrupted while working on Ruth. Anything you paid for is kept.', type: 'info', title: 'Mythos' }]);
+    R.sayInterrupted(); // the next load
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(pace);
+    assert.equal(said.length, 1);
+    delete window.breakEscapeConfig;
+    delete window.MinigameFramework;
+});
+
+test('a run that ended leaves nothing to say', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const said = reloaded();
+    R.markRunning({ name: 'Mythos' }, 'mailbox', 'PC-1');
+    R.clearRunning({ name: 'Mythos' });
+    R.sayInterrupted();
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(R.INTERRUPTED_PACE.everyMs);
+    assert.deepEqual(said, []);
+    delete window.breakEscapeConfig;
+});

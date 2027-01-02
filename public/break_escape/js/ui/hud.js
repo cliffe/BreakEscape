@@ -454,6 +454,7 @@ export function createPlayerHUD(scene) {
   // The Mythos button, only where the mission sets the assistant up. Both modules load on demand.
   Promise.all([import('../systems/mythos-run.js'), import('./mythos-button.js')]).then(([api, m]) => {
     if (typeof document !== 'undefined') m.startMythosButton({ api, scene, doc: document, w: window });
+    api.sayInterrupted?.(); // a run a reload cut off
   }).catch(e => console.debug('[mythos] not started:', e));
   // #show_item:<item> in ink: the item's icon over the conversation for a moment
   import('./item-flash.js').then(m => {

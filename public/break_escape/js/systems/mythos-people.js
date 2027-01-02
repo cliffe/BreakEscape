@@ -19,7 +19,7 @@ import { assistantWallet, closeFinishedMail } from '../minigames/network-view/ha
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions, noReasonFits } from './mythos-mail-options.js';
 import { MORE_BELOW_TEXT } from '../utils/more-below.js';
-import { personMailStatus, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks } from './mythos-run.js';
+import { personMailStatus, PERSON_RUN_LINES, sameDraft, leftDraft, markLeftDraft, blankDrafts, forgetDraftMarks, markRunning, clearRunning } from './mythos-run.js';
 import { listSites, visiblePages, entryShown, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX, cellOfBlock, MYTHOS_FACT_PREFIX, MYTHOS_READ, postMarkedRead, markPostRead, NOT_SELECTABLE, worthReading } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
@@ -275,10 +275,15 @@ export async function runOnPerson(run) {
         return state;
     }
     closeFinishedMail();
-    await readFeed(run, state);
-    // Nothing on the feed is left for another cast (for a person Mythos has given up on, givenUpLine)
-    state.feedRead = ['all-read', 'no-feed'].includes(state.ended) || (state.ended === 'done' && !state.passed);
-    if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
+    markRunning(settings, 'person', run.name);
+    try {
+        await readFeed(run, state);
+        // Nothing on the feed is left for another cast (for a person Mythos has given up on, givenUpLine)
+        state.feedRead = ['all-read', 'no-feed'].includes(state.ended) || (state.ended === 'done' && !state.passed);
+        if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
+    } finally {
+        clearRunning(settings);
+    }
     return state;
 }
 

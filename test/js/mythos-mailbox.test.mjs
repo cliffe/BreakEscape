@@ -177,13 +177,18 @@ test('the role\'s wrong side sends nothing', async () => {
 test('a run reads each message, charges on charged, files hearsay, marks every message and ends in the brief\'s words', async () => {
     setup();
     let answered = 0;
+    const marks = [];
     answer = (body) => {
         answered += 1;
+        marks.push(window.localStorage.getItem('mythos-looked:g1:Mythos:mail-running'));
         return { read: true, message: body.message, charged: body.message !== 'm3', facts: body.message === 'm2' ? { mythos_c_motive: NOTE } : {} };
     };
     let done = null;
     const st = await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }, 'PC-1', { onDone: (s) => { done = s; } });
     assert.equal(answered, 3);
+    // A mark for a reload to find, only while the run is on
+    assert.deepEqual(JSON.parse(marks[0]), { kind: 'mailbox', name: 'PC-1' });
+    assert.equal(window.localStorage.getItem('mythos-looked:g1:Mythos:mail-running'), null);
     assert.equal(st.read, 3);
     assert.equal(st.spent, 200);
     assert.equal(tokensNow(), 800);

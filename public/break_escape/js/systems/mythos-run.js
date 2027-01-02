@@ -616,6 +616,45 @@ export async function mythosHint(target = {}) {
     return askHint({ ...target, settings: s, w: win() });
 }
 
+// ---- a run under way, so that a page that reloads in the middle of one can say so ----
+
+const INTERRUPTED_LINE = '{name} was interrupted while working on {target}. Anything you paid for is kept.';
+const interruptedPace = { everyMs: 700 };
+export { interruptedPace as INTERRUPTED_PACE };
+
+/** A run at a person or a mailbox run has started: kind 'person' | 'mailbox', name as the player knows it. */
+export const markRunning = (s, kind, name) => writeDraftMark(s, 'running', { kind, name });
+/** The run ended, however it ended. */
+export function clearRunning(s) {
+    const key = draftKey(s, 'running');
+    DRAFT_MARKS.delete(key);
+    try { draftStore()?.removeItem(key); } catch (e) { /* this page still knows */ }
+}
+
+/**
+ * Once, on page load: a mark still there means a reload cut a run off. The mark is cleared at once; the line
+ * waits until the player can see it (no Resume dialog, title screen or minigame), twice in a row so that a
+ * dialog still being built is not talked over.
+ */
+export function sayInterrupted() {
+    const s = settings();
+    const mark = s ? readDraftMark(s, 'running') : null;
+    if (!mark) return;
+    clearRunning(s);
+    const target = typeof mark.name === 'string' && mark.name ? mark.name : 'it';
+    let clear = 0;
+    const look = () => {
+        const w = typeof window !== 'undefined' ? window : null;
+        if (!w) return;
+        const up = w.breakEscapeSessionOverlayShowing === true || !!w.MinigameFramework?.isOpen?.('title-screen')
+            || !!w.MinigameFramework?.currentMinigame || typeof w.gameAlert !== 'function';
+        clear = up ? 0 : clear + 1;
+        if (clear < 2) { setTimeout(look, interruptedPace.everyMs); return; }
+        w.gameAlert(INTERRUPTED_LINE.split('{name}').join(s.name).split('{target}').join(target), 'info', s.name, 6000);
+    };
+    setTimeout(look, interruptedPace.everyMs);
+}
+
 // ---- the draft Mythos leaves in the New message form (here, so it is known after a reload, before any cast) ----
 
 const DRAFT_FIELDS = ['contactId', 'to', 'subject', 'templates', 'slots', 'attachment', 'link', 'freeText'];
