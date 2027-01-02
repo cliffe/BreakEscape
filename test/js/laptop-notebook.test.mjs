@@ -192,6 +192,13 @@ test('404: no section, no console error, asked once', async () => {
     assert.deepEqual(errors, []);
 });
 
+test('available: false: no section, asked once', async () => {
+    const v = await open({ deductions: () => Promise.resolve({ success: true, available: false, deductions: [] }) });
+    assert.equal(v.container.querySelector('.nb-work'), null);
+    assert.deepEqual(await nb.openQuestions(), []);
+    assert.equal(window.__api.gets, 1);
+});
+
 test('a new question raises the badge once, only with a laptop desktop held', async () => {
     const v = await open({ deductions: [{ id: 'q', prompt: 'p', options: [] }] });
     v.scene.cleanup();
