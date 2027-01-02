@@ -195,13 +195,13 @@ Housekeeper: The master? What for?
     Housekeeper: Here. Tell her I want it back.
     -> hub
 * [I'm from head office, checking the locks. #kind:trick]
-    Housekeeper: Head office hasn't been up these stairs in ten years. Nice try, love.
+    Housekeeper: Head office hasn't been up these stairs in ten years. I lend it to guests who can't get into their own room, love. Nobody else.
     -> hub
 * [I'm a friend of the guest in fifteen. She asked me to fetch something. #kind:trick]
-    Housekeeper: Then she can come and ask me herself. I don't let people into other people's rooms.
+    Housekeeper: Then she can come and ask me herself. If it was your own door giving you trouble, I'd help.
     -> hub
 * [I just want a look round. #kind:say]
-    Housekeeper: Don't we all. No.
+    Housekeeper: Don't we all. No. It only comes off this trolley when a guest's locked out.
     -> hub
 + [Never mind. #kind:say] -> hub
 

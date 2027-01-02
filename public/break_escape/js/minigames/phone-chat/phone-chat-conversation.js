@@ -878,7 +878,22 @@ export default class PhoneChatConversation {
      */
     _savedChoicesAreExits(story, state) {
         const count = story.currentChoices?.length || 0;
-        if (count !== 1) return false;
+        return count === 1 && this._choiceIsExit(story, state, 0);
+    }
+
+    /**
+     * True when taking choice `index` now would only leave the thread: it prints nothing, fires no
+     * game-action tag, sets no VAR, and ends the story or closes with #exit_conversation. Nothing
+     * is sent by such a choice (a message to someone in the building). The story is left as it was.
+     */
+    choiceOnlyLeaves(index) {
+        const story = this.engine?.story;
+        if (!story?.currentChoices?.[index]) return false;
+        return this._choiceIsExit(story, story.state.ToJson(), index, { closeIsEnough: true });
+    }
+
+    /** `closeIsEnough`: a close tag leaves the thread even when the story goes on to more choices. */
+    _choiceIsExit(story, state, index, { closeIsEnough = false } = {}) {
         const observer = story.variablesState.variableChangedEvent;
         story.variablesState.variableChangedEvent = null;
         // A save from an older layout can hold a choice thread the story no longer has: ink then
@@ -894,11 +909,13 @@ export default class PhoneChatConversation {
         try {
             story.state.LoadJson(state);
             const before = snapshot();
-            story.ChooseChoiceIndex(0);
+            story.ChooseChoiceIndex(index);
             const steps = PhoneChatConversation.collectSteps(story);
             if (inkTrouble || story.state.hasWarning || story.state.hasError) return false;
             // Still choices after it: a branch, not a way out
-            if (story.currentChoices?.length > 0) return false;
+            const closes = closeIsEnough && steps.some(st => (st.tags || []).some(t =>
+                /^(exit_conversation|end_conversation)$/i.test(String(t).split(':')[0].trim())));
+            if (!closes && story.currentChoices?.length > 0) return false;
             // It says something, or fires a game action
             if (steps.some(st => phoneStepLines(st.text, st.tags).length > 0 ||
                 (st.tags || []).some(t => !silentTag(t)))) return false;

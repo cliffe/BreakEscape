@@ -83,3 +83,13 @@ for (const [name, set] of [
         assert.equal(r.due(), 12000);
     });
 }
+
+test('an ordinary contact is read by the real phone moment too', () => {
+    const r = rig();
+    r.readers.waiting.clear();
+    r.readers.onSentToContact({ contact: { inRoom: 'ana' }, msgId: 'm1', delayMs: 20000 });
+    r.readers.onMailClosed();
+    r.run(7000);
+    assert.deepEqual(r.ended, ['done']);
+    assert.equal(r.due(), 0);
+});
