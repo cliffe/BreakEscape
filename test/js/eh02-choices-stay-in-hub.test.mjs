@@ -21,9 +21,11 @@ const countChoices = (node) => {
 // The favour questions are asked in a tunnel or knot that returns to hub. Reopening in the middle of one goes on with
 // that question, and hub's own lines come on the way back.
 const ask = ['favour_ask', 'not_done'];
+// The quest and job questions work the same way: asked in their own knot, which goes back to hub.
 const FAVOUR_KNOTS = {
-    colin: ask, grace: ask, rhys: ask, samira: ask,
-    lorna: ['water_list', 'favour_ask', 'on_phone', 'phone_reply'],
+    colin: [...ask, 'quest_offer'], grace: [...ask, 'job', 'errand_ask'], rhys: [...ask, 'job', 'errand_ask'],
+    samira: [...ask, 'job', 'errand_ask'],
+    lorna: ['water_list', 'favour_ask', 'on_phone', 'phone_reply', 'quest_offer'],
     zadok: ['z_go_home'],
 };
 

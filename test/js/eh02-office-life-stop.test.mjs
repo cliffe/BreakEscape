@@ -60,7 +60,9 @@ function checkStopRows(sc) {
         const at = stopRowsOk(rows, room);
         assert.ok(at.every((i) => i >= 0), `${id}: all three stop rows on ${room} (found at ${at.join(', ')})`);
         if (LAST.includes(id)) {
-            const L = rows.length;
+            // Quest reveal rows were added later and sit after the stop rows, so saved mapping indexes stay put.
+            let L = rows.length;
+            while (L > 0 && String(rows[L - 1].eventPattern).startsWith('quest_reveal:')) L -= 1;
             assert.deepEqual(at, [L - 3, L - 2, L - 1], `${id}: the stop rows are the last three`);
         }
     }
