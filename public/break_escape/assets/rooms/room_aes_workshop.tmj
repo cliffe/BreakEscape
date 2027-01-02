@@ -568,6 +568,42 @@
      "width": 16,
      "x": 14.0,
      "y": 140.0
+    },
+    {
+     "gid": 1313,
+     "height": 14,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 180.0,
+     "y": 72.0
+    },
+    {
+     "gid": 1314,
+     "height": 14,
+     "id": 31,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 197.0,
+     "y": 73.0
+    },
+    {
+     "gid": 848,
+     "height": 29,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 228,
+     "y": 300
     }
    ],
    "opacity": 1,
@@ -676,6 +712,18 @@
      "width": 24,
      "x": 251.5,
      "y": 178.05
+    },
+    {
+     "gid": 217,
+     "height": 11,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 11,
+     "x": 240,
+     "y": 182
     }
    ],
    "opacity": 1,
@@ -754,6 +802,17 @@
      "width": 23,
      "x": 126.0,
      "y": 290.0
+    },
+    {
+     "height": 8,
+     "id": 34,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 230,
+     "y": 292
     }
    ],
    "opacity": 1,
@@ -764,7 +823,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 30,
+ "nextobjectid": 35,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3197,7 +3256,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 502,
+   "tilecount": 504,
    "tileheight": 60,
    "tiles": [
     {
@@ -6211,6 +6270,18 @@
      "image": "../objects/planter-fig1-top-ani1.png",
      "imageheight": 61,
      "imagewidth": 40
+    },
+    {
+     "id": 512,
+     "image": "../objects/m09_box_taped1.png",
+     "imageheight": 14,
+     "imagewidth": 16
+    },
+    {
+     "id": 513,
+     "image": "../objects/m09_box_open1.png",
+     "imageheight": 14,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60
