@@ -178,28 +178,28 @@
                  "y":86
                 }, 
                 {
-                 "gid":1037,
-                 "height":64,
+                 "gid":1656,
+                 "height":38,
                  "id":15,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":38,
-                 "x":116,
-                 "y":240
+                 "width":26,
+                 "x":122,
+                 "y":232
                 }, 
                 {
-                 "gid":1037,
-                 "height":64,
+                 "gid":1656,
+                 "height":38,
                  "id":16,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":38,
-                 "x":160,
-                 "y":240
+                 "width":26,
+                 "x":166,
+                 "y":232
                 }, 
                 {
                  "gid":1024,
@@ -293,7 +293,7 @@
                  "visible":true,
                  "width":27,
                  "x":150.18,
-                 "y":141.3
+                 "y":153
                 }, 
                 {
                  "gid":1013,
@@ -2863,7 +2863,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":497,
+         "tilecount":498,
          "tileheight":64,
          "tiles":[
                 {
@@ -5847,6 +5847,12 @@
                  "image":"..\/objects\/lodge_gb_coat2.png",
                  "imageheight":36,
                  "imagewidth":16
+                },  
+                { 
+                 "id":855, 
+                 "image":"..\/objects\/visitor_chair_back1.png", 
+                 "imageheight":38, 
+                 "imagewidth":26 
                 }],
          "tilewidth":252
         }],
