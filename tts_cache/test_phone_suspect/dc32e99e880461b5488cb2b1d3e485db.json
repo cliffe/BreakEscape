@@ -1,0 +1,13 @@
+{
+  "key": "dc32e99e880461b5488cb2b1d3e485db",
+  "npc": "nadia_phone",
+  "text": "Yes, until about five.",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, London accent. Friendly and quick.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:30:09Z"
+}
