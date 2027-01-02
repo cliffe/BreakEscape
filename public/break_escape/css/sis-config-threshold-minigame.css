@@ -20,6 +20,11 @@
     flex: 1 1 auto;
 }
 
+/* The panel keeps its full height in the window body, so the "more below" cue comes after it */
+html .minigame-container .console-body.sis-threshold-minigame-game-container > .sis-threshold {
+    flex-shrink: 0;
+}
+
 /* The table and buttons keep a readable width inside the wide window; the pop-up overlay
    covers the whole body */
 .sis-threshold-main {
