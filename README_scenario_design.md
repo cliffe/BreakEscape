@@ -4383,7 +4383,7 @@ A target declares which factors are mandatory and which only advise, as `require
 }
 ```
 
-The top-level `fail` stays a string: nesting `missing`/`wrong-type` **inside** `fail` is rejected by the schema (`fail of type object did not match string`). Omit a key, or set it to `null`, to take the canonical line; an empty string is a lint error.
+The top-level `fail` stays a string: nesting `missing`/`wrong-type` **inside** `fail` is rejected by the schema (`fail of type object did not match string`). Omit a key, or set it to `null`, to take the canonical line; an empty string is a lint error. On a send that misses, the stock `open.pass` line shows as "They opened the email", so it cannot contradict a reply about opening a file or link; your own wording is shown as written.
 
 *Worked example — a data-only phishing target.* A target with no NPC behind it (no `character`, no `emailRecord`) needs only `replies.landed` and `outcome.setGlobal`, plus the `factorStrings` the lint requires. There is no `social.characters` entry and no ink story: when the email opens and lands, `mail-bridge.js` schedules a text job that delivers `replies.landed` and sets the first `outcome.setGlobal` key to `true`. A target must have exactly one outcome owner, so a data-only target must **not** also carry a `character` (that is a lint error):
 

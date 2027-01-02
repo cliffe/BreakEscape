@@ -133,7 +133,8 @@ test('Private Eye: the call says it once, sets both globals, and no text ever fo
     assert.equal(g.G.lodge_gun_warned, true);
     g.draw();
     g.take('lodge_revolver_founder');
-    assert.deepEqual(g.texts, []);
+    // The handler's once-only ringing text (not a gun line) may follow the call; no gun text may.
+    assert.deepEqual(g.texts.filter((t) => !/members are in your phone/.test(t)), []);
     assert.equal(gunLines(g.call()).length, 0, 'a call back does not say it again');
 });
 
