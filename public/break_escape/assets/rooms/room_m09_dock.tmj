@@ -664,6 +664,54 @@
      "width": 53,
      "x": 235.0,
      "y": 304.0
+    },
+    {
+     "gid": 1071,
+     "height": 24,
+     "id": 38,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 76.0,
+     "y": 200.0
+    },
+    {
+     "gid": 1362,
+     "height": 24,
+     "id": 40,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 32,
+     "x": 140.0,
+     "y": 246.0
+    },
+    {
+     "gid": 1105,
+     "height": 20,
+     "id": 42,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 196.0,
+     "y": 246.0
+    },
+    {
+     "gid": 1363,
+     "height": 22,
+     "id": 43,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 18,
+     "x": 266.0,
+     "y": 250.0
     }
    ],
    "opacity": 1,
@@ -846,6 +894,39 @@
      "width": 256.0,
      "x": 32.0,
      "y": 280.0
+    },
+    {
+     "height": 10,
+     "id": 39,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 13,
+     "x": 78.0,
+     "y": 190.0
+    },
+    {
+     "height": 10,
+     "id": 41,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 142.0,
+     "y": 236.0
+    },
+    {
+     "height": 10,
+     "id": 44,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 268.0,
+     "y": 240.0
     }
    ],
    "opacity": 1,
@@ -856,7 +937,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 38,
+ "nextobjectid": 45,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3289,7 +3370,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 551,
+   "tilecount": 553,
    "tileheight": 60,
    "tiles": [
     {
@@ -6597,6 +6678,18 @@
      "image": "../objects/m09_folder1.png",
      "imageheight": 18,
      "imagewidth": 26
+    },
+    {
+     "id": 561,
+     "image": "../objects/lodge_gb_crate1.png",
+     "imageheight": 24,
+     "imagewidth": 32
+    },
+    {
+     "id": 562,
+     "image": "../objects/lw_recycling_bin1.png",
+     "imageheight": 22,
+     "imagewidth": 18
     }
    ],
    "tilewidth": 60
