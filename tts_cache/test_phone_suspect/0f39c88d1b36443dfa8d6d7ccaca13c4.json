@@ -1,0 +1,13 @@
+{
+  "key": "0f39c88d1b36443dfa8d6d7ccaca13c4",
+  "npc": "nadia_phone",
+  "text": "I can't give that out to just anyone. Sorry.",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, London accent. Friendly and quick.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_phone_suspect",
+  "source": "generate",
+  "generated": "2027-01-02",
+  "recorded_at": "2027-01-02T00:30:28Z"
+}
