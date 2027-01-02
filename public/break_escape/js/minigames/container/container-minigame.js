@@ -2228,6 +2228,7 @@ export class ContainerMinigame extends MinigameScene {
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
                 </div>` : ''}
                 ${observations ? `<div class="pc-desktop-status pixel-scroll">${escapeHtml(displayDashes(observations))}</div>` : ''}
+                <div class="pc-desktop-tools pixel-scroll"></div>
                 <div class="desktop-background pixel-scroll">
                     <div class="desktop-icons" id="desktop-icons">
                         <!-- Desktop icons will be populated here -->
@@ -2237,8 +2238,10 @@ export class ContainerMinigame extends MinigameScene {
             </div>
         `;
         if (!this.laptopDesktop) this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
-        this.mountCachedAccounts(this.gameContainer.querySelector('.pc-desktop')); // S5b
-        this.mountRecords(this.gameContainer.querySelector('.pc-desktop')); // H7b R1
+        // One holder for both controls: one row of small buttons on a compact screen (CSS)
+        const tools = this.gameContainer.querySelector('.pc-desktop-tools');
+        this.mountCachedAccounts(tools); // S5b
+        this.mountRecords(tools); // H7b R1
         this.decorateRemoteView(this.loginSession());
         this.watchDesktopScroll();
     }

@@ -154,6 +154,10 @@ test('an admin session shows the button; the first collect lists held rows and r
   await keyboardDesktop('adelwick');
   assert.ok(btn(), 'the control is shown');
   assert.equal(btn().textContent, 'Cached accounts');
+  const holder = btn().closest('.cached-accounts').parentElement;
+  assert.equal(holder.className, 'pc-desktop-tools pixel-scroll', 'mounted in the holder the compact row styles');
+  assert.equal(holder.nextElementSibling.classList.contains('desktop-background'), true);
+  assert.equal(btn().closest('.cached-accounts-open'), null, 'closed: it stays in the row');
   assert.equal(rows().length, 0, 'nothing is listed before the press');
   await press();
   assert.equal(requests.length, 1);
@@ -176,6 +180,7 @@ test('an admin session shows the button; the first collect lists held rows and r
   assert.equal(status(), '', 'something new: no nothing-new line');
   assert.equal(keyringRefreshes, 1);
   assert.equal(btn().disabled, false);
+  assert.ok(btn().closest('.cached-accounts-open'), 'with a list it takes the row\'s width');
 });
 
 test('a repeat says nothing new is cached and keeps the rows', async () => {

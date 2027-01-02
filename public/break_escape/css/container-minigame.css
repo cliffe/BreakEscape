@@ -1214,6 +1214,93 @@
     padding: 0 6px;
 }
 
+/* "Cached accounts" and the staff desk's records button. At full size their holder is not there
+   for layout. On a compact screen it is one row of small buttons on the thin skin, 50px with its
+   padding and edge, so the icons keep their room */
+.pc-desktop-tools {
+    display: contents;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    max-height: 60%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 2px 8px;
+    background: #1c1c1c;
+    border-bottom: 2px solid #3a3a3a;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools:empty {
+    display: none;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools > .cached-accounts,
+.pc-monitor[data-compact] .pc-desktop-tools > .records-panel {
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools > .cached-accounts {
+    order: 1;
+    flex: 0 0 auto;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools > .cached-accounts.cached-accounts-open {
+    flex: 1 0 100%;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools .cached-accounts-bar {
+    flex-wrap: wrap;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools .cached-accounts-status:empty {
+    position: absolute;   /* still read out when it fills; takes no gap while empty */
+}
+
+/* Wraps under "Cached accounts" only where there is no 200px beside it (a phone held upright) */
+.pc-monitor[data-compact] .pc-desktop-tools > .records-panel {
+    order: 2;
+    flex: 1 1 200px;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools .minigame-button.cached-accounts-btn,
+.pc-monitor[data-compact] .pc-desktop-tools .minigame-button.records-btn {
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 6px;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 18px;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.pc-monitor[data-compact] .pc-desktop-tools .minigame-button.records-btn {
+    flex: 0 1 auto;
+}
+
+/* 4px top and bottom leaves two 18px lines inside 44px; the skin is still drawn at its own width */
+[data-ui-theme] .pc-monitor[data-compact] .pc-desktop-tools .minigame-button.cached-accounts-btn,
+[data-ui-theme] .pc-monitor[data-compact] .pc-desktop-tools .minigame-button.records-btn {
+    border-width: 4px var(--ui-small-button-px);
+    border-image-source: var(--ui-small-button-image);
+    border-image-slice: var(--ui-small-button-slice) fill;
+    border-image-width: var(--ui-small-button-px);
+}
+
 /* A share's folder window on the screen: maximised, so no wallpaper shows and it never reads
    as another PC's desktop (slice 2a, main3-08) */
 .pc-monitor .share-folder-layout.pc-share {

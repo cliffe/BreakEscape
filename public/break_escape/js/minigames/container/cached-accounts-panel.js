@@ -149,18 +149,23 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
         }
     };
 
+    // A list or a line to read takes the whole width of the compact row (container-minigame.css)
+    const syncOpen = () => root.classList.toggle('cached-accounts-open', !list.hidden || !!status.textContent);
+    const say = (line) => { status.textContent = line; syncOpen(); };
+
     const showRows = (rows) => {
         list.replaceChildren();
         for (const r of (Array.isArray(rows) ? rows : [])) if (r && typeof r === 'object') list.appendChild(buildCachedAccountRow(doc, r, open));
         list.hidden = list.childElementCount === 0;
         note.hidden = list.hidden;
+        syncOpen();
     };
 
     async function collect() {
         if (busy || gone) return null;
         busy = true;
         button.disabled = true;
-        status.textContent = '';
+        say('');
         try {
             const gid = gameId || window.gameId || window.breakEscapeConfig?.gameId;
             const send = fetchFn || ((...a) => fetch(...a));
@@ -172,21 +177,21 @@ export function mountCachedAccountsPanel(host, { pcId, route = null, isAdmin = (
             let body = null;
             try { body = await response.json(); } catch (e) { /* no body */ }
             if (!response.ok || !body || body.success !== true) {
-                if (!gone) status.textContent = refusalText(body?.reason);
+                if (!gone) say(refusalText(body?.reason));
                 return body;
             }
             // The server has added the pairs: the keyring hears of it even when the desktop closed
             // while the request was out (R1-CLIENT8); nothing is drawn then.
             if (!gone) {
                 showRows(body.held);
-                status.textContent = Array.isArray(body.harvested) && body.harvested.length ? '' : CACHED_ACCOUNTS_NOTHING_NEW_TEXT;
+                say(Array.isArray(body.harvested) && body.harvested.length ? '' : CACHED_ACCOUNTS_NOTHING_NEW_TEXT);
             }
             let entries = null;
             try { entries = await (refreshKeyring ? refreshKeyring() : window.keyring?.refresh?.()); } catch (e) { /* the keyring asks again later */ }
             if (!gone) markCracked(Array.isArray(entries) ? entries : window.keyring?.latest);
             return body;
         } catch (e) {
-            if (!gone) status.textContent = refusalText('unknown');
+            if (!gone) say(refusalText('unknown'));
             return null;
         } finally {
             busy = false;
