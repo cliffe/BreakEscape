@@ -266,6 +266,7 @@ If Lorna's one of them, I'm telling the lifeboat not to look, on the one night p
 === quest_accept ===
 ~ v_sq_lorna_yes = true
 ~ v_sq_lorna_no = false
+~ pq_v_lorna_taken = true
 Lorna Petrie: Thank you. Shout if anyone wants me. #quest_ask:v_lorna #unlock_task:v_favour_lorna
 -> phone ->
 -> call_or_after
@@ -390,6 +391,10 @@ Lorna Petrie: Takings done. Thanks for minding the desk. #quest:v_lorna
 // "accused": a fight was started with her, so the server takes nothing more. Anything else can be tried again.
 === refused ===
 {pq_v_lorna_refused == "accused": -> keep_it}
+{pq_v_lorna_refused == "kept":
+    Lorna Petrie: Suit yourself.
+    -> hub.topics
+}
 Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
