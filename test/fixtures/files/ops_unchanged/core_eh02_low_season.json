@@ -1509,9 +1509,21 @@
                     "text": "Rock pools at low tide. Counted four kinds of anemone and got one wet boot."
                   },
                   {
+                    "id": "hl_g5",
+                    "date": "Sat",
+                    "text": "",
+                    "fact": "tc_v_grace_interests_0",
+                    "alsoAwards": true
+                  },
+                  {
                     "id": "hl_g3",
                     "date": "Fri",
                     "text": "Hotel coffee is a crime. Bringing my own tomorrow."
+                  },
+                  {
+                    "id": "hl_g4",
+                    "date": "Tue",
+                    "text": "Still waiting on Ruth's email about my spectrometer booking. I'll sign in to the group portal the minute it lands."
                   }
                 ]
               }
@@ -2029,6 +2041,18 @@
                 "int_bottles": "Finished another ship in a bottle on my day off.",
                 "int_lighthouses": "Finished another lighthouse model on my day off.",
                 "int_charts": "Bought another old sea chart, and that's the last this year."
+              }
+            },
+            "hl_g5": {
+              "texts": {
+                "key_bells": "Rain all afternoon. Stayed in and typed up another old tale of bells under the sea.",
+                "key_towns": "Rain all afternoon. Spent it with a book on villages the sea has taken.",
+                "int_diving": "Rain all afternoon. Filled in my log from the last wreck dive.",
+                "int_songs": "Rain all afternoon. Sang the Homecoming through from memory, every verse.",
+                "int_finds": "Rain all afternoon. Added another seabed pot to my catalogue.",
+                "int_bottles": "Rain all afternoon. Finally got the masts up on my ship in a bottle.",
+                "int_lighthouses": "Rain all afternoon. Glued the lamp room onto my lighthouse model.",
+                "int_charts": "Rain all afternoon. Spread my old sea charts across the bed and sorted them."
               }
             }
           },
@@ -2864,6 +2888,12 @@
           "text": "Have a look when you get a minute.",
           "urgency": "low",
           "slots": []
+        },
+        "ask_rush": {
+          "part": "ask",
+          "text": "Deal with this within the hour, or it will be cancelled.",
+          "urgency": "high",
+          "slots": []
         }
       },
       "phishTargets": [
@@ -3086,7 +3116,7 @@
           },
           "replies": {
             "landed": "Colin: Right you are.",
-            "missed": "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
+            "missed": "Colin: I don't go by mail, whoever it's from. If something matters, come and tell me to my face."
           },
           "outcome": {
             "setGlobal": {
@@ -3144,7 +3174,7 @@
             ],
             "ask": [
               "ask_read",
-              "ask_hurry"
+              "ask_rush"
             ]
           },
           "factorStrings": {
@@ -3221,7 +3251,7 @@
             ],
             "ask": [
               "ask_read",
-              "ask_hurry"
+              "ask_rush"
             ]
           },
           "factorStrings": {
@@ -3590,7 +3620,7 @@
           ],
           "capture": {
             "address": "g.adeyemi@estuaryscience.example",
-            "secret": "capstan30",
+            "secret": "winch97",
             "note": "Grace typed her laptop sign-in into your copy of her group's portal."
           },
           "strings": {
@@ -4737,6 +4767,24 @@
               "x": 4.6,
               "y": 3.6
             }
+          },
+          {
+            "type": "pc",
+            "id": "lobby_ap",
+            "name": "Hotel Wi-Fi box",
+            "sprite": "lw_guest_ap",
+            "position": {
+              "x": 8.2,
+              "y": 1.0
+            },
+            "wallMounted": true,
+            "takeable": false,
+            "wifiAp": true,
+            "network": "hotel_wifi",
+            "ssid": "GuestHouse-Free",
+            "wifiOpen": true,
+            "wifiSignal": 4,
+            "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it."
           }
         ]
       },
@@ -4766,7 +4814,7 @@
             "role": "reception",
             "creds": {
               "username": "frontdesk",
-              "password": "mussel31"
+              "password": "foghorn36"
             }
           },
           {
@@ -4778,7 +4826,7 @@
             "role": "it",
             "creds": {
               "username": "bookadmin",
-              "password": "ballast60-foghorn14",
+              "password": "halyard58-kipper68",
               "admin": true,
               "accountKind": "local",
               "localTo": [
@@ -4919,7 +4967,7 @@
                 "takeable": false,
                 "readable": true,
                 "observations": "A note left on the desktop. Now you are signed in, your laptop can look round the rest of this machine over the hotel Wi-Fi.",
-                "text": "RELIEF STAFF\nI've left my page from the security course on the desk in the Back Office, next to this laptop. Please read it before you change any settings on here."
+                "text": "RELIEF STAFF\nI left a page from my security course by this laptop. Please read it before you change any settings on here.\nGuest Wi-Fi: boxes in reception and on the landing."
               }
             ],
             "position": {
@@ -4933,13 +4981,12 @@
             "id": "card_local_misconfig",
             "name": "Technique: Local misconfiguration",
             "technique_card": "local_misconfig",
-            "sprite": "technique_icon_password",
+            "sprite": "notes1",
             "takeable": true,
-            "observations": "A page from a security course, left on the desk.",
+            "observations": "A page from a security course. It has slipped off the desk onto the floor.",
             "position": {
-              "x": 1.98,
-              "y": 1.75,
-              "elevation": 39
+              "x": 2.92,
+              "y": 3.5
             }
           },
           {
@@ -5023,7 +5070,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "An index card in a plastic sleeve, filed at the front.",
-                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: mussel31\nOne at a time on the bookings, please."
+                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: foghorn36\nOne at a time on the bookings, please."
               }
             ],
             "position": {
@@ -5510,7 +5557,7 @@
             },
             "creds": {
               "username": "rhys",
-              "password": "winch43"
+              "password": "lantern79"
             },
             "staff": false,
             "itemsHeld": [
@@ -5702,7 +5749,7 @@
             },
             "creds": {
               "username": "grace",
-              "password": "capstan30"
+              "password": "winch97"
             },
             "staff": false,
             "itemsHeld": [
@@ -5838,7 +5885,7 @@
             },
             "creds": {
               "username": "colin",
-              "password": "kipper11"
+              "password": "capstan66"
             },
             "staff": false,
             "itemsHeld": [
@@ -8076,7 +8123,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): capstan30",
+            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): winch97",
             "observations": "A sticky label on an empty sample case.",
             "position": {
               "x": 6.6,
@@ -9319,11 +9366,11 @@
       "path": "keyring"
     },
     {
-      "id": "join_hotel_ap",
+      "id": "join_lobby_ap",
       "method": "POST",
       "path": "network/join",
       "params": {
-        "ap_id": "hotel_ap"
+        "ap_id": "lobby_ap"
       }
     },
     {
@@ -9349,7 +9396,7 @@
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "mussel31",
+        "password": "foghorn36",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9387,7 +9434,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "capstan30",
+        "password": "winch97",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9406,7 +9453,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "winch43",
+        "password": "lantern79",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9425,7 +9472,126 @@
       "params": {
         "pc_id": "colin_finder",
         "username": "colin",
-        "password": "kipper11",
+        "password": "capstan66",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_colin_finder",
+      "method": "GET",
+      "path": "container/colin_finder",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "join_hotel_ap",
+      "method": "POST",
+      "path": "network/join",
+      "params": {
+        "ap_id": "hotel_ap"
+      }
+    },
+    {
+      "id": "network_wifi_hotel_wifi",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "keyring_wifi_hotel_wifi",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_hotel_wifi_booking_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "booking_pc",
+        "username": "frontdesk",
+        "password": "foghorn36",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_booking_pc",
+      "method": "GET",
+      "path": "container/booking_pc",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_hotel_wifi_samira_mail",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "samira_mail",
+        "username": "samira",
+        "password": "anchor39",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_samira_mail",
+      "method": "GET",
+      "path": "container/samira_mail",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_hotel_wifi_grace_laptop",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "grace_laptop",
+        "username": "grace",
+        "password": "winch97",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_grace_laptop",
+      "method": "GET",
+      "path": "container/grace_laptop",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_hotel_wifi_rhys_camera",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "rhys_camera",
+        "username": "rhys",
+        "password": "lantern79",
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_hotel_wifi_rhys_camera",
+      "method": "GET",
+      "path": "container/rhys_camera",
+      "params": {
+        "foothold": "wifi_hotel_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_hotel_wifi_colin_finder",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "colin_finder",
+        "username": "colin",
+        "password": "capstan66",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -10556,9 +10722,22 @@
                           "text": "Rock pools at low tide. Counted four kinds of anemone and got one wet boot."
                         },
                         {
+                          "id": "hl_g5",
+                          "date": "Sat",
+                          "fact": "tc_v_grace_interests_0",
+                          "text": "",
+                          "alsoAwards": true,
+                          "dealtText": true
+                        },
+                        {
                           "id": "hl_g3",
                           "date": "Fri",
                           "text": "Hotel coffee is a crime. Bringing my own tomorrow."
+                        },
+                        {
+                          "id": "hl_g4",
+                          "date": "Tue",
+                          "text": "Still waiting on Ruth's email about my spectrometer booking. I'll sign in to the group portal the minute it lands."
                         }
                       ],
                       "handle": "@graceonthecoast",
@@ -11036,6 +11215,12 @@
                 "text": "Have a look when you get a minute.",
                 "slots": [],
                 "urgency": "low"
+              },
+              "ask_rush": {
+                "part": "ask",
+                "text": "Deal with this within the hour, or it will be cancelled.",
+                "slots": [],
+                "urgency": "high"
               },
               "ask_hurry": {
                 "part": "ask",
@@ -11753,7 +11938,7 @@
                 },
                 "replies": {
                   "landed": "Colin: Right you are.",
-                  "missed": "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
+                  "missed": "Colin: I don't go by mail, whoever it's from. If something matters, come and tell me to my face."
                 },
                 "subjects": [
                   {
@@ -11851,7 +12036,7 @@
                 "templateSets": {
                   "ask": [
                     "ask_read",
-                    "ask_hurry"
+                    "ask_rush"
                   ],
                   "from": [
                     "from_named"
@@ -11928,7 +12113,7 @@
                 "templateSets": {
                   "ask": [
                     "ask_read",
-                    "ask_hurry"
+                    "ask_rush"
                   ],
                   "from": [
                     "from_named"
@@ -14128,6 +14313,23 @@
                   "useSeconds": 5
                 },
                 "observations": "Lorna's phone, on charge behind the desk. She checks the bookings and the weather on it between guests, over the hotel Wi-Fi."
+              },
+              {
+                "id": "lobby_ap",
+                "name": "Hotel Wi-Fi box",
+                "ssid": "GuestHouse-Free",
+                "type": "pc",
+                "sprite": "lw_guest_ap",
+                "wifiAp": true,
+                "position": {
+                  "x": 8.2,
+                  "y": 1.0
+                },
+                "takeable": false,
+                "wifiOpen": true,
+                "wifiSignal": 4,
+                "wallMounted": true,
+                "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it."
               }
             ],
             "lighting": {
@@ -14250,14 +14452,13 @@
                 "id": "card_local_misconfig",
                 "name": "Technique: Local misconfiguration",
                 "type": "technique_card",
-                "sprite": "technique_icon_password",
+                "sprite": "notes1",
                 "position": {
-                  "x": 1.98,
-                  "y": 1.75,
-                  "elevation": 39
+                  "x": 2.92,
+                  "y": 3.5
                 },
                 "takeable": true,
-                "observations": "A page from a security course, left on the desk.",
+                "observations": "A page from a security course. It has slipped off the desk onto the floor.",
                 "technique_card": "local_misconfig"
               },
               {
@@ -14322,7 +14523,7 @@
                   {
                     "id": "relief_login",
                     "name": "Index card in a sleeve",
-                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: mussel31\nOne at a time on the bookings, please.",
+                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: foghorn36\nOne at a time on the bookings, please.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -17146,7 +17347,7 @@
               {
                 "id": "case_label",
                 "name": "Label on a sample case",
-                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): capstan30",
+                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): winch97",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -17544,7 +17745,7 @@
         }
       },
       {
-        "id": "join_hotel_ap",
+        "id": "join_lobby_ap",
         "status": 200,
         "body": {
           "success": true,
@@ -17553,7 +17754,7 @@
             "via": "wifi",
             "name": "Wi-Fi: Hotel Wi-Fi",
             "itemId": "netlink_wifi_hotel_wifi",
-            "sourceId": "hotel_ap",
+            "sourceId": "lobby_ap",
             "network": {
               "id": "hotel_wifi",
               "name": "Hotel Wi-Fi"
@@ -17685,7 +17886,7 @@
               "name": "Wi-Fi: Hotel Wi-Fi",
               "takeable": false,
               "footholdId": "wifi_hotel_wifi",
-              "sourceId": "hotel_ap",
+              "sourceId": "lobby_ap",
               "observations": "Your Wi-Fi link to Hotel Wi-Fi. Open it to see what it reaches.",
               "sprite": "lw_guest_ap"
             }
@@ -17702,14 +17903,14 @@
               "via": "wifi",
               "name": "Wi-Fi: Hotel Wi-Fi",
               "itemId": "netlink_wifi_hotel_wifi",
-              "sourceId": "hotel_ap",
+              "sourceId": "lobby_ap",
               "network": {
                 "id": "hotel_wifi",
                 "name": "Hotel Wi-Fi"
               },
               "source": {
                 "name": "Hotel Wi-Fi box",
-                "room": "Landing"
+                "room": "Guest House"
               },
               "hosts": [],
               "networks": [
@@ -17802,7 +18003,745 @@
             {
               "id": "relief_note",
               "name": "Note for relief staff",
-              "text": "RELIEF STAFF\nI've left my page from the security course on the desk in the Back Office, next to this laptop. Please read it before you change any settings on here.",
+              "text": "RELIEF STAFF\nI left a page from my security course by this laptop. Please read it before you change any settings on here.\nGuest Wi-Fi: boxes in reception and on the landing.",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "A note left on the desktop. Now you are signed in, your laptop can look round the rest of this machine over the hotel Wi-Fi."
+            }
+          ],
+          "session": {
+            "npcId": "v_frontdesk",
+            "username": "frontdesk",
+            "displayName": "Relief staff",
+            "via": "password",
+            "remote": true,
+            "footholdId": "wifi_hotel_wifi",
+            "host": "office-bookings-01",
+            "look": [
+              {
+                "via": "cron",
+                "shape": "root_job",
+                "file": "/etc/cron.d/tidemark-backup",
+                "job": "*/10 * * * * root /opt/tidemark/bin/nightly-backup.sh",
+                "script": "/opt/tidemark/bin/nightly-backup.sh",
+                "mode": "-rwxrwxrwx"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_samira_mail",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "v_samira",
+          "username": "samira",
+          "displayName": "Samira Haddad",
+          "via": "password",
+          "portrait": "assets/characters/samira_haddad_talk.png",
+          "remote": true,
+          "footholdId": "wifi_hotel_wifi",
+          "host": "lounge-guest-pc"
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_samira_mail",
+        "status": 200,
+        "body": {
+          "container_id": "samira_mail",
+          "contents": [
+            {
+              "id": "p_samira",
+              "name": "Samira's tour inbox",
+              "text": "Samira's tour inbox: an email from the hotel, offering fifteen free rooms. She said yes within the hour.",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "v_seen_samira_p": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "addToNotes": true,
+              "noticeStyle": "paper",
+              "revealsFacts": [
+                "v_mark_samira"
+              ]
+            },
+            {
+              "id": "ot_samira_snap",
+              "name": "Samira's holiday photo",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "noticeStyle": "paper",
+              "observations": "A holiday photo of Samira, in her tour inbox."
+            }
+          ],
+          "session": {
+            "npcId": "v_samira",
+            "username": "samira",
+            "displayName": "Samira Haddad",
+            "via": "password",
+            "portrait": "assets/characters/samira_haddad_talk.png",
+            "remote": true,
+            "footholdId": "wifi_hotel_wifi",
+            "host": "lounge-guest-pc"
+          }
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_grace_laptop",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "v_grace",
+          "username": "grace",
+          "displayName": "Grace Adeyemi",
+          "via": "password",
+          "portrait": "assets/characters/grace_adeyemi_talk.png",
+          "remote": true,
+          "footholdId": "wifi_hotel_wifi",
+          "host": "lounge-laptop-2"
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_grace_laptop",
+        "status": 200,
+        "body": {
+          "container_id": "grace_laptop",
+          "contents": [
+            {
+              "id": "p_grace",
+              "name": "Grace's lab account",
+              "text": "Grace's lab account: a few sample results, and pages of notes on who in the hotel drinks the bottled water.",
+              "type": "notes",
+              "onRead": {
+                "setVariable": {
+                  "v_seen_grace_p": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "addToNotes": true,
+              "noticeStyle": "paper",
+              "revealsFacts": [
+                "v_mark_grace"
+              ]
+            },
+            {
+              "id": "ot_grace_snap",
+              "name": "Grace's photo",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "noticeStyle": "paper",
+              "observations": "A photo of Grace, saved on her laptop."
+            }
+          ],
+          "session": {
+            "npcId": "v_grace",
+            "username": "grace",
+            "displayName": "Grace Adeyemi",
+            "via": "password",
+            "portrait": "assets/characters/grace_adeyemi_talk.png",
+            "remote": true,
+            "footholdId": "wifi_hotel_wifi",
+            "host": "lounge-laptop-2"
+          }
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_rhys_camera",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "v_rhys",
+          "username": "rhys",
+          "displayName": "Rhys Morgan",
+          "via": "password",
+          "portrait": "assets/characters/rhys_morgan_talk.png",
+          "remote": true,
+          "footholdId": "wifi_hotel_wifi",
+          "host": "lounge-camera"
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_rhys_camera",
+        "status": 200,
+        "body": {
+          "container_id": "rhys_camera",
+          "contents": [],
+          "session": {
+            "npcId": "v_rhys",
+            "username": "rhys",
+            "displayName": "Rhys Morgan",
+            "via": "password",
+            "portrait": "assets/characters/rhys_morgan_talk.png",
+            "remote": true,
+            "footholdId": "wifi_hotel_wifi",
+            "host": "lounge-camera"
+          }
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_colin_finder",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "v_colin",
+          "username": "colin",
+          "displayName": "Colin Thwaite",
+          "via": "password",
+          "portrait": "assets/characters/colin_thwaite_talk.png",
+          "remote": true,
+          "footholdId": "wifi_hotel_wifi",
+          "host": "laundry-fishfinder"
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_colin_finder",
+        "status": 200,
+        "body": {
+          "container_id": "colin_finder",
+          "contents": [],
+          "session": {
+            "npcId": "v_colin",
+            "username": "colin",
+            "displayName": "Colin Thwaite",
+            "via": "password",
+            "portrait": "assets/characters/colin_thwaite_talk.png",
+            "remote": true,
+            "footholdId": "wifi_hotel_wifi",
+            "host": "laundry-fishfinder"
+          }
+        }
+      },
+      {
+        "id": "join_hotel_ap",
+        "status": 200,
+        "body": {
+          "success": true,
+          "already": true,
+          "first": false,
+          "foothold": {
+            "id": "wifi_hotel_wifi",
+            "via": "wifi",
+            "name": "Wi-Fi: Hotel Wi-Fi",
+            "itemId": "netlink_wifi_hotel_wifi",
+            "sourceId": "lobby_ap",
+            "network": {
+              "id": "hotel_wifi",
+              "name": "Hotel Wi-Fi"
+            }
+          },
+          "inventory": [
+            {
+              "name": "Your phone",
+              "type": "phone",
+              "npcIds": [
+                "v_handler"
+              ],
+              "phoneId": "player_phone",
+              "takeable": true,
+              "observations": "My number's on speed dial."
+            },
+            {
+              "id": "innsmouth_casebook",
+              "name": "Casebook",
+              "type": "case-file",
+              "sprite": "casebook",
+              "takeable": true,
+              "minigameData": {
+                "mode": "deduction"
+              },
+              "observations": "Your casebook. What you find on each guest goes in here."
+            },
+            {
+              "id": "eh_laptop",
+              "name": "Your laptop",
+              "type": "laptop",
+              "sprite": "laptop1",
+              "contents": [
+                {
+                  "id": "app_networks",
+                  "name": "Networks",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "networks"
+                  },
+                  "observations": "Networks."
+                },
+                {
+                  "id": "app_osint",
+                  "name": "Case pack",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "osint-browser"
+                  },
+                  "minigameData": {
+                    "start": "~tools",
+                    "siteIds": [
+                      "v_case_pack",
+                      "harbour_life"
+                    ]
+                  }
+                },
+                {
+                  "id": "agency_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "agency"
+                    ],
+                    "defaultAccount": "agency"
+                  },
+                  "observations": "The agency's mail account."
+                },
+                {
+                  "id": "app_page_samira",
+                  "name": "Page builder: Samira's webmail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "samira_mail_phish",
+                    "landingPageId": "samira_tour_login"
+                  }
+                },
+                {
+                  "id": "app_page_grace",
+                  "name": "Page builder: Grace's lab portal",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "page-builder"
+                  },
+                  "minigameData": {
+                    "targetId": "grace_laptop_phish",
+                    "landingPageId": "grace_results_login"
+                  }
+                }
+              ],
+              "takeable": true,
+              "observations": "Your laptop. It only finds a Wi-Fi network in the same room as that network's box.",
+              "laptopDesktop": true
+            },
+            {
+              "id": "card_no_password",
+              "name": "Technique: No password set",
+              "type": "technique_card",
+              "sprite": "technique_icon_visible",
+              "takeable": true,
+              "observations": "A remote screen nobody set a password on.",
+              "technique_card": "no_password"
+            },
+            {
+              "id": "card_favour",
+              "name": "Technique: Favour for a favour",
+              "type": "technique_card",
+              "sprite": "technique_icon_pc-user-silhouette",
+              "takeable": true,
+              "observations": "People who owe you a favour hand things over.",
+              "technique_card": "favour"
+            },
+            {
+              "id": "netlink_wifi_hotel_wifi",
+              "name": "Wi-Fi: Hotel Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_guest_ap",
+              "sourceId": "lobby_ap",
+              "takeable": false,
+              "footholdId": "wifi_hotel_wifi",
+              "observations": "Your Wi-Fi link to Hotel Wi-Fi. Open it to see what it reaches."
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_wifi_hotel_wifi",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "wifi_hotel_wifi",
+              "via": "wifi",
+              "name": "Wi-Fi: Hotel Wi-Fi",
+              "itemId": "netlink_wifi_hotel_wifi",
+              "sourceId": "lobby_ap",
+              "network": {
+                "id": "hotel_wifi",
+                "name": "Hotel Wi-Fi"
+              },
+              "source": {
+                "name": "Hotel Wi-Fi box",
+                "room": "Guest House"
+              },
+              "hosts": [
+                {
+                  "id": "booking_pc",
+                  "kind": "pc",
+                  "name": "Bookings laptop",
+                  "host": "office-bookings-01",
+                  "sprite": "laptop6",
+                  "headless": false,
+                  "system": "linux",
+                  "lookPaths": {
+                    "linux": {
+                      "jobs": [
+                        {
+                          "script": "/opt/tidemark/bin/nightly-backup.sh",
+                          "file": "/etc/cron.d/tidemark-backup"
+                        }
+                      ]
+                    }
+                  },
+                  "remoteSignIn": true,
+                  "session": {
+                    "username": "frontdesk",
+                    "displayName": "Relief staff",
+                    "via": "password",
+                    "remote": true
+                  }
+                },
+                {
+                  "id": "colin_finder",
+                  "kind": "pc",
+                  "name": "Colin's fish-finder",
+                  "host": "laundry-fishfinder",
+                  "sprite": "tablet",
+                  "headless": false,
+                  "system": "linux",
+                  "lookPaths": {
+                    "linux": {
+                      "jobs": [
+                        {
+                          "script": "/opt/tidemark/bin/nightly-backup.sh",
+                          "file": "/etc/cron.d/tidemark-backup"
+                        }
+                      ]
+                    }
+                  },
+                  "remoteSignIn": true,
+                  "session": {
+                    "username": "colin",
+                    "displayName": "Colin Thwaite",
+                    "via": "password",
+                    "remote": true
+                  }
+                },
+                {
+                  "id": "grace_laptop",
+                  "kind": "pc",
+                  "name": "Lounge laptop",
+                  "host": "lounge-laptop-2",
+                  "sprite": "laptop1",
+                  "headless": false,
+                  "system": "linux",
+                  "lookPaths": {
+                    "linux": {
+                      "jobs": [
+                        {
+                          "script": "/opt/tidemark/bin/nightly-backup.sh",
+                          "file": "/etc/cron.d/tidemark-backup"
+                        }
+                      ]
+                    }
+                  },
+                  "remoteSignIn": true,
+                  "session": {
+                    "username": "grace",
+                    "displayName": "Grace Adeyemi",
+                    "via": "password",
+                    "remote": true
+                  }
+                },
+                {
+                  "id": "rhys_camera",
+                  "kind": "pc",
+                  "name": "Rhys's camera",
+                  "host": "lounge-camera",
+                  "sprite": "hq_camera_tripod1",
+                  "headless": false,
+                  "system": "linux",
+                  "lookPaths": {
+                    "linux": {
+                      "jobs": [
+                        {
+                          "script": "/opt/tidemark/bin/nightly-backup.sh",
+                          "file": "/etc/cron.d/tidemark-backup"
+                        }
+                      ]
+                    }
+                  },
+                  "remoteSignIn": true,
+                  "session": {
+                    "username": "rhys",
+                    "displayName": "Rhys Morgan",
+                    "via": "password",
+                    "remote": true
+                  }
+                },
+                {
+                  "id": "samira_mail",
+                  "kind": "pc",
+                  "name": "Guest PC",
+                  "host": "lounge-guest-pc",
+                  "sprite": "pc6",
+                  "headless": false,
+                  "system": "windows",
+                  "lookPaths": {
+                    "linux": {
+                      "jobs": [
+                        {
+                          "script": "/opt/tidemark/bin/nightly-backup.sh",
+                          "file": "/etc/cron.d/tidemark-backup"
+                        }
+                      ]
+                    }
+                  },
+                  "remoteSignIn": true,
+                  "session": {
+                    "username": "samira",
+                    "displayName": "Samira Haddad",
+                    "via": "password",
+                    "remote": true
+                  }
+                }
+              ],
+              "networks": [
+                {
+                  "id": "hotel_wifi",
+                  "name": "Hotel Wi-Fi",
+                  "via": null,
+                  "hosts": [
+                    {
+                      "id": "booking_pc",
+                      "kind": "pc",
+                      "name": "Bookings laptop",
+                      "host": "office-bookings-01",
+                      "sprite": "laptop6",
+                      "headless": false,
+                      "system": "linux",
+                      "lookPaths": {
+                        "linux": {
+                          "jobs": [
+                            {
+                              "script": "/opt/tidemark/bin/nightly-backup.sh",
+                              "file": "/etc/cron.d/tidemark-backup"
+                            }
+                          ]
+                        }
+                      },
+                      "remoteSignIn": true,
+                      "session": {
+                        "username": "frontdesk",
+                        "displayName": "Relief staff",
+                        "via": "password",
+                        "remote": true
+                      }
+                    },
+                    {
+                      "id": "colin_finder",
+                      "kind": "pc",
+                      "name": "Colin's fish-finder",
+                      "host": "laundry-fishfinder",
+                      "sprite": "tablet",
+                      "headless": false,
+                      "system": "linux",
+                      "lookPaths": {
+                        "linux": {
+                          "jobs": [
+                            {
+                              "script": "/opt/tidemark/bin/nightly-backup.sh",
+                              "file": "/etc/cron.d/tidemark-backup"
+                            }
+                          ]
+                        }
+                      },
+                      "remoteSignIn": true,
+                      "session": {
+                        "username": "colin",
+                        "displayName": "Colin Thwaite",
+                        "via": "password",
+                        "remote": true
+                      }
+                    },
+                    {
+                      "id": "grace_laptop",
+                      "kind": "pc",
+                      "name": "Lounge laptop",
+                      "host": "lounge-laptop-2",
+                      "sprite": "laptop1",
+                      "headless": false,
+                      "system": "linux",
+                      "lookPaths": {
+                        "linux": {
+                          "jobs": [
+                            {
+                              "script": "/opt/tidemark/bin/nightly-backup.sh",
+                              "file": "/etc/cron.d/tidemark-backup"
+                            }
+                          ]
+                        }
+                      },
+                      "remoteSignIn": true,
+                      "session": {
+                        "username": "grace",
+                        "displayName": "Grace Adeyemi",
+                        "via": "password",
+                        "remote": true
+                      }
+                    },
+                    {
+                      "id": "rhys_camera",
+                      "kind": "pc",
+                      "name": "Rhys's camera",
+                      "host": "lounge-camera",
+                      "sprite": "hq_camera_tripod1",
+                      "headless": false,
+                      "system": "linux",
+                      "lookPaths": {
+                        "linux": {
+                          "jobs": [
+                            {
+                              "script": "/opt/tidemark/bin/nightly-backup.sh",
+                              "file": "/etc/cron.d/tidemark-backup"
+                            }
+                          ]
+                        }
+                      },
+                      "remoteSignIn": true,
+                      "session": {
+                        "username": "rhys",
+                        "displayName": "Rhys Morgan",
+                        "via": "password",
+                        "remote": true
+                      }
+                    },
+                    {
+                      "id": "samira_mail",
+                      "kind": "pc",
+                      "name": "Guest PC",
+                      "host": "lounge-guest-pc",
+                      "sprite": "pc6",
+                      "headless": false,
+                      "system": "windows",
+                      "lookPaths": {
+                        "linux": {
+                          "jobs": [
+                            {
+                              "script": "/opt/tidemark/bin/nightly-backup.sh",
+                              "file": "/etc/cron.d/tidemark-backup"
+                            }
+                          ]
+                        }
+                      },
+                      "remoteSignIn": true,
+                      "session": {
+                        "username": "samira",
+                        "displayName": "Samira Haddad",
+                        "via": "password",
+                        "remote": true
+                      }
+                    }
+                  ],
+                  "route": "up",
+                  "swept": false
+                }
+              ]
+            }
+          ],
+          "techniques": {
+            "favour": {
+              "name": "Favour for a favour",
+              "summary": "People who owe you a favour hand things over.",
+              "worksOn": {
+                "class": "talk"
+              },
+              "itemId": "card_favour",
+              "families": [],
+              "machines": [],
+              "knack": false,
+              "knackAt": 2
+            },
+            "no_password": {
+              "name": "No password set",
+              "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
+              "worksOn": {
+                "class": "misconfig"
+              },
+              "itemId": "card_no_password",
+              "families": [
+                {
+                  "id": "open_screens",
+                  "name": "Open remote screens",
+                  "about": "remote screens anyone on the network can use"
+                }
+              ],
+              "machines": [],
+              "knack": false,
+              "knackAt": 2
+            }
+          },
+          "techniqueHints": "ask",
+          "localLook": true
+        }
+      },
+      {
+        "id": "keyring_wifi_hotel_wifi",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "signin_wifi_hotel_wifi_booking_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "v_frontdesk",
+          "username": "frontdesk",
+          "displayName": "Relief staff",
+          "via": "password",
+          "remote": true,
+          "footholdId": "wifi_hotel_wifi",
+          "host": "office-bookings-01",
+          "look": [
+            {
+              "via": "cron",
+              "shape": "root_job",
+              "file": "/etc/cron.d/tidemark-backup",
+              "job": "*/10 * * * * root /opt/tidemark/bin/nightly-backup.sh",
+              "script": "/opt/tidemark/bin/nightly-backup.sh",
+              "mode": "-rwxrwxrwx"
+            }
+          ]
+        }
+      },
+      {
+        "id": "desktop_wifi_hotel_wifi_booking_pc",
+        "status": 200,
+        "body": {
+          "container_id": "booking_pc",
+          "contents": [
+            {
+              "id": "relief_note",
+              "name": "Note for relief staff",
+              "text": "RELIEF STAFF\nI left a page from my security course by this laptop. Please read it before you change any settings on here.\nGuest Wi-Fi: boxes in reception and on the landing.",
               "type": "notes",
               "readable": true,
               "takeable": false,
@@ -19129,9 +20068,22 @@
                           "text": "Rock pools at low tide. Counted four kinds of anemone and got one wet boot."
                         },
                         {
+                          "id": "hl_g5",
+                          "date": "Sat",
+                          "fact": "tc_v_grace_interests_0",
+                          "text": "",
+                          "alsoAwards": true,
+                          "dealtText": true
+                        },
+                        {
                           "id": "hl_g3",
                           "date": "Fri",
                           "text": "Hotel coffee is a crime. Bringing my own tomorrow."
+                        },
+                        {
+                          "id": "hl_g4",
+                          "date": "Tue",
+                          "text": "Still waiting on Ruth's email about my spectrometer booking. I'll sign in to the group portal the minute it lands."
                         }
                       ],
                       "handle": "@graceonthecoast",
@@ -19609,6 +20561,12 @@
                 "text": "Have a look when you get a minute.",
                 "slots": [],
                 "urgency": "low"
+              },
+              "ask_rush": {
+                "part": "ask",
+                "text": "Deal with this within the hour, or it will be cancelled.",
+                "slots": [],
+                "urgency": "high"
               },
               "ask_hurry": {
                 "part": "ask",
@@ -20326,7 +21284,7 @@
                 },
                 "replies": {
                   "landed": "Colin: Right you are.",
-                  "missed": "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
+                  "missed": "Colin: I don't go by mail, whoever it's from. If something matters, come and tell me to my face."
                 },
                 "subjects": [
                   {
@@ -20424,7 +21382,7 @@
                 "templateSets": {
                   "ask": [
                     "ask_read",
-                    "ask_hurry"
+                    "ask_rush"
                   ],
                   "from": [
                     "from_named"
@@ -20501,7 +21459,7 @@
                 "templateSets": {
                   "ask": [
                     "ask_read",
-                    "ask_hurry"
+                    "ask_rush"
                   ],
                   "from": [
                     "from_named"
@@ -21398,7 +22356,7 @@
               "via": "wifi",
               "name": "Wi-Fi: Hotel Wi-Fi",
               "itemId": "netlink_wifi_hotel_wifi",
-              "sourceId": "hotel_ap",
+              "sourceId": "lobby_ap",
               "network": {
                 "id": "hotel_wifi",
                 "name": "Hotel Wi-Fi"
@@ -21408,6 +22366,7 @@
             }
           ],
           "gainedFootholds": [
+            "lobby_ap",
             "hotel_ap"
           ],
           "hideables": {
@@ -21681,7 +22640,7 @@
               "name": "Wi-Fi: Hotel Wi-Fi",
               "type": "network_link",
               "sprite": "lw_guest_ap",
-              "sourceId": "hotel_ap",
+              "sourceId": "lobby_ap",
               "takeable": false,
               "footholdId": "wifi_hotel_wifi",
               "observations": "Your Wi-Fi link to Hotel Wi-Fi. Open it to see what it reaches."
@@ -21766,7 +22725,7 @@
           "seq": 1,
           "via": "wifi",
           "name": "Wi-Fi: Hotel Wi-Fi",
-          "source": "hotel_ap",
+          "source": "lobby_ap",
           "sprite": "lw_guest_ap",
           "network": "hotel_wifi"
         }
@@ -21895,7 +22854,7 @@
           "name": "Wi-Fi: Hotel Wi-Fi",
           "type": "network_link",
           "sprite": "lw_guest_ap",
-          "sourceId": "hotel_ap",
+          "sourceId": "lobby_ap",
           "takeable": false,
           "footholdId": "wifi_hotel_wifi",
           "observations": "Your Wi-Fi link to Hotel Wi-Fi. Open it to see what it reaches."
@@ -22037,6 +22996,7 @@
         "v_deep_2"
       ],
       "gainedFootholds": [
+        "lobby_ap",
         "hotel_ap"
       ],
       "globalVariables": {
