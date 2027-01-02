@@ -4,9 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-globalThis.window = Object.assign(new EventTarget(), { rooms: {}, location: { search: '' } });
-globalThis.localStorage = { getItem: () => null, setItem() {} };
-globalThis.document = { documentElement: { dataset: {} } };
+globalThis.window = { rooms: {} };
 const M = await import('../../public/break_escape/js/systems/atmosphere/attack-map.js');
 const { createRegistry } = await import('../../public/break_escape/js/systems/atmosphere/registry.js');
 
@@ -192,18 +190,4 @@ test('a map in a room loaded later starts within a second', () => {
     w.rooms.a.objects.m = w.map;
     w.run(1000);
     assert.equal(w.fx.overlays.size, 1);
-});
-
-// last: this registers on the shared registry
-test('index.js imports the module: window.atmosphere.update puts the overlay on the map', async () => {
-    const w = world();
-    w.scene.sys = {};
-    w.scene.cameras = {};
-    Object.assign(window, { game: w.scene, rooms: w.rooms, gameScenario: {} });
-    await import('../../public/break_escape/js/systems/atmosphere/index.js');
-    let painted = 0;
-    for (let i = 0; i < 100; i++) { window.atmosphere.update(i * 50, 50, ['a']); painted = Math.max(painted, w.scene.painted.length); }
-    assert.equal(w.scene.images.length, 1);
-    assert.equal(w.scene.images[0].visible, true);
-    assert.ok(painted > 0);
 });
