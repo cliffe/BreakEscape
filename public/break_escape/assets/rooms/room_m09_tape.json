@@ -212,6 +212,18 @@
                  "width":16,
                  "x":262,
                  "y":240
+                }, 
+                {
+                 "gid":1102,
+                 "height":29,
+                 "id":24,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":22,
+                 "x":265.0,
+                 "y":98.0
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -392,6 +404,17 @@
                  "width":50,
                  "x":86,
                  "y":232
+                }, 
+                {
+                 "height":10,
+                 "id":25,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":18,
+                 "x":267.0,
+                 "y":88.0
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -400,7 +423,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":24,
+ "nextobjectid":27,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

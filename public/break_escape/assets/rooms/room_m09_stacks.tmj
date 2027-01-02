@@ -1143,6 +1143,54 @@
      "width": 16,
      "x": 612.0,
      "y": 170.0
+    },
+    {
+     "gid": 1096,
+     "height": 34,
+     "id": 63,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 72.0,
+     "y": 56.0
+    },
+    {
+     "gid": 1199,
+     "height": 21,
+     "id": 64,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 538.0,
+     "y": 54.0
+    },
+    {
+     "gid": 819,
+     "height": 29,
+     "id": 65,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 336.0,
+     "y": 300.0
+    },
+    {
+     "gid": 817,
+     "height": 44,
+     "id": 67,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 29,
+     "x": 362.0,
+     "y": 304.0
     }
    ],
    "opacity": 1,
@@ -1433,6 +1481,28 @@
      "width": 26,
      "x": 568.0,
      "y": 196.0
+    },
+    {
+     "height": 10,
+     "id": 66,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 338.0,
+     "y": 290.0
+    },
+    {
+     "height": 10,
+     "id": 68,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 364.0,
+     "y": 294.0
     }
    ],
    "opacity": 1,
@@ -1443,7 +1513,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 63,
+ "nextobjectid": 69,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
