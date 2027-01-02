@@ -465,7 +465,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
       "tasks": [
         {
           "taskId": "initiate_backup",
-          "title": "Choose a restore source at the backup console (Major Incident Room)",
+          "title": "Choose a restore source on the backup laptop, left end of the incident room table",
           "titleWhenGlobal": { "backup_reinfected": "Restore failed: reinfected (outage +5 days)" },
           "failedWhenGlobal": "backup_reinfected",
           "type": "manual",
@@ -768,7 +768,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 <%# Pre-deploy blind (3 Dec): Ravi's "I'll shout" bark registers only while his room is loaded,
     so after a reload the scan finished silently. The toast tells the player wherever they are. %>
       "actions": [
-        { "type": "hint", "title": "NAS scan finished", "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice at the backup console." }
+        { "type": "hint", "title": "NAS scan finished", "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice on the backup laptop." }
       ],
       "showCountdown": false,
       "onceOnly": true
@@ -2756,7 +2756,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         {
           "type": "backup_recovery",
           "id": "backup_console",
-          "name": "Backup Recovery Console",
+          "name": "Backup recovery laptop (left end of table)",
           "position": "as-type:laptop",
           "takeable": false,
           "puzzle_graph_role": "lock",
@@ -2908,7 +2908,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           },
           "postitNote": "NAS: fast, ask Ravi to scan it first | Cloud: clean, 18 h | Tape: clean, days | Isolate the network before you restore anything",
           "showPostit": true,
-          "observations": "The backup recovery console. Pick one of three restore sources.",
+          "observations": "The backup recovery laptop, at the left end of the table. Pick one of three restore sources.",
           "contents": [
             {
               "type": "notes",
