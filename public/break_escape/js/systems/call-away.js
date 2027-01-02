@@ -39,6 +39,9 @@ export const LOST_RETURN_MS = 120000;
 /** How long after the answer their "can't come" mail arrives. */
 export const BUSY_MAIL_MS = 4000;
 
+/** The id of the "can't come" mail answering one send, so each send gets at most one. */
+export const busyMailId = (msgId) => `busy_${msgId}`;
+
 /** World states of somebody who can't answer. */
 const NO_ANSWER = new Set(['ko', 'gone', 'hostile']);
 
@@ -184,24 +187,20 @@ export class CallAwaySystem {
         return target ? { record, target } : null;
     }
 
-    /** Their busy mail for this send is on its way, or in the saved mail (after the send). */
-    _busyMailed(record, target) {
-        const text = target.replies?.busy;
-        const state = this.env?.mail?.()?.state;
-        if (!text || !state) return false;
-        if (state.jobs?.some((j) => j.kind === 'text' && j.msgId === record.id && j.text === text)) return true;
-        const list = state.mailboxes?.[record.fromAccount]?.messages || Object.values(state.mailboxes || {}).flatMap((b) => b.messages || []);
-        const thread = `${target.id}:${record.fromAccount}`;
-        return list.slice(list.findIndex((m) => m.id === record.id) + 1)
-            .some((m) => m.folder === 'inbox' && m.thread === thread && m.body === text);
+    /** Their busy mail for this send is on its way, or in the saved mail. */
+    _busyMailed(record) {
+        const mail = this.env?.mail?.();
+        const id = busyMailId(record.id);
+        return !!mail?.state?.jobs?.some((j) => j.messageId === id) || !!mail?.findMessage?.(id);
     }
 
     _mailBusy(msgId) {
         const sent = this._mailedAsk(msgId);
         const text = sent?.target.replies?.busy;
-        if (!text || this._busyMailed(sent.record, sent.target)) return;
+        if (!text || this._busyMailed(sent.record)) return;
         this.env.mail().scheduleTextJob({
-            targetId: sent.target.id, accountId: sent.record.fromAccount, msgId, text, delayMs: BUSY_MAIL_MS
+            targetId: sent.target.id, accountId: sent.record.fromAccount, msgId, text, delayMs: BUSY_MAIL_MS,
+            messageId: busyMailId(msgId)
         });
     }
 
@@ -210,7 +209,7 @@ export class CallAwaySystem {
         if (!job || (job.kind !== 'text' && job.kind !== 'ink') || job.chaser) return;
         const sent = this._mailedAsk(job.msgId);
         // Already answered busy (a job replayed after a reload, or the busy mail's own job)
-        if (!sent?.target.inRoom || this._busyMailed(sent.record, sent.target)) return;
+        if (!sent?.target.inRoom || this._busyMailed(sent.record)) return;
         this.request(sent.target.inRoom, { via: 'email', msgId: job.msgId });
     }
 

@@ -659,3 +659,85 @@ test('email: no answer sends no mail, and a phone request busy sends none either
     p.deliver();
     assert.equal(p.busyMails().length, 0);
 });
+
+test('email: a second send while the first busy mail is on its way gets its own answer', () => {
+    for (const stillBusy of [true, false]) {
+        const h = mailSetup();
+        h.world.set('hana', { state: 'busy', why: 'scripted' });
+        h.send('s1');
+        h.reply('s1');
+        h.deliver();                 // busy mail 1 queued
+        if (!stillBusy) h.world.delete('hana');
+        h.send('s2');
+        h.reply('s2');
+        h.deliver();                 // busy mail 1 lands after send 2, then reply 2
+        h.deliver();
+        assert.equal(h.busyMails().length, stillBusy ? 2 : 1);
+        assert.equal(h.sys.stateFor('hana')?.msgId ?? null, stillBusy ? null : 's2');
+    }
+});
+
+test('email: an account whose mailbox id differs from its id is answered every time', () => {
+    const h = mailSetup();
+    const send = (id) => h.mail.addMessage('agnes_box', {
+        id, folder: 'sent', fromAccount: 'acct', targetId: 'hana_mail', templates: { ask: 'ask_visit' }, body: 'x', landed: true
+    });
+    const reply = (msgId) => h.mail.scheduleTextJob({ targetId: 'hana_mail', accountId: 'acct', msgId, text: 'OK', delayMs: 0 });
+    h.world.set('hana', { state: 'busy', why: 'scripted' });
+    send('s1');
+    reply('s1');
+    h.deliver();
+    h.deliver();
+    h.world.delete('hana');
+    send('s2');
+    reply('s2');
+    h.deliver();
+    assert.equal(h.sys.stateFor('hana').msgId, 's2');
+});
+
+test('email: the busy mail has one id per send, which a reload keeps', () => {
+    let h = mailSetup();
+    const reload = () => {
+        const saved = JSON.parse(JSON.stringify(h.mail.exportMailState()));
+        const next = mailSetup();
+        next.mail.restore(saved);
+        next.world.set('hana', { state: 'busy', why: 'scripted' });
+        return next;
+    };
+    h.world.set('hana', { state: 'busy', why: 'scripted' });
+    h.send('s1');
+    h.reply('s1');
+    h.deliver();
+
+    h = reload();                    // with the busy mail still pending
+    assert.equal(h.mail.state.jobs.find(j => j.text === BUSY).messageId, 'busy_s1');
+    h.reply('s1');
+    h.deliver();
+    h.deliver();
+    assert.equal(h.busyMails().length, 1);
+    assert.equal(h.busyMails()[0].id, 'busy_s1');
+    assert.equal(h.lines.length, 0, 'the replay asks nothing');
+
+    h = reload();                    // with it in the saved mail
+    h.reply('s1');
+    h.deliver();
+    h.deliver();
+    assert.equal(h.busyMails().length, 1);
+    h.send('s2');
+    h.reply('s2');
+    h.deliver();
+    h.deliver();
+    assert.equal(h.busyMails().length, 2);
+});
+
+test('email: delivering the same busy mail twice adds one copy', () => {
+    const h = mailSetup();
+    const job = { targetId: 'hana_mail', accountId: 'box', msgId: 's1', text: BUSY, delayMs: 0, messageId: 'busy_s1' };
+    h.mail.scheduleTextJob(job);
+    h.mail.scheduleTextJob(job);
+    h.deliver();
+    h.mail.scheduleTextJob(job);
+    h.deliver();
+    assert.equal(h.busyMails().length, 1);
+    assert.equal(h.mail.state.jobs.length, 0);
+});

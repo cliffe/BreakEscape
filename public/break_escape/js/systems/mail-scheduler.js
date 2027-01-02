@@ -671,13 +671,15 @@ export class MailScheduler {
    * rides in the same stored outcomeGlobal field (the field the save and the server's
    * mailState sanitiser already keep), so a job only ever carries one of the two.
    */
-  scheduleTextJob({ targetId, accountId, msgId, text = '', outcomeGlobal = null, missGlobal = null, landed = false, delayMs }) {
+  scheduleTextJob({ targetId, accountId, msgId, text = '', outcomeGlobal = null, missGlobal = null, landed = false, delayMs, messageId = null }) {
     const delay = Number.isFinite(delayMs) ? delayMs : this.replyDelayMs({ targetId });
     const global = landed ? outcomeGlobal : missGlobal;
     return this.addJob({
       kind: 'text', targetId, accountId, msgId,
       text: typeof text === 'string' ? text : '',
-      outcomeGlobal: typeof global === 'string' && global ? global : null
+      outcomeGlobal: typeof global === 'string' && global ? global : null,
+      // A fixed id for the delivered message (call-away's busy mail): delivered at most once
+      ...(messageId ? { messageId } : {})
     }, delay);
   }
 
@@ -847,11 +849,11 @@ export class MailScheduler {
   }
 
   _deliverText(job) {
-    if (job.text) {
+    if (job.text && !(job.messageId && this.findMessage(job.messageId))) {
       const sent = job.msgId ? this.findMessage(job.msgId) : null;
       const subject = sent?.subject ? (/^re:/i.test(sent.subject) ? sent.subject : `Re: ${sent.subject}`) : '';
       const message = this.addMessage(job.accountId, {
-        id: newId('msg'),
+        id: job.messageId || newId('msg'),
         thread: `${job.targetId}:${job.accountId}`,
         folder: 'inbox',
         from: this._senderFor(job.targetId),
